@@ -50,6 +50,11 @@ agent_builder:
   arguments_placeholder: package-name arg1 arg2
   basic_information: Basic Information
   bedrock_agent_description: Pre-configured Bedrock Agent with specialized capabilities
+  browser: Browser
+  browser_description: >-
+    Allows this agent to operate a managed cloud browser to navigate pages, fill forms and
+    extract content. Useful for pages that require sign-in or are rendered by JavaScript.
+    It can reach any URL and run JavaScript, so enable it only when needed.
   chat: chat
   check_back_later_description: Check back later for new public agents
   clone: Clone
@@ -73,6 +78,7 @@ agent_builder:
   document_search_description: 'Lets this agent search the documents of the RAG chat (Knowledge Base) when a question needs them, with the same access as the user, and cite them.'
   edit_agent: Edit Agent
   editor: Editor
+  enable_browser: Enabling browser
   enable_code_execution: Enabling code execution
   enable_document_search: Enabling document search
   enable_web_search: Enabling web search

@@ -31,6 +31,7 @@ function convertToAgentConfiguration(
     codeExecutionEnabled: agent.codeExecutionEnabled || false,
     webSearchEnabled: agent.webSearchEnabled || false,
     documentSearchEnabled: agent.documentSearchEnabled || false,
+    browserEnabled: agent.browserEnabled || false,
     isPublic: agent.isPublic || false,
     shareId: undefined, // Not available in AgentAsOutput
     createdAt: agent.createdAt,
@@ -66,6 +67,7 @@ export async function createAgent(
     codeExecutionEnabled: request.codeExecutionEnabled ?? false,
     webSearchEnabled: request.webSearchEnabled ?? false,
     documentSearchEnabled: request.documentSearchEnabled ?? false,
+    browserEnabled: request.browserEnabled ?? false,
     isPublic: request.isPublic ?? false,
     tags: (request.tags || [])
       .map((tag) => tag.trim())
@@ -128,6 +130,8 @@ export async function updateAgent(
         false,
       webSearchEnabled:
         request.webSearchEnabled ?? existingAgent.webSearchEnabled ?? false,
+      browserEnabled:
+        request.browserEnabled ?? existingAgent.browserEnabled ?? false,
       tags:
         request.tags
           ?.map((tag) => tag.trim())
@@ -307,6 +311,7 @@ export async function cloneAgent(
     codeExecutionEnabled: sourceAgent.codeExecutionEnabled || false,
     webSearchEnabled: sourceAgent.webSearchEnabled || false,
     documentSearchEnabled: sourceAgent.documentSearchEnabled || false,
+    browserEnabled: sourceAgent.browserEnabled || false,
     tags: sourceAgent.tags || [],
     isPublic: false, // Cloned agents are private by default
   });
@@ -325,6 +330,7 @@ export async function cloneAgent(
     codeExecutionEnabled: newAgent.codeExecutionEnabled,
     webSearchEnabled: newAgent.webSearchEnabled,
     documentSearchEnabled: newAgent.documentSearchEnabled,
+    browserEnabled: newAgent.browserEnabled,
     tags: newAgent.tags,
     isPublic: newAgent.isPublic,
     createdAt: newAgent.createdAt,
