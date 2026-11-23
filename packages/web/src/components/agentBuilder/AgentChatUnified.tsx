@@ -16,7 +16,10 @@ import {
   PiRobot as RobotIcon,
   PiPencil as EditIcon,
   PiArrowLeft as BackIcon,
+  PiBrain as MemoryIcon,
 } from 'react-icons/pi';
+import AgentMemoryModal from './AgentMemoryModal';
+import { agentMemoryAvailable } from '../../hooks/agentBuilder/useAgentMemory';
 import ButtonIcon from '../ButtonIcon';
 import Select from '../Select';
 import useDropOverlay from '../../hooks/useDropOverlay';
@@ -77,6 +80,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     writing: chatWriting,
     stop,
     invokeAgent,
+    getAgentBuilderRuntime,
     updateSystemContext,
     getModelId,
     setModelId,
@@ -84,6 +88,9 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 
   const [chatContent, setChatContent] = useState('');
   const [initialized, setInitialized] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  // Memory needs both the deployment and this agent to allow it
+  const memoryOn = agentMemoryAvailable && !!agent?.memoryEnabled;
 
   // Get models from MODELS
   const { modelIds: availableModels, modelDisplayName } = MODELS;
@@ -238,9 +245,28 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
               <EditIcon />
             </ButtonIcon>
           )}
+          {memoryOn && (
+            <button
+              type="button"
+              className="flex items-center gap-1 rounded border px-2 py-1 text-sm text-gray-700 hover:bg-gray-100"
+              onClick={() => setMemoryOpen(true)}>
+              <MemoryIcon />
+              {t('agent_builder.memory_button')}
+            </button>
+          )}
           {actions}
         </div>
       </div>
+
+      {memoryOn && (
+        <AgentMemoryModal
+          isOpen={memoryOpen}
+          onClose={() => setMemoryOpen(false)}
+          agentRuntimeArn={getAgentBuilderRuntime()?.arn}
+          agentId={agent.agentId}
+          agentName={agent.name}
+        />
+      )}
 
       {/* Controls - all stacked vertically for consistent layout */}
       {showAgentInfo && (
@@ -267,6 +293,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
             (webSearchEnabledByDeployment && agent.webSearchEnabled) ||
             (documentSearchEnabledByDeployment &&
               agent.documentSearchEnabled) ||
+            memoryOn ||
             (agent.mcpServers && agent.mcpServers.length > 0)) && (
             <div className="flex flex-wrap justify-center gap-2">
               {/* Code Execution - only show when enabled */}
@@ -290,6 +317,12 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
                     {t('agent_builder.document_search')}
                   </span>
                 )}
+
+              {memoryOn && (
+                <span className="inline-block rounded bg-purple-100 px-2 py-1 text-xs font-medium text-purple-800">
+                  {t('agent_builder.memory_badge')}
+                </span>
+              )}
 
               {/* MCP Server List */}
               {agent.mcpServers &&
