@@ -58,6 +58,7 @@ describe('useAgentInvocation', () => {
       codeExecutionEnabled: true,
       webSearchEnabled: false,
       documentSearchEnabled: false,
+      memoryEnabled: false,
     });
   });
 
@@ -76,6 +77,7 @@ describe('useAgentInvocation', () => {
         codeExecutionEnabled: false,
         webSearchEnabled: false,
         documentSearchEnabled: false,
+        memoryEnabled: false,
       })
     );
   });
