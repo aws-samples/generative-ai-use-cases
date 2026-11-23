@@ -175,6 +175,13 @@ const baseStackInputSchema = z.object({
   agentBuilderEnabled: z.boolean().default(false),
   createGenericAgentCoreRuntime: z.boolean().default(false),
   agentCoreRegion: z.string().nullish(),
+  // Memory for Agent Builder agents: what a user told an agent is kept past
+  // the conversation (facts, preferences, summaries), per user and per agent.
+  // Each agent still opts in from its own settings.
+  agentCoreMemoryEnabled: z.boolean().default(false),
+  // Days the raw conversation events are kept. The facts, preferences and
+  // summaries drawn from them stay until a user deletes them.
+  agentCoreMemoryExpirationDays: z.number().int().min(7).max(365).default(90),
   agentCoreGatewayArns: z.array(z.string()).nullish(),
   // Allow agents created in the agent builder to use AgentCore Web Search.
   // Available in the Regions listed in the AgentCore Web Search documentation.
@@ -333,6 +340,17 @@ export const stackInputSchema = baseStackInputSchema
       message:
         'ragKnowledgeBaseAdvancedParsing, ragKnowledgeBaseBinaryVector and ragKnowledgeBaseStandbyReplicas cannot be used with ragKnowledgeBaseStorageType=managed (a managed knowledge base parses documents and keeps the vectors itself)',
       path: ['ragKnowledgeBaseStorageType'],
+    }
+  )
+  .refine(
+    (data) => {
+      // Memory is kept for the Agent Builder runtime's agents
+      if (!data.agentCoreMemoryEnabled) return true;
+      return data.agentBuilderEnabled;
+    },
+    {
+      message: 'agentCoreMemoryEnabled requires agentBuilderEnabled',
+      path: ['agentCoreMemoryEnabled'],
     }
   )
   .refine((data) => !(data.closedNetworkMode && data.researchAgentEnabled), {
