@@ -58,7 +58,8 @@ const useAgentCore = (id: string) => {
     modelId?: string, // Add modelId parameter
     codeExecutionEnabled?: boolean, // Add codeExecutionEnabled parameter
     webSearchEnabled?: boolean, // Add webSearchEnabled parameter
-    documentSearchEnabled?: boolean // Search the Knowledge Base (#1870)
+    documentSearchEnabled?: boolean, // Search the Knowledge Base (#1870)
+    browserEnabled?: boolean // Add browserEnabled parameter
   ) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -115,6 +116,7 @@ const useAgentCore = (id: string) => {
       codeExecutionEnabled,
       webSearchEnabled,
       documentSearchEnabled,
+      browserEnabled,
     };
 
     await postMessage(request);

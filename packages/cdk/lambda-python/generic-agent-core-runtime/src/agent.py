@@ -66,6 +66,7 @@ class AgentManager:
         file_config: dict | None = None,
         document_search_enabled: bool | None = False,
         id_token: str | None = None,
+        browser_enabled: bool | None = False,
     ) -> AsyncGenerator[str]:
         """Process a request and yield streaming responses as raw events"""
         try:
@@ -90,13 +91,14 @@ class AgentManager:
             tools = self.tool_manager.get_tools_with_options(
                 code_execution_enabled=code_execution_enabled,
                 web_search_enabled=web_search_enabled,
+                browser_enabled=browser_enabled,
                 mcp_servers=mcp_servers,
                 user_sub=user_sub,
                 file_config=file_config,
             )
             if document_search:
                 tools.append(make_document_search_tool(document_search_function, id_token))
-            logger.info(f"Loaded {len(tools)} tools (code execution: {code_execution_enabled}, web search: {web_search_enabled}, document search: {document_search})")
+            logger.info(f"Loaded {len(tools)} tools (code execution: {code_execution_enabled}, web search: {web_search_enabled}, document search: {document_search}, browser: {browser_enabled})")
 
             # Log agent info
             if agent_id:
