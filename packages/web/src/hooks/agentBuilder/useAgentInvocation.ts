@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { AgentConfiguration } from 'generative-ai-use-cases';
+import { AgentConfiguration, AgentSkillContent } from 'generative-ai-use-cases';
 import { useAgentCore } from '../useAgentCore';
 
 export type InvokeAgentParams = {
@@ -10,6 +10,8 @@ export type InvokeAgentParams = {
   files?: File[];
   // The model to run on, which the user can change from the agent's own
   modelId?: string;
+  // The agent's skills, loaded by the caller
+  skills?: AgentSkillContent[];
 };
 
 /**
@@ -22,7 +24,14 @@ const useAgentInvocation = (id: string) => {
   const { invokeAgentRuntime, getAgentBuilderRuntime } = agentCore;
 
   const invokeAgent = useCallback(
-    ({ agent, sessionId, prompt, files, modelId }: InvokeAgentParams) => {
+    ({
+      agent,
+      sessionId,
+      prompt,
+      files,
+      modelId,
+      skills,
+    }: InvokeAgentParams) => {
       const runtime = getAgentBuilderRuntime();
       if (!runtime) {
         throw new Error('No AgentBuilder runtime available');
@@ -39,7 +48,8 @@ const useAgentInvocation = (id: string) => {
         modelId,
         agent.codeExecutionEnabled ?? false,
         agent.webSearchEnabled ?? false,
-        agent.documentSearchEnabled ?? false
+        agent.documentSearchEnabled ?? false,
+        skills
       );
     },
     [getAgentBuilderRuntime, invokeAgentRuntime]
