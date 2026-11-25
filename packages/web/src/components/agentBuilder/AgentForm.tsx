@@ -6,6 +6,10 @@ import InputText from '../InputText';
 import Textarea from '../Textarea';
 import Select from '../Select';
 import MCPServerManager from './MCPServerManager';
+import SkillSelector from './SkillSelector';
+import { skillsOfAgent } from '../../utils/agentSkills';
+import { useSkillList } from '../../hooks/agentBuilder/useAgentSkills';
+import { AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH } from '@generative-ai-use-cases/common';
 import ModalDialog from '../ModalDialog';
 import { MODELS } from '../../hooks/useModel';
 import { AgentConfiguration } from 'generative-ai-use-cases';
@@ -23,6 +27,7 @@ export interface AgentFormData {
   codeExecutionEnabled: boolean;
   webSearchEnabled: boolean;
   documentSearchEnabled: boolean;
+  skillIds: string[];
   isPublic: boolean;
   tags: string[];
 }
@@ -35,6 +40,9 @@ interface AgentFormProps {
   loading?: boolean;
   error?: string;
   isEditMode?: boolean;
+  // Passed to the skills section (see SkillSelector)
+  skillReturnTo?: string;
+  onOpenSkill?: () => void;
 }
 
 const AgentForm: React.FC<AgentFormProps> = ({
@@ -45,6 +53,8 @@ const AgentForm: React.FC<AgentFormProps> = ({
   loading = false,
   error,
   isEditMode = false,
+  skillReturnTo,
+  onOpenSkill,
 }) => {
   const { t } = useTranslation();
   const { modelIds: availableModels, modelDisplayName } = MODELS;
@@ -99,6 +109,8 @@ const AgentForm: React.FC<AgentFormProps> = ({
 
   const [tagsInput, setTagsInput] = useState('');
   const [showOverwriteDialog, setShowOverwriteDialog] = useState(false);
+
+  const { skills, isLoading: isLoadingSkills } = useSkillList();
 
   // Load available MCP servers using the shared hook
   const availableMCPServers = useMCPServers();
@@ -229,8 +241,22 @@ const AgentForm: React.FC<AgentFormProps> = ({
   const isGenerateDisabled =
     !formData.name.trim() || !formData.description.trim() || loading;
 
+  // The API refuses skills that were deleted or that go over the limit
+  const skillsAreValid = useMemo(() => {
+    if (formData.skillIds.length === 0) return true;
+    if (isLoadingSkills) return false;
+    const { missingIds, total } = skillsOfAgent(skills, formData.skillIds);
+    return (
+      missingIds.length === 0 &&
+      total <= AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH
+    );
+  }, [formData.skillIds, skills, isLoadingSkills]);
+
   const isFormValid =
-    formData.name && formData.systemPrompt && formData.modelId;
+    formData.name &&
+    formData.systemPrompt &&
+    formData.modelId &&
+    skillsAreValid;
 
   return (
     <div className="space-y-6">
@@ -374,6 +400,19 @@ const AgentForm: React.FC<AgentFormProps> = ({
           </div>
         </div>
       </ModalDialog>
+
+      {/* Skills */}
+      <div className="rounded-lg border bg-white p-6">
+        <SkillSelector
+          skills={skills}
+          isLoading={isLoadingSkills}
+          skillIds={formData.skillIds}
+          onChange={(skillIds) => setFormData({ ...formData, skillIds })}
+          disabled={loading}
+          returnTo={skillReturnTo}
+          onOpenSkill={onOpenSkill}
+        />
+      </div>
 
       {/* MCP Server Configuration */}
       <div className="rounded-lg border bg-white p-6">
