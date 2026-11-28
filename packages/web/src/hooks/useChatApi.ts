@@ -13,6 +13,9 @@ import {
   UpdateFeedbackResponse,
   UpdateTitleRequest,
   UpdateTitleResponse,
+  UpdateChatPinRequest,
+  UpdateChatPinResponse,
+  ListPinnedChatsResponse,
   WebTextRequest,
   WebTextResponse,
   CreateShareIdResponse,
@@ -100,6 +103,18 @@ const useChatApi = () => {
       };
       const res = await http.put<UpdateTitleResponse>(
         `chats/${chatId}/title`,
+        req
+      );
+      return res.data;
+    },
+    /** All the user's pinned chats (SWR). */
+    listPinnedChats: () => {
+      return http.get<ListPinnedChatsResponse>('chats/pinned');
+    },
+    updateChatPin: async (chatId: string, pinned: boolean) => {
+      const req: UpdateChatPinRequest = { pinned };
+      const res = await http.put<UpdateChatPinResponse>(
+        `chats/${chatId}/pin`,
         req
       );
       return res.data;

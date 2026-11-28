@@ -19,8 +19,16 @@ type Props = BaseProps & {
 
 const ChatList: React.FC<Props> = (props) => {
   const { t, i18n } = useTranslation();
-  const { chats, loading, deleteChat, updateChatTitle, canLoadMore, loadMore } =
-    useChatList();
+  const {
+    chats,
+    pinnedChats,
+    setChatPinned,
+    loading,
+    deleteChat,
+    updateChatTitle,
+    canLoadMore,
+    loadMore,
+  } = useChatList();
   const { chatId } = useParams();
   const navigate = useNavigate();
 
@@ -41,18 +49,31 @@ const ChatList: React.FC<Props> = (props) => {
     [updateChatTitle]
   );
 
-  const searchedChats = useMemo(() => {
-    if (props.searchWords.length === 0) {
-      return chats;
-    }
+  const onPin = useCallback(
+    (chat: Chat, pinned: boolean) => setChatPinned(chat, pinned),
+    [setChatPinned]
+  );
 
-    // OR search
-    return chats.filter((c) => {
-      return props.searchWords.some((w) =>
+  const matchesSearch = useCallback(
+    (c: Chat) =>
+      // OR search
+      props.searchWords.length === 0 ||
+      props.searchWords.some((w) =>
         c.title.toLowerCase().includes(w.toLowerCase())
-      );
-    });
-  }, [props.searchWords, chats]);
+      ),
+    [props.searchWords]
+  );
+
+  // Pinned chats are listed on their own at the top, newest activity first
+  const searchedPinnedChats = useMemo(
+    () => sortChatsByActivity(pinnedChats.filter(matchesSearch)),
+    [pinnedChats, matchesSearch]
+  );
+
+  const searchedChats = useMemo(() => {
+    const pinnedIds = new Set(pinnedChats.map((c) => c.chatId));
+    return chats.filter((c) => !pinnedIds.has(c.chatId) && matchesSearch(c));
+  }, [chats, pinnedChats, matchesSearch]);
 
   // Sorted by last activity, so consecutive chats share a section.
   const groupedChats = useMemo(() => {
@@ -106,6 +127,31 @@ const ChatList: React.FC<Props> = (props) => {
         className={`${
           props.className ?? ''
         } flex flex-col items-start gap-0.5 overflow-x-hidden`}>
+        {searchedPinnedChats.length > 0 && (
+          <>
+            <div
+              role="heading"
+              aria-level={3}
+              className="mt-2 px-2 text-xs text-gray-400 first:mt-0">
+              {t('chat.history_pinned')}
+            </div>
+            {searchedPinnedChats.map((chat) => {
+              const _chatId = decomposeId(chat.chatId);
+              return (
+                <ChatListItem
+                  key={_chatId}
+                  className={`${props.className && ''}`}
+                  active={chatId === _chatId}
+                  chat={{ ...chat, pinned: true }}
+                  onDelete={onDelete}
+                  onUpdateTitle={onUpdateTitle}
+                  onPin={onPin}
+                  highlightWords={props.searchWords}
+                />
+              );
+            })}
+          </>
+        )}
         {groupedChats.map(({ key, label, chats: groupChats }) => (
           <React.Fragment key={key}>
             <div
@@ -125,6 +171,7 @@ const ChatList: React.FC<Props> = (props) => {
                   dateLabel={dateLabel}
                   onDelete={onDelete}
                   onUpdateTitle={onUpdateTitle}
+                  onPin={onPin}
                   highlightWords={props.searchWords}
                 />
               );

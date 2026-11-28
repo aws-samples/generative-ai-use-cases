@@ -2,6 +2,7 @@ import { produce } from 'immer';
 import useChatApi from './useChatApi';
 import { Chat } from 'generative-ai-use-cases';
 import usePagination from './usePagination';
+import { decomposeId } from '../utils/ChatUtils';
 
 const useChatList = () => {
   const {
@@ -9,7 +10,11 @@ const useChatList = () => {
     deleteChat: deleteChatApi,
     deleteAllChats: deleteAllChatsApi,
     updateTitle,
+    listPinnedChats,
+    updateChatPin,
   } = useChatApi();
+  const { data: pinnedData, mutate: mutatePinned } = listPinnedChats();
+  const pinnedChats = pinnedData ?? [];
   const {
     data,
     flattenData: chats,
@@ -42,6 +47,7 @@ const useChatList = () => {
 
     return deleteChatApi(chatId).finally(() => {
       mutate();
+      mutatePinned();
     });
   };
 
@@ -88,6 +94,19 @@ const useChatList = () => {
 
     return updateTitle(chatId, title).finally(() => {
       mutate();
+      mutatePinned();
+    });
+  };
+
+  /** Pin a chat to the top of the history, or unpin it. */
+  const setChatPinned = async (chat: Chat, pinned: boolean) => {
+    const others = pinnedChats.filter((c) => c.chatId !== chat.chatId);
+    mutatePinned(pinned ? [{ ...chat, pinned }, ...others] : others, {
+      revalidate: false,
+    });
+    return updateChatPin(decomposeId(chat.chatId) ?? '', pinned).finally(() => {
+      mutatePinned();
+      mutate();
     });
   };
 
@@ -105,6 +124,8 @@ const useChatList = () => {
   return {
     loading: isLoading,
     chats,
+    pinnedChats,
+    setChatPinned,
     mutate,
     updateChatTitle,
     deleteChat,

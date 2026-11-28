@@ -458,6 +458,53 @@ export const setChatTitle = async (
   return res.Attributes as Chat;
 };
 
+/** Pin a chat to the top of the history, or unpin it (the attribute is removed). */
+export const setChatPinned = async (
+  id: string,
+  createdDate: string,
+  pinned: boolean
+): Promise<Chat> => {
+  const res = await dynamoDbDocument.send(
+    new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: { id, createdDate },
+      UpdateExpression: pinned ? 'set pinned = :pinned' : 'remove pinned',
+      ExpressionAttributeValues: pinned ? { ':pinned': true } : undefined,
+      ReturnValues: 'ALL_NEW',
+    })
+  );
+  return res.Attributes as Chat;
+};
+
+/**
+ * All the user's pinned chats. The history is paged by creation date, so an
+ * old pinned chat may not be on a loaded page; this reads every page of the
+ * user's chats and keeps the pinned ones.
+ */
+export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
+  const pinned: Chat[] = [];
+  let exclusiveStartKey: Record<string, unknown> | undefined;
+  do {
+    const res = await dynamoDbDocument.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: '#id = :id',
+        FilterExpression: '#pinned = :pinned',
+        ExpressionAttributeNames: { '#id': 'id', '#pinned': 'pinned' },
+        ExpressionAttributeValues: {
+          ':id': `user#${_userId}`,
+          ':pinned': true,
+        },
+        ScanIndexForward: false,
+        ExclusiveStartKey: exclusiveStartKey,
+      })
+    );
+    pinned.push(...((res.Items ?? []) as Chat[]));
+    exclusiveStartKey = res.LastEvaluatedKey;
+  } while (exclusiveStartKey);
+  return pinned;
+};
+
 /**
  * Record when a chat last received messages, so the history can be ordered by
  * last activity. Stored as epoch milliseconds, like `createdDate`.

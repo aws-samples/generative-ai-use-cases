@@ -61,11 +61,14 @@ chat:
   history: 기록
   history_last_30_days: 지난 30일
   history_last_7_days: 지난 7일
+  history_pinned: 고정됨
   history_today: 오늘
   history_yesterday: 어제
   initialize: 초기화
   model_parameters: 모델 매개변수
   open_link: 링크 열기
+  pin: 고정
+  pinned: 고정됨
   prompt_examples: 프롬프트 예시
   save: 저장
   saved_system_prompts: 저장된 시스템 프롬프트
@@ -78,6 +81,7 @@ chat:
   show_system_prompt: 시스템 프롬프트 표시
   system_prompt: 시스템 프롬프트
   title: 채팅
+  unpin: 고정 해제
   unset_default_system_prompt: 새 채팅을 이 시스템 프롬프트로 시작하지 않기
   view_prompt_examples: 프롬프트 예시 보기
 common:
