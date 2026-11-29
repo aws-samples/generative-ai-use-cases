@@ -3,6 +3,7 @@ import {
   RetrievedReference,
 } from '@aws-sdk/client-bedrock-agent-runtime';
 import { initBedrockAgentRuntimeClient } from './utils/bedrockClient';
+import { knowledgeBaseRetrievalConfiguration } from './utils/knowledgeBaseRetrieval';
 import { callerRetrievalFilters, combineFilters } from './utils/request';
 import {
   buildRefUrl,
@@ -22,7 +23,8 @@ import {
 
 const KNOWLEDGE_BASE_ID = process.env.KNOWLEDGE_BASE_ID;
 const MODEL_REGION = process.env.MODEL_REGION as string;
-// Hybrid search needs an OpenSearch Serverless vector store
+// Hybrid search is an option of OpenSearch Serverless; a managed knowledge
+// base always searches that way
 const HYBRID_SEARCH = process.env.KNOWLEDGE_BASE_HYBRID_SEARCH === 'true';
 
 export const DEFAULT_RESULTS = 5;
@@ -66,13 +68,13 @@ export const handler = async (
     new RetrieveCommand({
       knowledgeBaseId: KNOWLEDGE_BASE_ID,
       retrievalQuery: { text: query },
-      retrievalConfiguration: {
-        vectorSearchConfiguration: {
-          numberOfResults,
-          ...(HYBRID_SEARCH ? { overrideSearchType: 'HYBRID' } : {}),
-          filter: combineFilters(filters),
-        },
-      },
+      // The same settings as the RAG chat's search: a managed knowledge base
+      // takes managedSearchConfiguration, the others vectorSearchConfiguration
+      retrievalConfiguration: knowledgeBaseRetrievalConfiguration({
+        numberOfResults,
+        hybridSearch: HYBRID_SEARCH,
+        filter: combineFilters(filters),
+      }),
     })
   );
 

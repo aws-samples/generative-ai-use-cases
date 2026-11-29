@@ -6111,6 +6111,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
+            "KNOWLEDGE_BASE_MANAGED": "false",
             "MODEL_REGION": "us-east-1",
             "USER_POOL_CLIENT_ID": {
               "Ref": "AuthUserPoolclientA74673A9",
@@ -19619,6 +19620,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
+            "KNOWLEDGE_BASE_MANAGED": "false",
             "MODEL_REGION": "us-east-1",
             "USER_POOL_CLIENT_ID": {
               "Ref": "AuthUserPoolclientA74673A9",

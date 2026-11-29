@@ -467,7 +467,11 @@ export class Api extends Construct {
               MODEL_REGION: modelRegion,
               KNOWLEDGE_BASE_ID: knowledgeBaseId,
               KNOWLEDGE_BASE_HYBRID_SEARCH: JSON.stringify(
-                props.ragKnowledgeBaseStorageType !== 's3vectors'
+                (props.ragKnowledgeBaseStorageType ?? 'opensearch') ===
+                  'opensearch'
+              ),
+              KNOWLEDGE_BASE_MANAGED: JSON.stringify(
+                props.ragKnowledgeBaseStorageType === 'managed'
               ),
               CROSS_ACCOUNT_BEDROCK_ROLE_ARN: crossAccountBedrockRoleArn ?? '',
             },

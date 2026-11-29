@@ -60,6 +60,20 @@ describe('search of Agent Builder agents (#1870)', () => {
     });
   });
 
+  test('searches a managed knowledge base with its own settings (#1807)', async () => {
+    process.env.KNOWLEDGE_BASE_MANAGED = 'true';
+    process.env.KNOWLEDGE_BASE_HYBRID_SEARCH = 'false';
+    try {
+      await handler({ idToken: 'token', query: 'expenses' });
+      expect(sent().retrievalConfiguration).toEqual({
+        managedSearchConfiguration: { numberOfResults: 5, filter: department },
+      });
+    } finally {
+      delete process.env.KNOWLEDGE_BASE_MANAGED;
+      delete process.env.KNOWLEDGE_BASE_HYBRID_SEARCH;
+    }
+  });
+
   test('searches nothing without a verified token', async () => {
     mockCallerFilters.mockResolvedValue(null);
     expect(await handler({ idToken: 'forged', query: 'q' })).toEqual({
