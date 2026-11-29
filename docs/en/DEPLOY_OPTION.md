@@ -949,6 +949,58 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+## My Files Configuration
+
+Setting `myFilesEnabled` to `true` gives each user "My Files", a place of their own for files. (The default is `false`.)
+
+- The bottom of the side menu switches between the history and My Files. My Files is shown as a folder tree, where users upload (also by dropping files from their computer), download and delete files and make folders.
+- "Attach from My Files" in the chat input attaches files from My Files to a chat.
+- AgentCore agents (such as Agent Builder agents) list, read and save the user's files. An agent with code execution can copy a file into the code interpreter, work on it with code and save results back to My Files. An agent replaces an existing file only when the user asks.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+  },
+};
+```
+
+### Where files are stored and who can reach them
+
+- Files are stored under `users/<the user's sub>/files/` in a bucket of their own (`APIMyFilesBucket…` in `GenerativeAiUseCasesStack`) and stay until the user deletes them.
+- This bucket is apart from the file bucket for chat attachments and the like, so lifecycle rules (automatic deletion) on the file bucket and the v5.6.0 migration do not touch My Files.
+- The API handles only the `users/<sub>/files/` of the user verified by Cognito.
+- The AgentCore runtime role has no access to My Files. For each request, the runtime assumes a My Files role with a session policy that allows only that user's `users/<sub>/files/*`, so even code running in the runtime cannot reach other users' files.
+
+### Limits
+
+- `myFilesMaxFileSizeMB` sets the largest file (in MB, `1024` by default), and `myFilesMaxTotalSizeGB` the most a user can keep altogether (in GB, `10` by default).
+- An upload goes through one signed URL, so `myFilesMaxFileSizeMB` can be at most `5120` (5 GB).
+- Files that agents save count against the same limits.
+- Files are kept in S3 Standard and are charged by size. Choose the total limit with the number of users in mind.
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+    myFilesMaxFileSizeMB: 5120,
+    myFilesMaxTotalSizeGB: 100,
+  },
+};
+```
+
+- Agents read text files of up to 512 KB. Other files are copied into the code interpreter to work on them.
+
+### Notes
+
+- The My Files bucket is deleted with the stack (`autoDeleteObjects`). Deleting the stack deletes My Files too.
+- Deleting a user from Cognito leaves their `users/<sub>/files/`. An administrator deletes it if needed.
+- In closed network mode, no other VPC endpoints are needed. If you check it with /etc/hosts, add the My Files bucket (`<bucket name>.s3.<region>.amazonaws.com`) too.
+
 ## Change Amazon Bedrock Models
 
 Specify the model region and models in `parameter.ts` or `cdk.json` using `modelRegion`, `modelIds`, `imageGenerationModelIds`, `videoGenerationModelIds`, and `speechToSpeechModelIds`. For `modelIds`, `imageGenerationModelIds`, `videoGenerationModelIds`, and `speechToSpeechModelIds`, specify a list of models you want to use from those available in the specified region. AWS documentation provides a [list of models](https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html) and [model support by region](https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html).

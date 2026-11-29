@@ -17,6 +17,7 @@ export const USER_FILE_PREFIX = 'users/';
 const ATTACHMENTS = 'attachments';
 const VIDEOS = 'videos';
 const AGENT_OUTPUTS = 'agent-outputs';
+const MY_FILES = 'files';
 
 /** `users/<encoded userId>/` */
 export const userFilePrefix = (userId: string): string =>
@@ -58,6 +59,53 @@ export const agentOutputKey = (
   fileName: string
 ): string =>
   `${userFilePrefix(userId)}${AGENT_OUTPUTS}/${uuid}/${sanitizeFileName(fileName)}`;
+
+/**
+ * `users/<encoded userId>/files/`: the user's own files, kept until the user
+ * deletes them. Users and their agents put, read and replace files here by
+ * name, so a name is one key.
+ */
+export const myFilesPrefix = (userId: string): string =>
+  `${userFilePrefix(userId)}${MY_FILES}/`;
+
+/**
+ * Default largest file a user can upload to their own files, in MB
+ * (myFilesMaxFileSizeMB). One signed PUT carries at most 5 GB (5120 MB).
+ */
+export const DEFAULT_MY_FILE_SIZE_MB = 1024;
+
+/**
+ * Default most a user can keep in their own files altogether, in GB
+ * (myFilesMaxTotalSizeGB).
+ */
+export const DEFAULT_MY_FILES_TOTAL_SIZE_GB = 10;
+
+/** Name of the empty object that keeps a folder of the user's files. */
+export const MY_FOLDER_MARKER = '.keep';
+
+/**
+ * Reduce a client- or model-supplied path such as `project/notes.md` to safe
+ * segments. Empty, `.` and `..` segments are dropped, so the path can never
+ * leave the user's files; each remaining segment is cleaned like a file name.
+ * Returns '' when nothing is left.
+ */
+export const sanitizeFilePath = (path: string): string =>
+  (path ?? '')
+    .split(/[/\\]/)
+    .map((segment) => segment.trim())
+    .filter((segment) => segment !== '' && !/^\.+$/.test(segment))
+    .map(sanitizeFileName)
+    .join('/');
+
+/** Key of one of the user's own files. The same path is the same file. */
+export const myFileKey = (userId: string, path: string): string =>
+  `${myFilesPrefix(userId)}${sanitizeFilePath(path) || 'file'}`;
+
+/** Key of the marker that keeps a folder, even an empty one. */
+export const myFolderKey = (userId: string, path: string): string => {
+  const folder = sanitizeFilePath(path);
+  return `${myFilesPrefix(userId)}${folder ? `${folder}/` : ''}${MY_FOLDER_MARKER}`;
+};
 
 /** True when the key has no empty, `.` or `..` segments. */
 export const isNormalizedKey = (key: string): boolean =>

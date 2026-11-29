@@ -56,6 +56,10 @@ export interface BackendApiProps {
   readonly rerankingModelId?: string | null;
   readonly customAgents: Agent[];
   readonly crossAccountBedrockRoleArn?: string | null;
+  // My Files (users/<sub>/files/); its routes answer 404 when off
+  readonly myFilesEnabled: boolean;
+  readonly myFilesMaxFileSizeMB: number;
+  readonly myFilesMaxTotalSizeGB: number;
   readonly userPool: UserPool;
   readonly idPool: IdentityPool;
   readonly userPoolClient: UserPoolClient;
@@ -109,6 +113,8 @@ export class Api extends Construct {
   readonly endpointNames: ModelConfiguration[];
   readonly agents: AgentInfo[];
   readonly fileBucket: Bucket;
+  // The users' own files, when My Files is on (myFilesEnabled)
+  readonly myFilesBucket?: Bucket;
 
   constructor(scope: Construct, id: string, props: BackendApiProps) {
     super(scope, id);
@@ -194,6 +200,27 @@ export class Api extends Construct {
     fileBucket.addCorsRule({
       allowedOrigins: ['*'],
       allowedMethods: [HttpMethods.GET, HttpMethods.POST, HttpMethods.PUT],
+      allowedHeaders: ['*'],
+      exposedHeaders: [],
+      maxAge: 3000,
+    });
+
+    // My Files: each user's own files, kept apart from the file bucket. The
+    // file bucket holds what may expire (attachments, outputs) and what the
+    // v5.6.0 migration treats as old files outside users/; My Files are kept
+    // until the user deletes them, so they have a bucket of their own.
+    const myFilesBucket = props.myFilesEnabled
+      ? new Bucket(this, 'MyFilesBucket', {
+          encryption: BucketEncryption.S3_MANAGED,
+          removalPolicy: RemovalPolicy.DESTROY,
+          autoDeleteObjects: true,
+          enforceSSL: true,
+          blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+        })
+      : undefined;
+    myFilesBucket?.addCorsRule({
+      allowedOrigins: ['*'],
+      allowedMethods: [HttpMethods.GET, HttpMethods.PUT],
       allowedHeaders: ['*'],
       exposedHeaders: [],
       maxAge: 3000,
@@ -294,6 +321,13 @@ export class Api extends Construct {
         // Use Case Builder / Agent Builder
         USECASE_TABLE_NAME: props.useCaseBuilderTable?.tableName ?? '',
         USECASE_ID_INDEX_NAME: props.useCaseIdIndexName ?? '',
+        // My Files: only when it is on, so that other deployments stay as they were
+        ...(myFilesBucket && {
+          MY_FILES_ENABLED: 'true',
+          MY_FILES_BUCKET_NAME: myFilesBucket.bucketName,
+          MY_FILES_MAX_FILE_SIZE_MB: props.myFilesMaxFileSizeMB.toString(),
+          MY_FILES_MAX_TOTAL_SIZE_GB: props.myFilesMaxTotalSizeGB.toString(),
+        }),
         // Transcribe
         AUDIO_BUCKET_NAME: props.audioBucket?.bucketName ?? '',
         TRANSCRIPT_BUCKET_NAME: props.transcriptBucket?.bucketName ?? '',
@@ -321,6 +355,7 @@ export class Api extends Construct {
     table.grantReadWriteData(apiHandler);
     props.statsTable.grantReadWriteData(apiHandler);
     fileBucket.grantReadWrite(apiHandler);
+    myFilesBucket?.grantReadWrite(apiHandler);
 
     // Grant DynamoDB access for Use Case Builder table
     if (props.useCaseBuilderTable) {
@@ -901,5 +936,6 @@ export class Api extends Construct {
     this.endpointNames = endpointNames;
     this.agents = [];
     this.fileBucket = fileBucket;
+    this.myFilesBucket = myFilesBucket;
   }
 }
