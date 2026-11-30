@@ -292,6 +292,10 @@ describe('Knowledge Base filter evaluation', () => {
       ).toThrow(UnsupportedFilterError);
     }
     expect(unsupportedFilterOperators('opensearch')).toEqual([]);
+    // A managed knowledge base has no string matching either (#1807)
+    expect(unsupportedFilterOperators('managed')).toEqual(
+      unsupportedFilterOperators('s3vectors')
+    );
   });
 
   // Filters Retrieve refuses with a ValidationException.
