@@ -37,7 +37,10 @@ import useFiles from '../../hooks/useFiles';
 import ZoomUpImage from '../ZoomUpImage';
 import ZoomUpVideo from '../ZoomUpVideo';
 import FileCard from '../FileCard';
-import { AcceptedDotExtensions } from '../../utils/MediaUtils';
+import {
+  AcceptedDotExtensions,
+  fileLimitForModel,
+} from '../../utils/MediaUtils';
 import { PiPaperclip, PiSpinnerGap } from 'react-icons/pi';
 import { useTranslation } from 'react-i18next';
 import useDropOverlay from '../../hooks/useDropOverlay';
@@ -424,13 +427,15 @@ const UseCaseBuilderView: React.FC<Props> = (props) => {
     [setValue]
   );
 
-  const fileLimit = useMemo<FileLimit>(() => {
-    const maxImages =
-      MODELS.getModelMetadata(modelId).flags.maxImageCount ??
-      DEFAULT_MAX_IMAGE_COUNT;
-    if (maxImages === baseFileLimit.maxImageFileCount) return baseFileLimit;
-    return { ...baseFileLimit, maxImageFileCount: maxImages };
-  }, [modelId]);
+  const fileLimit = useMemo<FileLimit>(
+    () =>
+      fileLimitForModel(
+        baseFileLimit,
+        modelId,
+        MODELS.getModelMetadata(modelId).flags.maxImageCount
+      ),
+    [modelId]
+  );
 
   const accept = useAcceptedExtensions(fileLimit, modelId);
 
