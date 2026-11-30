@@ -200,6 +200,12 @@ const baseStackInputSchema = z.object({
   createResearchAgentFargate: z.boolean().default(false),
   researchAgentBraveApiKey: z.string().default(''),
   researchAgentTavilyApiKey: z.string().default(''),
+  // Let the research agent search the web with AgentCore Web Search
+  // (InvokeWebSearch), alongside Brave Search and Tavily. No API key is needed.
+  researchAgentWebSearchEnabled: z.boolean().default(false),
+  // Domains excluded from every web search of the research agent. Enforced by
+  // the runtime's tool, whatever the model asks for.
+  researchAgentWebSearchExcludeDomains: z.array(z.string()).nullish(),
   // MCP
   mcpEnabled: z.boolean().default(false),
   // Guardrail

@@ -30,6 +30,9 @@ export class ResearchAgentCoreStack extends Stack {
           env: params.env,
           braveApiKey: params.researchAgentBraveApiKey,
           tavilyApiKey: params.researchAgentTavilyApiKey,
+          webSearchEnabled: params.researchAgentWebSearchEnabled,
+          webSearchExcludeDomains:
+            params.researchAgentWebSearchExcludeDomains ?? undefined,
           gatewayArns: params.agentCoreGatewayArns ?? undefined,
         }
       );

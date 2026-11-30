@@ -504,6 +504,7 @@ const envs: Record<string, Partial<StackInput>> = {
     researchAgentEnabled: true,
     researchAgentBraveApiKey: 'YOUR_BRAVE_API_KEY',
     researchAgentTavilyApiKey: '', // オプション
+    researchAgentWebSearchEnabled: true, // オプション
   },
 };
 ```
@@ -511,6 +512,11 @@ const envs: Record<string, Partial<StackInput>> = {
 **設定パラメータの説明**:
 
 - `researchAgentEnabled`: リサーチエージェント機能を有効化（Web UI表示 + Bedrock AgentCore Runtime作成）
+- `researchAgentWebSearchEnabled`: Amazon Bedrock AgentCore の Web Search Tool を使った Web 検索ツールを、Brave Search・Tavily に加えて利用可能にします。API キーは不要で、検索クエリは AWS 内で処理されます
+- `researchAgentWebSearchExcludeDomains`: Web 検索の結果から除外するドメイン。すべての検索に必ず適用され、エージェントからは変更できません
+
+> [!NOTE]
+> Web Search Tool の対応リージョンと料金は、[エージェントビルダーの Web 検索ツールの有効化](#web-検索ツールの有効化)と同じです。リサーチエージェントの Runtime を作るリージョンが対応リージョンである必要があります。
 
 詳細な手順については、[リサーチエージェントデプロイガイド](./DEPLOY_RESEARCH_USECASE.md)を参照してください。
 

@@ -25,6 +25,10 @@ export interface ResearchAgentCoreProps {
   braveApiKey?: string;
   tavilyApiKey?: string;
   gatewayArns?: string[];
+  // Let the runtime use AgentCore Web Search (InvokeWebSearch)
+  webSearchEnabled?: boolean;
+  // Domains excluded from every web search, enforced by the runtime's tool
+  webSearchExcludeDomains?: string[];
 }
 
 export class ResearchAgentCore extends Construct {
@@ -35,7 +39,14 @@ export class ResearchAgentCore extends Construct {
   constructor(scope: Construct, id: string, props: ResearchAgentCoreProps) {
     super(scope, id);
 
-    const { env, braveApiKey = '', tavilyApiKey = '', gatewayArns } = props;
+    const {
+      env,
+      braveApiKey = '',
+      tavilyApiKey = '',
+      gatewayArns,
+      webSearchEnabled = false,
+      webSearchExcludeDomains,
+    } = props;
 
     // Create bucket
     this._fileBucket = new Bucket(this, 'ResearchAgentFileBucket', {
@@ -49,16 +60,24 @@ export class ResearchAgentCore extends Construct {
     this._role = this.createExecutionRole();
 
     // Configure role permissions
-    this.configureRolePermissions(this._role, gatewayArns);
+    this.configureRolePermissions(this._role, gatewayArns, webSearchEnabled);
 
     // Create runtime
-    this._runtime = this.createRuntime(env, braveApiKey, tavilyApiKey);
+    this._runtime = this.createRuntime(
+      env,
+      braveApiKey,
+      tavilyApiKey,
+      webSearchEnabled,
+      webSearchExcludeDomains
+    );
   }
 
   private createRuntime(
     env: string,
     propsBraveApiKey: string,
-    propsTavilyApiKey: string
+    propsTavilyApiKey: string,
+    webSearchEnabled: boolean,
+    webSearchExcludeDomains?: string[]
   ): Runtime {
     const region = Stack.of(this).region;
 
@@ -84,6 +103,15 @@ export class ResearchAgentCore extends Construct {
       '';
     if (tavilyApiKey) {
       environmentVariables.TAVILY_API_KEY = tavilyApiKey;
+    }
+
+    if (webSearchEnabled) {
+      environmentVariables.WEB_SEARCH_ENABLED = 'true';
+      if (webSearchExcludeDomains && webSearchExcludeDomains.length > 0) {
+        environmentVariables.WEB_SEARCH_EXCLUDE_DOMAINS = JSON.stringify(
+          webSearchExcludeDomains
+        );
+      }
     }
 
     return new Runtime(this, 'ResearchAgentCoreRuntime', {
@@ -114,7 +142,26 @@ export class ResearchAgentCore extends Construct {
     });
   }
 
-  private configureRolePermissions(role: Role, gatewayArns?: string[]): void {
+  private configureRolePermissions(
+    role: Role,
+    gatewayArns: string[] | undefined,
+    webSearchEnabled: boolean
+  ): void {
+    // AgentCore Web Search
+    if (webSearchEnabled) {
+      const stack = Stack.of(this);
+      role.addToPolicy(
+        new PolicyStatement({
+          sid: 'AllowWebSearch',
+          effect: Effect.ALLOW,
+          actions: ['bedrock-agentcore:InvokeWebSearch'],
+          resources: [
+            `arn:${stack.partition}:bedrock-agentcore:${stack.region}:aws:tool/web-search.v1`,
+          ],
+        })
+      );
+    }
+
     // Bedrock permissions
     role.addToPolicy(
       new PolicyStatement({
