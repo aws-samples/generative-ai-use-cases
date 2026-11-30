@@ -776,6 +776,7 @@ setting:
     rag_kb_enabled: RAG (Knowledge Base) được bật
     show_tools: Hiển thị công cụ
     show_use_case_builder: Hiển thị Use Case Builder
+    show_voice_input: Hiển thị nút nhập bằng giọng nói
     transcribe_languages: Ngôn ngữ tự động nhận diện cho nhận dạng giọng nói
     transcribe_languages_help: 'Các ngôn ngữ dùng làm lựa chọn khi ngôn ngữ nhận dạng giọng nói được đặt là "tự động" (biên bản cuộc họp, nhập bằng giọng nói, chép lời từ tệp). Chọn từ 2 đến 5 ngôn ngữ. Chọn càng nhiều thì câu nói ngắn càng dễ bị nhận nhầm ngôn ngữ.'
     typing_animation: Hiệu ứng đánh máy
@@ -900,14 +901,14 @@ useCaseBuilder:
   enterPromptTemplate: Vui lòng nhập template prompt
   enterTitle: Vui lòng nhập tiêu đề
   error:
-    duplicate_select_options: '{{select:{{label}}}} chứa tùy chọn trùng lặp.'
-    empty_select_options: '{{select:{{label}}}} chứa tùy chọn trống.'
+    duplicate_select_options: '{{placeholder}} chứa tùy chọn trùng lặp.'
+    empty_select_options: '{{placeholder}} chứa tùy chọn trống.'
     invalid_kb_filter: 'Bộ lọc của retrieveKnowledgeBase{{label}} không hợp lệ: {{message}}'
     missing_kb_text_form: >-
-      Vui lòng mô tả form {{text{{label}}}}
+      Vui lòng mô tả form {{placeholder}}
       để nhập truy vấn tìm kiếm Knowledge Base trong template prompt.
     missing_select_options: '{{select}} không có tùy chọn được thiết lập. Vui lòng thiết lập như {{select:nhãn:tùy chọn1,tùy chọn2}}'
-    missing_text_form: 'Vui lòng mô tả form {{text{{label}}}} để nhập truy vấn tìm kiếm Amazon Kendra trong template prompt.'
+    missing_text_form: 'Vui lòng mô tả form {{placeholder}} để nhập truy vấn tìm kiếm Amazon Kendra trong template prompt.'
     rag_kendra_not_enabled: >-
       {{retrieveKendra}} được chỉ định trong template prompt nhưng RAG chat (Amazon
       Kendra) không được bật trong GenU.。

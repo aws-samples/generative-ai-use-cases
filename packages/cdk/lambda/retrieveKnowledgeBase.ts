@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-bedrock-agent-runtime';
 import { RetrieveKnowledgeBaseRequest } from 'generative-ai-use-cases';
 import { initBedrockAgentRuntimeClient } from './utils/bedrockClient';
+import { knowledgeBaseRetrievalConfiguration } from './utils/knowledgeBaseRetrieval';
 import { callerRetrievalFilters, combineFilters } from './utils/request';
 import {
   KnowledgeBaseFilterSpecError,
@@ -15,12 +16,22 @@ import {
 
 const KNOWLEDGE_BASE_ID = process.env.KNOWLEDGE_BASE_ID;
 const MODEL_REGION = process.env.MODEL_REGION as string;
-// Hybrid search needs an OpenSearch Serverless vector store; other stores
-// (S3 Vectors) accept only semantic search.
+// Hybrid search needs an OpenSearch Serverless vector store; S3 Vectors
+// accepts only semantic search, and a managed knowledge base always runs it.
 const HYBRID_SEARCH = process.env.KNOWLEDGE_BASE_HYBRID_SEARCH === 'true';
 const UNSUPPORTED_OPERATORS = unsupportedFilterOperators(
   process.env.KNOWLEDGE_BASE_STORAGE_TYPE
 );
+// A managed knowledge base has no boolean metadata, so a true or false
+// condition could match nothing
+const BOOLEANS_UNSUPPORTED =
+  process.env.KNOWLEDGE_BASE_STORAGE_TYPE === 'managed';
+
+const hasBooleanValue = (value: unknown): boolean =>
+  typeof value === 'boolean' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).some(hasBooleanValue));
 
 // The filter the use case asked for, or the message to answer 400 with
 const requestedFilters = (
@@ -35,6 +46,11 @@ const requestedFilters = (
     if (unsupported) {
       return {
         error: `${unsupported} is not supported by this Knowledge Base`,
+      };
+    }
+    if (BOOLEANS_UNSUPPORTED && filters.some(hasBooleanValue)) {
+      return {
+        error: 'true and false values are not supported by this Knowledge Base',
       };
     }
     return { filters };
@@ -71,13 +87,11 @@ export const handler = async (
   const retrieveCommand = new RetrieveCommand({
     knowledgeBaseId: KNOWLEDGE_BASE_ID,
     retrievalQuery: { text: query },
-    retrievalConfiguration: {
-      vectorSearchConfiguration: {
-        numberOfResults: 10,
-        ...(HYBRID_SEARCH ? { overrideSearchType: 'HYBRID' } : {}),
-        filter: combineFilters([...filters, ...requested.filters]),
-      },
-    },
+    retrievalConfiguration: knowledgeBaseRetrievalConfiguration({
+      numberOfResults: 10,
+      hybridSearch: HYBRID_SEARCH,
+      filter: combineFilters([...filters, ...requested.filters]),
+    }),
   });
   const retrieveRes = await client.send(retrieveCommand);
 

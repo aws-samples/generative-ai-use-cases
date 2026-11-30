@@ -799,6 +799,7 @@ setting:
     show_email: แสดงอีเมล
     show_tools: แสดงเครื่องมือ
     show_use_case_builder: แสดง Use Case Builder
+    show_voice_input: แสดงปุ่มป้อนด้วยเสียง
     transcribe_languages: ภาษาที่ตรวจจับอัตโนมัติสำหรับการรู้จำเสียง
     transcribe_languages_help: 'ภาษาที่ใช้เป็นตัวเลือกเมื่อตั้งค่าภาษาการรู้จำเสียงเป็น "อัตโนมัติ" (บันทึกการประชุม การป้อนด้วยเสียง การถอดเสียงจากไฟล์) เลือก 2 ถึง 5 ภาษา ยิ่งเลือกมาก ยิ่งตรวจจับภาษาของคำพูดสั้นๆ ผิดได้ง่าย'
     typing_animation: แอนิเมชันการพิมพ์
@@ -928,16 +929,16 @@ useCaseBuilder:
   enterPromptTemplate: โปรดป้อน prompt template
   enterTitle: โปรดป้อนชื่อเรื่อง
   error:
-    duplicate_select_options: '{{select:{{label}}}} มีตัวเลือกซ้ำกัน'
-    empty_select_options: '{{select:{{label}}}} มีตัวเลือกว่างเปล่า'
+    duplicate_select_options: '{{placeholder}} มีตัวเลือกซ้ำกัน'
+    empty_select_options: '{{placeholder}} มีตัวเลือกว่างเปล่า'
     invalid_kb_filter: 'ตัวกรองของ retrieveKnowledgeBase{{label}} ไม่ถูกต้อง: {{message}}'
     missing_kb_text_form: >-
-      โปรดรวมแบบฟอร์ม {{text{{label}}}} ใน prompt template เพื่อป้อนคำค้นหาสำหรับ Knowledge Base
+      โปรดรวมแบบฟอร์ม {{placeholder}} ใน prompt template เพื่อป้อนคำค้นหาสำหรับ Knowledge Base
     missing_select_options: >-
       ไม่มีตัวเลือกที่ตั้งไว้สำหรับ {{select}} โปรดตั้งค่าเช่น
       {{select:label:option1,option2}}
     missing_text_form: >-
-      โปรดรวมแบบฟอร์ม {{text{{label}}}} ใน prompt template เพื่อป้อนคำค้นหาสำหรับ Amazon Kendra
+      โปรดรวมแบบฟอร์ม {{placeholder}} ใน prompt template เพื่อป้อนคำค้นหาสำหรับ Amazon Kendra
     rag_kendra_not_enabled: >-
       {{retrieveKendra}} ถูกระบุใน prompt template แต่ RAG Chat (Amazon Kendra) ไม่ได้เปิดใช้งานใน GenU
     rag_knowledge_base_not_enabled: >-

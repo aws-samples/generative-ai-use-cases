@@ -668,6 +668,7 @@ setting:
     language_help: 可以更改显示语言
     rag_enabled: RAG (Amazon Kendra)已启用
     rag_kb_enabled: RAG (Knowledge Base)已启用
+    show_voice_input: 显示语音输入按钮
     transcribe_languages: 语音识别自动检测语言
     transcribe_languages_help: '当语音识别语言设置为"自动"时（会议记录、语音输入、文件转录），用于检测的候选语言。请选择 2 到 5 种。选择越多，短句越容易被识别为错误的语言。'
     version: 版本
@@ -780,12 +781,12 @@ useCaseBuilder:
   enterPromptTemplate: 请输入提示模板
   enterTitle: 请输入标题
   error:
-    duplicate_select_options: '{{select:{{label}}}} 包含重复选项。'
-    empty_select_options: '{{select:{{label}}}} 包含空选项。'
+    duplicate_select_options: '{{placeholder}} 包含重复选项。'
+    empty_select_options: '{{placeholder}} 包含空选项。'
     invalid_kb_filter: 'retrieveKnowledgeBase{{label}} 的筛选条件无效：{{message}}'
-    missing_kb_text_form: 请在提示模板中包含用于输入Knowledge Base搜索查询的表单 {{text{{label}}}}。
+    missing_kb_text_form: 请在提示模板中包含用于输入Knowledge Base搜索查询的表单 {{placeholder}}。
     missing_select_options: '{{select}} 未设置选项。请按照 {{select:标签:选项1,选项2}} 格式设置。'
-    missing_text_form: 请在提示模板中包含用于输入Amazon Kendra搜索查询的表单 {{text{{label}}}}。
+    missing_text_form: 请在提示模板中包含用于输入Amazon Kendra搜索查询的表单 {{placeholder}}。
     rag_kendra_not_enabled: 提示模板中指定了 {{retrieveKendra}}，但GenU中未启用RAG聊天(Amazon Kendra)。
     rag_knowledge_base_not_enabled: 提示模板中指定了 {{retrieveKnowledgeBase}}，但GenU中未启用RAG聊天(Knowledge Base)。
   favorites: 收藏

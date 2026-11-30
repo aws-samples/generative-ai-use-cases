@@ -121,11 +121,17 @@ const evaluateLeaf = (
   }
 };
 
-/** Operators the vector store refuses (S3 Vectors has no string matching). */
+/**
+ * Operators the Knowledge Base refuses: S3 Vectors and a managed Knowledge
+ * Base have no prefix or substring matching.
+ * https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-test-config.html
+ */
 export const unsupportedFilterOperators = (
   storageType: string | undefined
 ): string[] =>
-  storageType === 's3vectors' ? ['startsWith', 'stringContains'] : [];
+  storageType === 's3vectors' || storageType === 'managed'
+    ? ['startsWith', 'stringContains']
+    : [];
 
 export type EvaluateFilterOptions = {
   /** Operators Retrieve refuses on this Knowledge Base; they throw here too. */

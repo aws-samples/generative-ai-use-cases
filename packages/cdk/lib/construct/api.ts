@@ -52,7 +52,7 @@ export interface BackendApiProps {
   readonly endpointNames: ModelConfiguration[];
   readonly queryDecompositionEnabled: boolean;
   // Vector store of the Knowledge Base; hybrid search needs OpenSearch
-  readonly ragKnowledgeBaseStorageType?: 'opensearch' | 's3vectors';
+  readonly ragKnowledgeBaseStorageType?: 'opensearch' | 's3vectors' | 'managed';
   readonly rerankingModelId?: string | null;
   readonly customAgents: Agent[];
   readonly crossAccountBedrockRoleArn?: string | null;
@@ -223,7 +223,9 @@ export class Api extends Construct {
       timeout: Duration.minutes(15),
       memorySize: 1024,
       bundling: {
-        ...bedrockSdkBundling,
+        // TranscribeAudio (voice input in the chat) is newer than the Lambda
+        // runtime's built-in SDK, so bundle client-transcribe as well
+        nodeModules: [...bedrockSdkModules, '@aws-sdk/client-transcribe'],
         commandHooks: {
           beforeBundling: () => [],
           beforeInstall: () => [],
@@ -272,8 +274,13 @@ export class Api extends Construct {
         ]),
         VIDEO_BUCKET_REGION_MAP: JSON.stringify(props.videoBucketRegionMap),
         QUERY_DECOMPOSITION_ENABLED: JSON.stringify(queryDecompositionEnabled),
+        // Hybrid search is an option of OpenSearch Serverless; a managed
+        // knowledge base always searches that way and takes other settings
         KNOWLEDGE_BASE_HYBRID_SEARCH: JSON.stringify(
-          props.ragKnowledgeBaseStorageType !== 's3vectors'
+          (props.ragKnowledgeBaseStorageType ?? 'opensearch') === 'opensearch'
+        ),
+        KNOWLEDGE_BASE_MANAGED: JSON.stringify(
+          props.ragKnowledgeBaseStorageType === 'managed'
         ),
         // Filter operators differ by vector store (cited document downloads).
         KNOWLEDGE_BASE_STORAGE_TYPE: props.ragKnowledgeBaseStorageType ?? '',
@@ -354,6 +361,8 @@ export class Api extends Construct {
           'transcribe:GetTranscriptionJob',
           'transcribe:ListTranscriptionJobs',
           'transcribe:TagResource',
+          // Voice input in the chat
+          'transcribe:TranscribeAudio',
         ],
         resources: ['*'],
       })
@@ -429,6 +438,10 @@ export class Api extends Construct {
           : {}),
         QUERY_DECOMPOSITION_ENABLED: JSON.stringify(queryDecompositionEnabled),
         RERANKING_MODEL_ID: rerankingModelId ?? '',
+        // The RAG chat answers through agentic retrieval on a managed one
+        KNOWLEDGE_BASE_MANAGED: JSON.stringify(
+          props.ragKnowledgeBaseStorageType === 'managed'
+        ),
       },
       vpc,
       securityGroups,
@@ -811,6 +824,7 @@ export class Api extends Construct {
     transcribe.addResource('start').addMethod('POST');
     transcribe.addResource('url').addMethod('POST');
     transcribe.addResource('result').addResource('{jobName}').addMethod('GET');
+    transcribe.addResource('audio').addMethod('POST');
 
     // --- Routes from SpeechToSpeech Construct (v5) ---
     api.root.addResource('speech-to-speech').addMethod('POST');

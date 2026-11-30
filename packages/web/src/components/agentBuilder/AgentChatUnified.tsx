@@ -407,6 +407,7 @@ Please respond as this agent with the specified behavior and personality.`;
           {/* Input Area */}
           <div className="border-t border-gray-200 p-4">
             <InputChatContent
+              voiceInput
               content={chatContent}
               disabled={chatLoading}
               onChangeContent={setChatContent}
@@ -448,8 +449,9 @@ Please respond as this agent with the specified behavior and personality.`;
       )}
 
       {/* Input Area */}
-      <div className="fixed bottom-0 z-0 flex w-full flex-col items-center justify-center lg:pr-[var(--sidebar-w,16rem)] print:hidden">
+      <div className="pointer-events-none fixed bottom-0 z-0 flex w-full flex-col items-center justify-center lg:pr-[var(--sidebar-w,16rem)] print:hidden [&>*]:pointer-events-auto">
         <InputChatContent
+          voiceInput
           content={chatContent}
           disabled={chatLoading}
           onChangeContent={setChatContent}
