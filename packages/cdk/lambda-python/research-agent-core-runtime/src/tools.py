@@ -8,6 +8,51 @@ import json
 logger = logging.getLogger(__name__)
 
 
+BRAVE_PREFIX = "brave-search"
+TAVILY_SERVER = "tavily-remote-mcp"
+
+
+def without_unconfigured_search(servers: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """The servers without Brave Search and Tavily when their API key is not set."""
+    has_brave = bool(os.getenv("BRAVE_API_KEY", ""))
+    has_tavily = bool(os.getenv("TAVILY_API_KEY", ""))
+    return {
+        name: config
+        for name, config in servers.items()
+        if not (name.startswith(BRAVE_PREFIX) and not has_brave) and not (name == TAVILY_SERVER and not has_tavily)
+    }
+
+
+def search_tools_note(servers: Dict[str, Any], web_search_tool: str | None) -> str:
+    """Tells the agent which web search tools this deployment has.
+
+    The mode prompts name Brave Search and Tavily; when one is missing, the
+    agent uses what is there instead.
+    """
+    available = []
+    if any(name.startswith(BRAVE_PREFIX) for name in servers):
+        available.append("Brave Search")
+    if TAVILY_SERVER in servers:
+        available.append("Tavily")
+    if web_search_tool:
+        available.append(f"AgentCore Web Search (`{web_search_tool}`)")
+    missing = [name for name in ("Brave Search", "Tavily") if name not in available]
+    if not missing:
+        return ""
+    if not available:
+        return f"""
+
+## Web search in this environment
+- No web search tool is available ({", ".join(missing)} included). Where the instructions say to search the web, use the AWS documentation tools and WebFetch, and say that web search was not available.
+"""
+    return f"""
+
+## Web search in this environment
+- Available: {", ".join(available)}. Not available: {", ".join(missing)}.
+- Where the instructions name {" or ".join(missing)}, use {available[0]} instead, with the same care (search one query at a time and cite the sources).
+"""
+
+
 class ToolManager:
     """Manages MCP server configurations."""
 
@@ -47,6 +92,9 @@ class ToolManager:
         
         # Inject API keys from environment variables
         self._inject_api_keys(available_servers)
+        # Leave out the search servers whose API key is not set: they cannot
+        # work, and starting them only slows the agent down
+        available_servers = without_unconfigured_search(available_servers)
         
         # Filter by requested servers if specified
         if mcp_servers is not None:

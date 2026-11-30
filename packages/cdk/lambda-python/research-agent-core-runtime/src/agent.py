@@ -9,7 +9,7 @@ from typing import Any
 from src import web_search
 from src.config import extract_model_info, get_max_iterations
 from src.converters import ContentBlockConverter
-from src.tools import ToolManager
+from src.tools import ToolManager, search_tools_note
 from src.types import Message, ModelInfo
 from src.utils import process_messages, process_prompt
 
@@ -117,6 +117,8 @@ class AgentManager:
             mode_system_prompt = self.load_mode_prompt(effective_mode)
             if use_web_search:
                 mode_system_prompt += web_search.WEB_SEARCH_SYSTEM_PROMPT
+            # The mode prompts name Brave Search and Tavily; say what is really there
+            mode_system_prompt += search_tools_note(mcp_config, web_search.ALLOWED_TOOL_NAME if use_web_search else None)
             logger.info(f"Using mode: {effective_mode}")
 
             # Create options
