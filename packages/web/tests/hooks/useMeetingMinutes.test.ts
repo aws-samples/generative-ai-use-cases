@@ -6,18 +6,29 @@ import { MeetingMinutesParams } from '../../src/prompts';
 // Capture the messages passed to predictStream so we can inspect
 // which system prompt was actually sent to the model.
 const predictStreamMock = vi.fn();
+const createMessagesMock = vi.fn().mockResolvedValue({});
+
+const usage = {
+  inputTokens: 1200,
+  outputTokens: 300,
+  totalTokens: 1500,
+  cacheReadInputTokens: 0,
+  cacheWriteInputTokens: 0,
+};
 
 vi.mock('../../src/hooks/useChatApi', () => ({
   default: () => ({
     predictStream: (...args: unknown[]) => {
       predictStreamMock(...args);
-      // Return an async iterable like the real implementation
+      // Return an async iterable like the real implementation. The last
+      // chunk carries the token usage, as predictStream sends it.
       return (async function* () {
         yield JSON.stringify({ text: 'generated minutes' });
+        yield JSON.stringify({ text: '', metadata: { usage } }) + '\n';
       })();
     },
     createChat: vi.fn().mockResolvedValue({ chat: { chatId: 'chat#test' } }),
-    createMessages: vi.fn().mockResolvedValue({}),
+    createMessages: (...args: unknown[]) => createMessagesMock(...args),
     updateTitle: vi.fn().mockResolvedValue({}),
     predictTitle: vi.fn().mockResolvedValue('title'),
   }),
@@ -127,6 +138,51 @@ describe('useMeetingMinutes style -> system prompt mapping (issue #1349)', () =>
       'my saved prompt body'
     );
     expect(systemPrompt).toBe('my saved prompt body');
+  });
+});
+
+describe('useMeetingMinutes usage statistics (issue #1463)', () => {
+  it('saves the token usage with the minutes so the usage statistics count them', async () => {
+    createMessagesMock.mockClear();
+
+    const { result } = renderHook(() =>
+      useMeetingMinutes(
+        'summary',
+        '',
+        null,
+        () => {},
+        () => {},
+        () => {}
+      )
+    );
+
+    await act(async () => {
+      await result.current.generateMinutes(
+        'This is a test transcript.',
+        'claude-test-model'
+      );
+    });
+
+    expect(createMessagesMock).toHaveBeenCalledTimes(1);
+    const { messages } = createMessagesMock.mock.calls[0][1] as {
+      messages: {
+        role: string;
+        content: string;
+        usecase?: string;
+        llmType?: string;
+        metadata?: unknown;
+      }[];
+    };
+    const assistant = messages.find((m) => m.role === 'assistant');
+    expect(assistant).toMatchObject({
+      content: 'generated minutes',
+      usecase: '/meeting-minutes',
+      llmType: 'claude-test-model',
+      metadata: { usage },
+    });
+    // Only the model's answer carries the usage, as in the chat
+    const user = messages.find((m) => m.role === 'user');
+    expect(user?.metadata).toBeUndefined();
   });
 });
 
