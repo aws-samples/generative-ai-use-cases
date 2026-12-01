@@ -45,10 +45,15 @@ export const chatSlice = createSlice({
       setInitialStateIfNeeded(state, action.payload.tabId);
       state[action.payload.tabId].messages = [];
     },
+    removeTabs: (state, action: PayloadAction<{ tabIds: number[] }>) => {
+      for (const tabId of action.payload.tabIds) {
+        delete state[tabId];
+      }
+    },
   },
 });
 
-export const { setMessages, updateMessageContent, clearMessages } = chatSlice.actions;
+export const { setMessages, updateMessageContent, clearMessages, removeTabs } = chatSlice.actions;
 
 export const chatMessages = (state: RootState, tabId: number) => {
   setInitialStateIfNeeded(state.chat, tabId);
