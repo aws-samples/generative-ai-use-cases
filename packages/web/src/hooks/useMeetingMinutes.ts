@@ -8,6 +8,7 @@ import {
   UnrecordedMessage,
   Model,
   ToBeRecordedMessage,
+  Metadata,
 } from 'generative-ai-use-cases';
 import { decomposeId } from '../utils/ChatUtils';
 
@@ -89,6 +90,9 @@ export const useMeetingMinutes = (
         });
 
         let fullResponse = '';
+        // Token usage of this generation. Saved with the minutes so that the
+        // usage statistics count meeting minutes like the chat (#1463).
+        let metadata: Metadata | undefined;
         const hasExisting = existingMinutes && existingMinutes.trim() !== '';
 
         // Only clear if no existing text (first generation)
@@ -103,13 +107,19 @@ export const useMeetingMinutes = (
             for (const c of chunks) {
               if (c && c.length > 0) {
                 try {
-                  const payload = JSON.parse(c) as { text: string };
+                  const payload = JSON.parse(c) as {
+                    text: string;
+                    metadata?: Metadata;
+                  };
                   if (payload.text && payload.text.length > 0) {
                     fullResponse += payload.text;
                     // Only update during streaming if no existing text
                     if (!hasExisting) {
                       setGeneratedMinutes(fullResponse);
                     }
+                  }
+                  if (payload.metadata) {
+                    metadata = payload.metadata;
                   }
                 } catch (error) {
                   // Skip invalid JSON chunks
@@ -161,6 +171,7 @@ export const useMeetingMinutes = (
               messageId: uuid(),
               usecase: '/meeting-minutes',
               llmType: modelId,
+              metadata,
             },
           ];
 
