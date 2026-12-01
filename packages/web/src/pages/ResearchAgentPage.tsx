@@ -11,6 +11,7 @@ import useFiles from '../hooks/useFiles';
 import { useTranslation } from 'react-i18next';
 import { useResearchAgent } from '../hooks/useResearchAgent';
 import { MODELS } from '../hooks/useModel';
+import { isResearchAgentModel } from '../utils/researchAgentModels';
 
 // State management
 type StateType = {
@@ -58,10 +59,8 @@ const ResearchAgentPage: React.FC = () => {
   const { scrollableContainer, setFollowing } = useFollow();
   const researchRuntime = getResearchRuntime();
   const { modelIds } = MODELS;
-  // Filter to Claude 4+ models only for Research Agent
-  const availableModels: string[] = modelIds.filter(
-    (id) => id.includes('claude-sonnet-4') || id.includes('claude-opus-4')
-  );
+  // Claude 4 and later only (Claude Agent SDK)
+  const availableModels: string[] = modelIds.filter(isResearchAgentModel);
   const modelId: string = getModelId();
   const [sessionId] = useState(uuidv4());
   const { clear: clearFiles, uploadedFiles } = useFiles(pathname);
