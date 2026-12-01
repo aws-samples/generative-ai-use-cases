@@ -21,7 +21,10 @@ import {
   QueryCommandOutput,
 } from '@aws-sdk/lib-dynamodb';
 import * as crypto from 'crypto';
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  DynamoDBClient,
+  TransactionCanceledException,
+} from '@aws-sdk/client-dynamodb';
 
 const USECASE_TABLE_NAME: string = process.env.USECASE_TABLE_NAME!;
 const USECASE_ID_INDEX_NAME: string = process.env.USECASE_ID_INDEX_NAME!;
@@ -525,49 +528,73 @@ export const toggleShared = async (
     return { isShared: false };
   }
 
-  const isShared = !useCaseInTable.isShared;
+  const wasShared = useCaseInTable.isShared === true;
+  const isShared = !wasShared;
   const records = await innerFindPublicRecordsByUseCaseId(useCaseId);
 
-  // Change the flag and the public list together
-  await dynamoDbDocument.send(
-    new TransactWriteCommand({
-      TransactItems: [
-        {
-          Update: {
-            TableName: USECASE_TABLE_NAME,
-            Key: {
-              id: useCaseInTable.id,
-              dataType: useCaseInTable.dataType,
-            },
-            UpdateExpression: 'set isShared = :isShared',
-            ExpressionAttributeValues: {
-              ':isShared': isShared,
+  // Change the flag and the public list together. The flag must still be what
+  // was read above: two toggles at once (a double click) would otherwise both
+  // add a record, and the use case would be listed twice.
+  try {
+    await dynamoDbDocument.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Update: {
+              TableName: USECASE_TABLE_NAME,
+              Key: {
+                id: useCaseInTable.id,
+                dataType: useCaseInTable.dataType,
+              },
+              UpdateExpression: 'set isShared = :isShared',
+              ConditionExpression: wasShared
+                ? 'isShared = :wasShared'
+                : 'attribute_not_exists(isShared) or isShared = :wasShared',
+              ExpressionAttributeValues: {
+                ':isShared': isShared,
+                ':wasShared': wasShared,
+              },
             },
           },
-        },
-        ...(isShared
-          ? records.length === 0
-            ? [
-                {
-                  Put: {
-                    TableName: USECASE_TABLE_NAME,
-                    Item: publicRecord(useCaseId),
+          ...(isShared
+            ? records.length === 0
+              ? [
+                  {
+                    Put: {
+                      TableName: USECASE_TABLE_NAME,
+                      Item: publicRecord(useCaseId),
+                    },
                   },
+                ]
+              : []
+            : records.map((record) => ({
+                Delete: {
+                  TableName: USECASE_TABLE_NAME,
+                  Key: { id: record.id, dataType: record.dataType },
                 },
-              ]
-            : []
-          : records.map((record) => ({
-              Delete: {
-                TableName: USECASE_TABLE_NAME,
-                Key: { id: record.id, dataType: record.dataType },
-              },
-            }))),
-      ],
-    })
-  );
+              }))),
+        ],
+      })
+    );
+  } catch (e) {
+    if (!isFlagChangedMeanwhile(e)) {
+      throw e;
+    }
+    // Another toggle won. Report the flag as it is now.
+    const current = await innerFindUseCaseByUseCaseId(useCaseId);
+    return { isShared: current?.isShared === true };
+  }
 
   return { isShared };
 };
+
+// The transaction of toggleShared was cancelled because its condition on the
+// flag failed
+const isFlagChangedMeanwhile = (e: unknown): boolean =>
+  e instanceof TransactionCanceledException &&
+  (e.CancellationReasons ?? []).some(
+    (reason) => reason.Code === 'ConditionalCheckFailed'
+  );
 
 // Use cases shared by anyone (the public list), the most recently shared first
 export const listPublicUseCases = async (

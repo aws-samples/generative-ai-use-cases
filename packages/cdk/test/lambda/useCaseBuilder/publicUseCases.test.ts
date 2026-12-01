@@ -20,6 +20,7 @@ process.env.USECASE_TABLE_NAME = 'usecase-table';
 process.env.USECASE_ID_INDEX_NAME = 'usecase-id-index';
 
 import { UseCaseContent } from 'generative-ai-use-cases';
+import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import {
   createUseCase,
   deleteUseCase,
@@ -42,15 +43,31 @@ const put = (item: Item) => {
   remove(item);
   table.push({ ...item });
 };
-// Sets every `:name` value of the expression on the attribute `name`
-const update = (op: {
+type UpdateOp = {
   Key: { id: string; dataType: string };
+  UpdateExpression: string;
+  ConditionExpression?: string;
   ExpressionAttributeValues: Record<string, unknown>;
-}) => {
+};
+// Applies `set a = :a, b = :b`
+const update = (op: UpdateOp) => {
   const item = table.find((i) => sameKey(i, op.Key))!;
-  for (const [name, value] of Object.entries(op.ExpressionAttributeValues)) {
-    item[name.slice(1)] = value;
+  const assignments = op.UpdateExpression.replace(/^set\s+/i, '').split(',');
+  for (const assignment of assignments) {
+    const [name, value] = assignment.split('=').map((s) => s.trim());
+    item[name] = op.ExpressionAttributeValues[value];
   }
+};
+// Evaluates `a = :a` and `attribute_not_exists(a)`, joined by `or`
+const conditionHolds = (op: UpdateOp): boolean => {
+  if (!op.ConditionExpression) return true;
+  const item = table.find((i) => sameKey(i, op.Key));
+  return op.ConditionExpression.split(/\s+or\s+/i).some((term) => {
+    const notExists = term.match(/^attribute_not_exists\((\w+)\)$/);
+    if (notExists) return item?.[notExists[1]] === undefined;
+    const [name, value] = term.split('=').map((s) => s.trim());
+    return item?.[name] === op.ExpressionAttributeValues[value];
+  });
 };
 // Answers the partition queries of the table and of the useCaseId index
 const query = (input: {
@@ -85,6 +102,20 @@ mockSend.mockImplementation(async (command) => {
     return {};
   }
   if (name === 'TransactWriteCommand') {
+    // All or nothing: a failed condition cancels every item
+    const reasons = input.TransactItems.map((op: { Update?: UpdateOp }) => ({
+      Code:
+        op.Update && !conditionHolds(op.Update)
+          ? 'ConditionalCheckFailed'
+          : 'None',
+    }));
+    if (reasons.some((r: { Code: string }) => r.Code !== 'None')) {
+      throw new TransactionCanceledException({
+        message: 'Transaction cancelled',
+        $metadata: {},
+        CancellationReasons: reasons,
+      });
+    }
     for (const op of input.TransactItems) {
       if (op.Put) put(op.Put.Item);
       if (op.Delete) remove(op.Delete.Key);
@@ -186,6 +217,33 @@ describe('public use cases (#907)', () => {
 
     expect(await toggleShared('bob', useCaseId)).toEqual({ isShared: false });
     expect(publicRecords()).toHaveLength(0);
+  });
+
+  it('lists a use case once when it is shared twice at the same time', async () => {
+    const { useCaseId } = await createUseCase(
+      'alice',
+      content('Weekly report')
+    );
+
+    // A double click: both toggles read the flag before either writes
+    const results = await Promise.all([
+      toggleShared('alice', useCaseId),
+      toggleShared('alice', useCaseId),
+    ]);
+
+    expect(results).toEqual([{ isShared: true }, { isShared: true }]);
+    expect(publicRecords()).toHaveLength(1);
+    expect(await titles('bob')).toEqual(['Weekly report']);
+  });
+
+  it('shares a use case saved before the flag existed', async () => {
+    const { useCaseId } = await createUseCase('alice', content('Old'));
+    delete table.find(
+      (i) => i.useCaseId === useCaseId && !i.id.startsWith('public')
+    )!.isShared;
+
+    expect(await toggleShared('alice', useCaseId)).toEqual({ isShared: true });
+    expect(await titles('bob')).toEqual(['Old']);
   });
 
   it('skips a record left behind for a use case that is no longer shared', async () => {
