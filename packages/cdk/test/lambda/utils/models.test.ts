@@ -223,3 +223,37 @@ describe('blank text', () => {
     expect(input.system).toEqual([]);
   });
 });
+
+describe('Amazon Ergo 1.0', () => {
+  const ERGO_IDS = ['global.amazon.ergo-1.0', 'us.amazon.ergo-1.0'];
+
+  it.each(ERGO_IDS)('should be a supported text model: %s', async (id) => {
+    const { BEDROCK_TEXT_MODELS, modelMetadata, SUPPORTED_CACHE_FIELDS } =
+      await import('@generative-ai-use-cases/common');
+    expect(BEDROCK_TEXT_MODELS).toContain(id);
+    expect(modelMetadata[id].displayName).toBe('Ergo 1.0');
+    expect(modelMetadata[id].flags).toEqual({
+      text: true,
+      doc: false,
+      image: false,
+      video: false,
+    });
+    expect(SUPPORTED_CACHE_FIELDS['amazon.ergo-1.0']).toEqual([
+      'messages',
+      'system',
+    ]);
+  });
+
+  it.each(ERGO_IDS)(
+    'should build Converse input with 128K output limit and prompt caching: %s',
+    async (modelId) => {
+      const input = await createInput({ type: 'bedrock', modelId }, '/chat');
+      expect(input.inferenceConfig).toEqual({
+        maxTokens: 131072,
+        temperature: 1,
+        topP: 1,
+      });
+      expect(input.additionalModelRequestFields).toBeUndefined();
+    }
+  );
+});

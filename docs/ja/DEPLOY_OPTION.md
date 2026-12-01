@@ -1012,6 +1012,7 @@ const envs: Record<string, Partial<StackInput>> = {
 "{us|eu|apac}.amazon.nova-micro-v1:0",
 "us.amazon.nova-premier-v1:0",
 "{us|jp|global}.amazon.nova-2-lite-v1:0",
+"{global|us}.amazon.ergo-1.0",
 "meta.llama3-8b-instruct-v1:0",
 "meta.llama3-70b-instruct-v1:0",
 "meta.llama3-1-8b-instruct-v1:0",

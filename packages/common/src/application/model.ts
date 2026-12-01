@@ -404,6 +404,11 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     displayName: 'Nova Lite 2',
     defaultParams: NOVA_2_DEFAULT_PARAMS,
   }),
+  ...withPrefixes('amazon.ergo-1.0', ['global', 'us'], {
+    flags: MODEL_FEATURE.TEXT_ONLY,
+    displayName: 'Ergo 1.0',
+    defaultParams: DEFAULT_128K_DEFAULT_PARAMS,
+  }),
   // Meta
   'meta.llama3-8b-instruct-v1:0': {
     flags: {
@@ -1055,6 +1060,7 @@ export const SUPPORTED_CACHE_FIELDS: Record<string, PromptCacheField[]> = {
   'amazon.nova-lite-v1:0': ['messages', 'system'],
   'amazon.nova-micro-v1:0': ['messages', 'system'],
   'amazon.nova-2-lite-v1:0': ['messages', 'system'],
+  'amazon.ergo-1.0': ['messages', 'system'],
 };
 
 export const CRI_PREFIX_PATTERN = /^(global|us|eu|apac|jp|au)\./;
