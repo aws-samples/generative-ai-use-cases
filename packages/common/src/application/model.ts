@@ -40,6 +40,11 @@ import {
   TITAN_TEXT_DEFAULT_PARAMS,
 } from './modelParams';
 
+// Context windows from the model cards on Amazon Bedrock
+// (for example https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html)
+const CONTEXT_1M = 1_000_000;
+const CONTEXT_200K = 200_000;
+
 // Manage Model Feature
 // https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference-supported-models-features.html
 const MODEL_FEATURE: Record<string, FeatureFlags> = {
@@ -210,6 +215,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
   ...withPrefixes('anthropic.claude-opus-4-5-20251101-v1:0', ['us', 'global'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
     displayName: 'Claude Opus 4.5',
+    contextWindow: CONTEXT_200K,
     defaultParams: CLAUDE_OPUS_4_5_DEFAULT_PARAMS,
   }),
   'us.anthropic.claude-opus-4-1-20250805-v1:0': {
@@ -232,12 +238,14 @@ export const modelMetadata: Record<string, ModelMetadata> = {
       flags:
         MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
       displayName: 'Claude Opus 5.5',
+      contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_OPUS_5_5_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-opus-5', ['global', 'us', 'eu', 'au'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
     displayName: 'Claude Opus 5',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes(
@@ -246,17 +254,20 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     {
       flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
       displayName: 'Claude Haiku 5.5',
+      contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_HAIKU_5_5_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-opus-4-8', ['global', 'us', 'eu', 'jp'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
     displayName: 'Claude Opus 4.8',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_4_8_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-opus-4-7', ['global', 'us', 'eu', 'jp'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
     displayName: 'Claude Opus 4.7',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_4_7_DEFAULT_PARAMS,
   }),
   ...withPrefixes(
@@ -265,32 +276,38 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     {
       flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
       displayName: 'Claude Opus 4.6',
+      contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_OPUS_4_6_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-sonnet-5-5', ['global', 'us'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
     displayName: 'Claude Sonnet 5.5',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_SONNET_5_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-sonnet-5', ['global', 'us'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
     displayName: 'Claude Sonnet 5',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_SONNET_5_DEFAULT_PARAMS,
   }),
   'global.anthropic.claude-fable-5': {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
     displayName: 'Claude Fable 5',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
   },
   ...withPrefixes('anthropic.claude-fable-5-1', ['global', 'us'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
     displayName: 'Claude Fable 5.1',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-fable-5-2', ['global', 'us'], {
     flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
     displayName: 'Claude Fable 5.2',
+    contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes(
@@ -299,6 +316,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     {
       flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
       displayName: 'Claude Sonnet 4.6',
+      contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_SONNET_4_6_DEFAULT_PARAMS,
     }
   ),
@@ -311,6 +329,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
         ...MODEL_FEATURE.LEGACY,
       },
       displayName: 'Claude Sonnet 4.5',
+      contextWindow: CONTEXT_200K,
       defaultParams: CLAUDE_SONNET_4_DEFAULT_PARAMS,
     }
   ),
@@ -320,6 +339,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     {
       flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
       displayName: 'Claude Haiku 4.5',
+      contextWindow: CONTEXT_200K,
       defaultParams: CLAUDE_SONNET_4_DEFAULT_PARAMS,
     }
   ),

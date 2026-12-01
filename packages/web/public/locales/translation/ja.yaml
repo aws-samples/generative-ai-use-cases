@@ -174,6 +174,11 @@ chart:
   zoom: チャートを拡大
 chat:
   advanced_options: 高度なオプション
+  context_gauge_critical: 会話の量が上限に近づいています。
+  context_gauge_help: この会話をあとどれくらい続けられるかの目安です。これまでのやり取りと添付ファイルは、送信のたびにまとめてモデルに送られます。
+  context_gauge_label: '会話の残り {{percent}}%'
+  context_gauge_new_chat: 新しいチャットを開始
+  context_gauge_warning: 会話が長くなってきました。
   continue_output: 続きを出力
   create_link: リンクの作成
   create_link_message: リンクを作成することで、このアプリケーションにログイン可能な全ユーザーに対して会話履歴を公開します。

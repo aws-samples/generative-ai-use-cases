@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
 import useChat from '../hooks/useChat';
 import useChatApi from '../hooks/useChatApi';
@@ -33,6 +33,9 @@ import { create } from 'zustand';
 import BedrockIcon from '../assets/bedrock.svg?react';
 import { ChatPageQueryParams } from '../@types/navigate';
 import { MODELS } from '../hooks/useModel';
+import { modelMetadata } from '@generative-ai-use-cases/common';
+import ContextGauge from '../components/ContextGauge';
+import { contextUsage } from '../utils/contextUsage';
 import { getPrompter } from '../prompts';
 import { withCurrentDate } from '../utils/currentDate';
 import queryString from 'query-string';
@@ -447,6 +450,16 @@ const ChatPage: React.FC = () => {
     setContent('');
   }, [clear, setContent]);
 
+  // From the context gauge of a saved chat (/chat/:chatId), which has no
+  // "Start over". /chat may still hold an earlier conversation, so empty it
+  // before going there.
+  const navigate = useNavigate();
+  const { clear: clearNewChat } = useChat('/chat');
+  const onNewChat = useCallback(() => {
+    clearNewChat();
+    navigate('/chat');
+  }, [clearNewChat, navigate]);
+
   const onStop = useCallback(() => {
     forceToStop();
   }, [forceToStop]);
@@ -806,6 +819,15 @@ const ChatPage: React.FC = () => {
                 />
               </>
             </ExpandableField>
+          )}
+          {!loading && (
+            <ContextGauge
+              usage={contextUsage(
+                rawMessages,
+                modelMetadata[modelId]?.contextWindow
+              )}
+              onNewChat={chatId ? onNewChat : undefined}
+            />
           )}
           {!loading && getStopReason() === 'max_tokens' && (
             <div className="mb-2 flex justify-center">
