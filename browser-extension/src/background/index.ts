@@ -1,5 +1,6 @@
 import browser from 'webextension-polyfill';
-import store, { initializeWrappedStore } from '../app/store';
+import store, { initializeWrappedStore, persistor } from '../app/store';
+import { removeTabs } from '../app/features/chat/chatSlice';
 import { presetPrompts } from '../app/features/prompt-settings/presetPrompts';
 import Browser from 'webextension-polyfill';
 import { MessagePayload } from '../@types/extension-message';
@@ -12,6 +13,34 @@ store.subscribe(() => {
   // const state = store.getState();
   // console.log('state', state);
 });
+
+// The chat of a closed tab is never shown again, so drop it
+browser.tabs.onRemoved.addListener((tabId) => {
+  store.dispatch(removeTabs({ tabIds: [tabId] }));
+});
+
+// Also drop chats of tabs closed while the extension was not running. Tab IDs
+// change when the browser restarts, so this clears the previous session too.
+const removeClosedTabs = async () => {
+  const openTabIds = new Set((await browser.tabs.query({})).map((tab) => tab.id));
+  const closedTabIds = Object.keys(store.getState().chat)
+    .map(Number)
+    .filter((tabId) => !openTabIds.has(tabId));
+  if (closedTabIds.length > 0) {
+    store.dispatch(removeTabs({ tabIds: closedTabIds }));
+  }
+};
+// Wait until the saved chat is loaded, or it would come back after this
+if (persistor.getState().bootstrapped) {
+  removeClosedTabs();
+} else {
+  const unsubscribe = persistor.subscribe(() => {
+    if (persistor.getState().bootstrapped) {
+      unsubscribe();
+      removeClosedTabs();
+    }
+  });
+}
 
 const PROMPT_KEY = 'promptList';
 // Context menu for the whole page; its items are the prompts

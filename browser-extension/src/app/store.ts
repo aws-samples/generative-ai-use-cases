@@ -2,6 +2,7 @@ import { wrapStore } from '@eduardoac-skimlinks/webext-redux';
 import { combineReducers, configureStore, type Action, type ThunkAction } from '@reduxjs/toolkit';
 import { localStorage } from 'redux-persist-webextension-storage';
 import {
+  createTransform,
   FLUSH,
   PAUSE,
   PERSIST,
@@ -14,10 +15,16 @@ import {
 import type { WebStorage } from 'reduxjs-toolkit-persist/lib/types';
 
 import chatReducer from './features/chat/chatSlice';
+import { limitSavedImages } from './features/chat/limitSavedImages';
 
 const persistConfig = {
   key: 'root',
   storage: localStorage as WebStorage,
+  transforms: [
+    createTransform(limitSavedImages, (state: ReturnType<typeof chatReducer>) => state, {
+      whitelist: ['chat'],
+    }),
+  ],
 };
 
 const reducers = combineReducers({
