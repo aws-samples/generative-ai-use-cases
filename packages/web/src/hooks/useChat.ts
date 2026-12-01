@@ -431,6 +431,12 @@ const useChatState = create<{
           traceInlineMessage = trace.trim();
         }
 
+        // Keep the newest request on its own before adding up below. The
+        // context gauge needs what the next request starts from, not the sum.
+        if (metadata) {
+          metadata.latestUsage = { ...metadata.usage };
+        }
+
         // If new metadata came when old metadata exist, add up numbers
         if (metadata && oldAssistantMessage.metadata) {
           metadata.usage.inputTokens +=

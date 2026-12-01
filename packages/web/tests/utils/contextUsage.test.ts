@@ -13,6 +13,31 @@ const answer = (usage: {
 });
 
 describe('contextUsage (#1314)', () => {
+  it('reads the newest request, not the sum, after the output is continued or retried', () => {
+    const usage = contextUsage(
+      [
+        { role: 'user' },
+        {
+          role: 'assistant',
+          metadata: {
+            usage: {
+              inputTokens: 832_000,
+              outputTokens: 40_000,
+              totalTokens: 872_000,
+            },
+            latestUsage: {
+              inputTokens: 432_000,
+              outputTokens: 8_000,
+              totalTokens: 440_000,
+            },
+          },
+        },
+      ],
+      1_000_000
+    );
+    expect(usage).toMatchObject({ usedTokens: 440_000, level: 'normal' });
+  });
+
   it('counts the last input, cached tokens and the answer against the limit', () => {
     const usage = contextUsage(
       [

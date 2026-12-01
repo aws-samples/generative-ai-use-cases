@@ -30,10 +30,13 @@ export const contextUsage = (
   if (!contextWindow || contextWindow <= 0) {
     return null;
   }
-  // The newest answer that reported its token usage
-  const usage = [...messages]
+  // The newest answer that reported its token usage. After the output is
+  // continued or retried, `usage` is the sum of the requests, so read the
+  // newest request alone when the message has it.
+  const metadata = [...messages]
     .reverse()
-    .find((m) => m.role === 'assistant' && m.metadata?.usage)?.metadata?.usage;
+    .find((m) => m.role === 'assistant' && m.metadata?.usage)?.metadata;
+  const usage = metadata?.latestUsage ?? metadata?.usage;
   if (!usage) {
     return null;
   }
