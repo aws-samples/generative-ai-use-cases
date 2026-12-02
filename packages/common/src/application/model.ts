@@ -45,6 +45,14 @@ import {
 const MODEL_FEATURE: Record<string, FeatureFlags> = {
   // Model Feature Flags
   TEXT_ONLY: { text: true, doc: false, image: false, video: false },
+  // Text-only models that reject sampling params (temperature / topP), e.g. Amazon Ergo 1.0
+  TEXT_ONLY_NO_SAMPLING: {
+    text: true,
+    doc: false,
+    image: false,
+    video: false,
+    noSamplingParams: true,
+  },
   TEXT_REASONING: {
     text: true,
     doc: false,
@@ -405,7 +413,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     defaultParams: NOVA_2_DEFAULT_PARAMS,
   }),
   ...withPrefixes('amazon.ergo-1.0', ['global', 'us'], {
-    flags: MODEL_FEATURE.TEXT_ONLY,
+    flags: MODEL_FEATURE.TEXT_ONLY_NO_SAMPLING,
     displayName: 'Ergo 1.0',
     defaultParams: DEFAULT_128K_DEFAULT_PARAMS,
   }),

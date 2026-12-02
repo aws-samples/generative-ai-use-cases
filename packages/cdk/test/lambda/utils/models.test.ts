@@ -237,6 +237,7 @@ describe('Amazon Ergo 1.0', () => {
       doc: false,
       image: false,
       video: false,
+      noSamplingParams: true,
     });
     expect(SUPPORTED_CACHE_FIELDS['amazon.ergo-1.0']).toEqual([
       'messages',
@@ -248,11 +249,8 @@ describe('Amazon Ergo 1.0', () => {
     'should build Converse input with 128K output limit and prompt caching: %s',
     async (modelId) => {
       const input = await createInput({ type: 'bedrock', modelId }, '/chat');
-      expect(input.inferenceConfig).toEqual({
-        maxTokens: 131072,
-        temperature: 1,
-        topP: 1,
-      });
+      // Ergo 1.0 rejects temperature and topP with a ValidationException.
+      expect(input.inferenceConfig).toEqual({ maxTokens: 131072 });
       expect(input.additionalModelRequestFields).toBeUndefined();
     }
   );
