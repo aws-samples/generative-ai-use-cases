@@ -65,6 +65,7 @@ chat:
   share_conversation: แชร์ประวัติการสนทนา
   sharing: กำลังแชร์
   show_system_prompt: แสดง system prompt
+  summarized_before: บทสนทนายาวเกินขีดจำกัดของโมเดล จึงส่งข้อความก่อนหน้านี้เป็นบทสรุป
   system_prompt: System Prompt
   title: Chat
   unset_default_system_prompt: เลิกเริ่มแชทใหม่ด้วย System Prompt นี้

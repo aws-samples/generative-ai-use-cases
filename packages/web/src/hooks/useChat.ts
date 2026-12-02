@@ -18,6 +18,7 @@ import {
   ListChatsResponse,
   AdditionalModelRequestFields,
   Metadata,
+  Compaction,
 } from 'generative-ai-use-cases';
 import { useEffect, useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
@@ -29,6 +30,7 @@ import { findModelByModelId } from './useModel';
 import useFileApi from './useFileApi';
 import { initialSystemContext } from './useChatPreferences';
 import { withContinueRequest } from '../utils/continueOutput';
+import { applyCompaction } from '@generative-ai-use-cases/common';
 
 type GenerationMode = 'normal' | 'continue' | 'retry' | 'edit';
 
@@ -580,6 +582,14 @@ const useChatState = create<{
         ? [chatMessages[0], ...chatMessages.slice(-2, sliceEndIndex)]
         : chatMessages.slice(0, sliceEndIndex);
 
+      // A conversation that once was too long for the model is sent from the
+      // latest summary on, rather than in full (#1688)
+      const appliedCompaction = ignoreHistory
+        ? undefined
+        : [...chatMessages].reverse().find((m) => m.compaction)?.compaction;
+      inputMessages = applyCompaction(inputMessages, appliedCompaction);
+      let compaction: Compaction | undefined;
+
       // In the case of continuing to output, ask for the rest in a user
       // message instead of prefilling the assistant's message, which newer
       // models reject. The output is still appended to the cut-off message.
@@ -695,6 +705,16 @@ const useChatState = create<{
               updateStopReason(id, payload.stopReason);
             }
 
+            // The server summarized older messages to make the request fit;
+            // its count is within what was sent
+            if (payload.compaction) {
+              compaction = {
+                summary: payload.compaction.summary,
+                count:
+                  (appliedCompaction?.count ?? 0) + payload.compaction.count,
+              };
+            }
+
             if (payload.errorCode) {
               lastErrorCode = payload.errorCode;
             }
@@ -763,6 +783,16 @@ const useChatState = create<{
       const currentStopReason = getStopReason(id);
       if (currentStopReason === 'error') {
         throw new Error(lastErrorCode || 'UNKNOWN_ERROR');
+      }
+
+      // Keep the summary with this answer, so later messages start from it
+      if (compaction) {
+        set((state) => ({
+          chats: produce(state.chats, (draft) => {
+            draft[id].messages[draft[id].messages.length - 1].compaction =
+              compaction;
+          }),
+        }));
       }
 
       const chatId = await createChatIfNotExist(id);

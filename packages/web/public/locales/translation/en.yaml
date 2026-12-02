@@ -212,6 +212,7 @@ chat:
   share_conversation: Share Conversation History
   sharing: Sharing
   show_system_prompt: Show system prompt
+  summarized_before: The conversation got too long for the model, so the messages above are sent to it as a summary.
   system_prompt: System Prompt
   title: Chat
   unset_default_system_prompt: Stop starting new chats with this system prompt
