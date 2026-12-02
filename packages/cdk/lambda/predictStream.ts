@@ -7,6 +7,7 @@ import { verifyToken } from './utils/auth';
 import { streamingChunk } from './utils/streamingChunk';
 import { bedrockRequestMetadata } from './utils/requestMetadata';
 import { AttachmentError, resolveAttachments } from './utils/attachments';
+import { extractDocuments } from './utils/attachmentText';
 
 declare global {
   namespace awslambda {
@@ -80,6 +81,11 @@ export const handler = awslambda.streamifyResponse(
       );
       responseStream.end();
       return;
+    }
+    // Word, Excel, text and the like go to Bedrock as their text, so that documents of
+    // earlier turns do not add up to Bedrock's 5 documents in a request (#1820)
+    if (model.type === 'bedrock') {
+      messages = extractDocuments(model, messages);
     }
     for await (const token of api[model.type].invokeStream?.(
       model,

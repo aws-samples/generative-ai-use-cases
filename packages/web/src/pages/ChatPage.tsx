@@ -43,6 +43,7 @@ import {
   FileLimit,
   SystemContext,
 } from 'generative-ai-use-cases';
+import { isTextExtractedDocument } from '@generative-ai-use-cases/common';
 import ModelParameters from '../components/ModelParameters';
 import { AcceptedDotExtensions } from '../utils/MediaUtils';
 import { useTranslation } from 'react-i18next';
@@ -237,12 +238,18 @@ const ChatPage: React.FC = () => {
     return accept.length > 0;
   }, [accept]);
   // Documents attached earlier in this chat are sent again with every
-  // message, and Bedrock rejects a request with more than 5 documents (#1685)
+  // message, and Bedrock rejects a request with more than 5 documents (#1685).
+  // Word, Excel, text and the like are sent as their text, which does not
+  // count (#1820).
   const previousFileCount = useMemo(
     () =>
       rawMessages
         .flatMap((m) => m.extraData ?? [])
-        .filter((data) => data.type === 'file').length,
+        .filter(
+          (data) =>
+            data.type === 'file' &&
+            !isTextExtractedDocument(data.source.mediaType, data.name)
+        ).length,
     [rawMessages]
   );
   const chatFileLimit = useMemo(

@@ -1,6 +1,9 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ExtraData, UnrecordedMessage } from 'generative-ai-use-cases';
-import { fileBucketKey } from '@generative-ai-use-cases/common';
+import {
+  fileBucketKey,
+  isTextExtractedDocument,
+} from '@generative-ai-use-cases/common';
 
 /**
  * Upper bound for the images and documents sent to the model in one request.
@@ -108,11 +111,22 @@ export const resolveAttachments = async (
   };
 
   // Every reference is sent to the model, so a file attached in an earlier
-  // turn counts each time it appears.
-  const total = urls.reduce(
-    (sum, url) => sum + (responses.get(url)?.ContentLength ?? 0),
-    0
-  );
+  // turn counts each time it appears. Documents sent as their text
+  // (attachmentText.ts) do not: their bytes never reach the model.
+  const total = messages
+    .flatMap((m) => m.extraData?.filter(isS3Attachment) ?? [])
+    .filter(
+      (extra) =>
+        !(
+          extra.type === 'file' &&
+          isTextExtractedDocument(extra.source.mediaType, extra.name)
+        )
+    )
+    .reduce(
+      (sum, extra) =>
+        sum + (responses.get(extra.source.data)?.ContentLength ?? 0),
+      0
+    );
   if (total > MAX_ATTACHMENT_BYTES) {
     discardBodies();
     throw new AttachmentError(

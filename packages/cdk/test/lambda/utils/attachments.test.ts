@@ -279,4 +279,27 @@ describe('resolveAttachments', () => {
     expect(error.code).toBe('ATTACHMENTS_TOO_LARGE');
     expect(destroyed.sort()).toEqual(['a.pdf', 'b.png']);
   });
+
+  test('leaves documents sent as their text out of the size limit', async () => {
+    const XLSX =
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const { s3 } = fakeS3(
+      { 'a.pdf': 'a', 'big.xlsx': 'x' },
+      { 'a.pdf': MAX_ATTACHMENT_BYTES / 2, 'big.xlsx': MAX_ATTACHMENT_BYTES }
+    );
+    const messages: UnrecordedMessage[] = [
+      {
+        role: 'user',
+        content: 'compare',
+        extraData: [s3File('file', 'a.pdf'), s3File('file', 'big.xlsx', XLSX)],
+      },
+    ];
+
+    const resolved = await resolveAttachments(messages, options(s3));
+
+    expect(resolved[0].extraData!.map((e) => e.source.type)).toEqual([
+      'base64',
+      'base64',
+    ]);
+  });
 });
