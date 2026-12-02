@@ -8,6 +8,7 @@ from typing import Any
 
 import boto3
 from strands import Agent as StrandsAgent
+from strands.agent.conversation_manager import SummarizingConversationManager
 from strands.models import BedrockModel
 
 from . import sandbox
@@ -137,6 +138,11 @@ class AgentManager:
                 tools=tools,
                 callback_handler=self.iteration_limit_handler,
                 hooks=hooks,
+                # When the conversation is too long for the model, summarize the
+                # oldest messages with the same model instead of dropping them,
+                # which the default sliding window does (#1688). The latest
+                # messages are kept as they are.
+                conversation_manager=SummarizingConversationManager(),
             )
 
             async for event in agent.stream_async(processed_prompt):
