@@ -462,6 +462,8 @@ const getDocumentMimeType = (
  */
 type ContentBlockType = 'text' | 'toolUse' | 'reasoning' | null;
 
+type ProcessedEvent = { text: string; trace?: string; metadata?: Metadata };
+
 /**
  * Stateful stream processor for Strands events
  */
@@ -470,6 +472,11 @@ export class StrandsStreamProcessor {
   private toolUseBuffer: string = '';
   private textBuffer: string = ''; // Text buffer for research agent
   private isResearchAgent: boolean = false; // Flag to identify research agent
+  // Research agent: whether a <final_report> came, and the latest text
+  // outside one. It goes to the trace once the run moves on, or becomes the
+  // answer when the run ends without the report tags
+  private sawFinalReport: boolean = false;
+  private pendingNote: string = '';
 
   /**
    * Set whether this is a research agent request
@@ -481,9 +488,32 @@ export class StrandsStreamProcessor {
   /**
    * Process a streaming event and return formatted content
    */
-  processEvent(
-    eventText: string
-  ): { text: string; trace?: string; metadata?: Metadata } | null {
+  processEvent(eventText: string): ProcessedEvent | null {
+    const result = this.processStreamEvent(eventText);
+    // The run moved on after a research note: it was not the answer
+    if (this.pendingNote && this.isContentEvent(eventText)) {
+      const note = this.pendingNote;
+      this.pendingNote = '';
+      return {
+        ...(result ?? { text: '' }),
+        trace: note + (result?.trace ?? ''),
+      };
+    }
+    return result;
+  }
+
+  private isContentEvent(eventText: string): boolean {
+    try {
+      const streamEvent = JSON.parse(eventText).event as StrandsStreamEvent;
+      return !!(
+        streamEvent?.contentBlockStart || streamEvent?.contentBlockDelta
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  private processStreamEvent(eventText: string): ProcessedEvent | null {
     try {
       const parsedEvent = JSON.parse(eventText);
       const streamEvent = parsedEvent.event as StrandsStreamEvent;
@@ -571,6 +601,7 @@ export class StrandsStreamProcessor {
                 .trim();
 
               // Return both
+              this.sawFinalReport = true;
               const result: { text: string; trace?: string } = { text: '' };
               if (trace) {
                 result.trace = trace;
@@ -583,10 +614,13 @@ export class StrandsStreamProcessor {
               return result;
             }
 
-            // No XML tags for research agent, return as trace
-            const result = { text: '', trace: bufferedText };
+            // No XML tags for research agent: hold it until the run moves
+            // on (a note, to the trace) or ends (the answer)
+            if (bufferedText.trim()) {
+              this.pendingNote = bufferedText;
+            }
             this.currentContentBlockType = null;
-            return result;
+            return null;
           }
 
           // For non-research agents, return text normally
@@ -665,5 +699,17 @@ export class StrandsStreamProcessor {
     this.currentContentBlockType = null;
     this.toolUseBuffer = '';
     this.textBuffer = '';
+  }
+
+  /**
+   * Research agent: what is left when the run ends. The last text the model
+   * wrote is the answer when no <final_report> came, and a note in the trace
+   * when one did.
+   */
+  finish(): { text: string; trace?: string } | null {
+    const note = this.pendingNote;
+    this.pendingNote = '';
+    if (!note) return null;
+    return this.sawFinalReport ? { text: '', trace: note } : { text: note };
   }
 }
