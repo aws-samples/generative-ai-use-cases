@@ -46,6 +46,11 @@ auth:
   title: AWS 생성형 AI 사용 사례
 chat:
   advanced_options: 고급 옵션
+  context_gauge_critical: 대화량이 한도에 가까워졌습니다.
+  context_gauge_help: 이 대화를 얼마나 더 이어갈 수 있는지의 기준입니다. 이전 메시지와 첨부 파일은 메시지를 보낼 때마다 함께 모델로 전송됩니다.
+  context_gauge_label: '남은 대화량 {{percent}}%'
+  context_gauge_new_chat: 새 채팅 시작
+  context_gauge_warning: 대화가 길어지고 있습니다.
   continue_output: 출력 계속
   create_link: 링크 생성
   create_link_message: >-

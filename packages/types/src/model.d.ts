@@ -44,4 +44,7 @@ export type ModelMetadata = {
   displayName: string;
   // Default Converse inference parameters (text models)
   defaultParams?: ConverseInferenceParams;
+  // Input limit (context window) in tokens, from the model card on Amazon
+  // Bedrock. Leave it out when unknown; the chat then shows no gauge.
+  contextWindow?: number;
 };

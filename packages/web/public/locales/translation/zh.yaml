@@ -37,6 +37,11 @@ auth:
   title: Generative AI Use Cases on AWS
 chat:
   advanced_options: 高级选项
+  context_gauge_critical: 对话量即将达到上限。
+  context_gauge_help: 表示此对话在达到模型上限前还能继续多少。之前的消息和附件会随每条消息一起发送给模型。
+  context_gauge_label: '对话剩余 {{percent}}%'
+  context_gauge_new_chat: 开始新的聊天
+  context_gauge_warning: 对话越来越长了。
   continue_output: 继续输出
   create_link: 创建链接
   create_link_message: 通过创建链接，您将向所有可以登录此应用程序的用户公开对话历史。

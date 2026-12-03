@@ -59,14 +59,21 @@ export type ExtraData = {
   };
 };
 
+export type TokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  cacheReadInputTokens?: number;
+  cacheWriteInputTokens?: number;
+};
+
 export type Metadata = {
-  usage: {
-    inputTokens: number;
-    outputTokens: number;
-    totalTokens: number;
-    cacheReadInputTokens?: number;
-    cacheWriteInputTokens?: number;
-  };
+  // Summed over every request that wrote the message (it grows when the
+  // output is continued or retried)
+  usage: TokenUsage;
+  // The newest of those requests alone. Messages saved before it existed
+  // have only `usage`.
+  latestUsage?: TokenUsage;
 };
 
 export type UploadedFileType = {

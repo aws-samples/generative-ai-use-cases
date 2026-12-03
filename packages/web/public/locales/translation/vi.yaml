@@ -37,6 +37,11 @@ auth:
   title: Generative AI Use Cases on AWS
 chat:
   advanced_options: Tùy chọn nâng cao
+  context_gauge_critical: Cuộc trò chuyện sắp đạt giới hạn.
+  context_gauge_help: Mức cuộc trò chuyện này còn có thể tiếp tục trước khi đạt giới hạn của mô hình. Các tin nhắn trước và tệp đính kèm được gửi lại cùng mỗi tin nhắn.
+  context_gauge_label: 'Còn lại {{percent}}% cuộc trò chuyện'
+  context_gauge_new_chat: Bắt đầu cuộc trò chuyện mới
+  context_gauge_warning: Cuộc trò chuyện đang dài ra.
   continue_output: Xuất tiếp
   create_link: Tạo liên kết
   create_link_message: Bằng cách tạo liên kết, bạn sẽ công khai lịch sử cuộc trò chuyện cho tất cả người dùng có thể đăng nhập vào ứng dụng này.
