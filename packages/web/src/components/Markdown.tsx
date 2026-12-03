@@ -285,7 +285,9 @@ const CodeRenderer = memo(
     children,
   }: React.ComponentPropsWithoutRef<'code'> & ExtraProps) => {
     const language = /language-(\w+)/.exec(className || '')?.[1];
-    const codeText = String(children).replace(/\n$/, '');
+    // An empty code block (a fence alone, as in a streamed trace) has no
+    // children; String(undefined) would show the word "undefined"
+    const codeText = String(children ?? '').replace(/\n$/, '');
     const isCodeBlock = codeText.includes('\n');
 
     // Render Mermaid diagrams with toggle
