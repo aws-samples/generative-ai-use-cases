@@ -42,6 +42,17 @@ describe('fileLimitForModel', () => {
     ).toBeUndefined();
   });
 
+  // Claude 3.x: only Claude 4 and later read larger PDFs
+  it.each([
+    'us.anthropic.claude-3-7-sonnet-20250219-v1:0',
+    'us.anthropic.claude-3-5-haiku-20241022-v1:0',
+    'anthropic.claude-3-haiku-20240307-v1:0',
+  ])('limits PDFs like other documents for %s', (modelId) => {
+    expect(
+      fileLimitForModel(base, modelId, undefined).maxPdfFileSizeMB
+    ).toBeUndefined();
+  });
+
   it('applies the model image count limit', () => {
     expect(
       fileLimitForModel(base, 'us.meta.llama4-scout-17b-instruct-v1:0', 8)
