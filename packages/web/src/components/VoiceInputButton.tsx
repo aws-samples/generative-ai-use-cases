@@ -57,6 +57,39 @@ type FieldProps = {
   className?: string;
 };
 
+type FrameProps = Omit<FieldProps, 'className'> & {
+  /** The field, told whether the button sits over its bottom right corner */
+  children: (withButton: boolean) => React.ReactNode;
+};
+
+/**
+ * A field without a label: the microphone button sits in the bottom right
+ * corner of the field itself, so it is clear which field it fills
+ */
+export const VoiceInputFrame: React.FC<FrameProps> = (props) => {
+  const { t, i18n } = useTranslation();
+  const voice = useVoiceInputInto(i18n.language, props.value, props.onChange);
+  const show = useShowVoiceInput(voice);
+  if (!show) {
+    return <>{props.children(false)}</>;
+  }
+  return (
+    <>
+      <div className="relative">
+        {props.children(true)}
+        <div className="absolute bottom-1.5 right-1">
+          <VoiceInputButton voice={voice} disabled={props.disabled} />
+        </div>
+      </div>
+      {voice.error && (
+        <p className="-mt-0.5 text-right text-xs text-red-500">
+          {t(`inputs.voice_error_${voice.error}`)}
+        </p>
+      )}
+    </>
+  );
+};
+
 /** The microphone button of a text field, adding the speech to its text */
 export const VoiceInputField: React.FC<FieldProps> = (props) => {
   const { t, i18n } = useTranslation();
