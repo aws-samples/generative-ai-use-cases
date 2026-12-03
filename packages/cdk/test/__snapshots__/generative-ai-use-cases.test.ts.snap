@@ -6232,15 +6232,23 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": [
-                "bedrock:*",
-                "logs:*",
-                "aws-marketplace:Subscribe",
-                "aws-marketplace:Unsubscribe",
-                "aws-marketplace:ViewSubscriptions",
-              ],
+              "Action": "bedrock:Retrieve",
               "Effect": "Allow",
-              "Resource": "*",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":bedrock:us-east-1:123456890123:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
+                    },
+                  ],
+                ],
+              },
             },
           ],
           "Version": "2012-10-17",
@@ -19711,15 +19719,23 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         "PolicyDocument": {
           "Statement": [
             {
-              "Action": [
-                "bedrock:*",
-                "logs:*",
-                "aws-marketplace:Subscribe",
-                "aws-marketplace:Unsubscribe",
-                "aws-marketplace:ViewSubscriptions",
-              ],
+              "Action": "bedrock:Retrieve",
               "Effect": "Allow",
-              "Resource": "*",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    {
+                      "Ref": "AWS::Partition",
+                    },
+                    ":bedrock:us-east-1:123456890123:knowledge-base/",
+                    {
+                      "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
+                    },
+                  ],
+                ],
+              },
             },
           ],
           "Version": "2012-10-17",

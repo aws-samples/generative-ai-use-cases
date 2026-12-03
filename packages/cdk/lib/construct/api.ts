@@ -658,7 +658,21 @@ export class Api extends Construct {
       });
       apiHandler.role?.addToPrincipalPolicy(bedrockPolicy);
       predictStreamFunction.role?.addToPrincipalPolicy(bedrockPolicy);
-      agentDocumentSearchFunction?.role?.addToPrincipalPolicy(bedrockPolicy);
+      // The document search only retrieves from the RAG knowledge base
+      agentDocumentSearchFunction?.role?.addToPrincipalPolicy(
+        new PolicyStatement({
+          effect: Effect.ALLOW,
+          actions: ['bedrock:Retrieve'],
+          resources: [
+            Stack.of(this).formatArn({
+              service: 'bedrock',
+              region: modelRegion,
+              resource: 'knowledge-base',
+              resourceName: knowledgeBaseId,
+            }),
+          ],
+        })
+      );
       invokeFlowFunction.role?.addToPrincipalPolicy(bedrockPolicy);
       optimizePromptFunction.role?.addToPrincipalPolicy(bedrockPolicy);
     } else {

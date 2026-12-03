@@ -48,6 +48,33 @@ describe('document search of Agent Builder agents (#1870)', () => {
     ).toHaveLength(0);
   });
 
+  test('may only retrieve from the knowledge base', () => {
+    const resources = mainStack(both);
+    const [fn] = searchFunctions(resources);
+    const roleId = JSON.stringify(fn.Properties?.Role).match(
+      /"Fn::GetAtt":\["([^"]+)"/
+    )![1];
+    const statements = resources
+      .filter(
+        (r) =>
+          r.Type === 'AWS::IAM::Policy' &&
+          JSON.stringify(r.Properties?.Roles).includes(roleId)
+      )
+      .flatMap(
+        (p) =>
+          (p.Properties?.PolicyDocument as { Statement: unknown[] }).Statement
+      ) as { Action: string | string[]; Resource: unknown }[];
+    const bedrockStatements = statements.filter((s) =>
+      [s.Action].flat().some((a) => a.startsWith('bedrock'))
+    );
+
+    expect(bedrockStatements).toHaveLength(1);
+    expect(bedrockStatements[0].Action).toBe('bedrock:Retrieve');
+    expect(JSON.stringify(bedrockStatements[0].Resource)).toContain(
+      'knowledge-base/'
+    );
+  });
+
   test('is published to the runtimes, which alone may invoke it', () => {
     const resources = mainStack(both);
     const config = resources.find(
