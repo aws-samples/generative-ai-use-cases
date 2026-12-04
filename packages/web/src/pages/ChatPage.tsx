@@ -47,14 +47,15 @@ import {
   SystemContext,
 } from 'generative-ai-use-cases';
 import ModelParameters from '../components/ModelParameters';
-import { AcceptedDotExtensions } from '../utils/MediaUtils';
+import { AcceptedDotExtensions, fileLimitForModel } from '../utils/MediaUtils';
 import { useTranslation } from 'react-i18next';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 
 // File size limits for Chat (Lambda route: browser → Lambda → Bedrock Converse API)
 // - The browser sends the S3 URL of each image and document, and the Lambda
 //   function reads them, so files are not bound by its 6MB payload limit
-// - Bedrock Converse API document limit: 4.5MB per document, except PDFs
+// - Bedrock Converse API document limit: 4.5MB per document, except PDFs for
+//   Claude 4 and later and Amazon Nova (fileLimitForModel)
 // - Bedrock rejects a request whose attachments add up to about 23MB, past
 //   turns included; the Lambda function stops it first (utils/attachments.ts)
 const DEFAULT_MAX_IMAGE_COUNT = 20;
@@ -225,15 +226,18 @@ const ChatPage: React.FC = () => {
     }
   }, [chatId, getChatTitle, t]);
 
-  // Adjust the image count limit based on the selected model's capabilities.
-  // Some models accept fewer images than the Converse API default of 20.
-  const fileLimit = useMemo<FileLimit>(() => {
-    const maxImages =
-      MODELS.getModelMetadata(modelId).flags.maxImageCount ??
-      DEFAULT_MAX_IMAGE_COUNT;
-    if (maxImages === baseFileLimit.maxImageFileCount) return baseFileLimit;
-    return { ...baseFileLimit, maxImageFileCount: maxImages };
-  }, [modelId]);
+  // Adjust the image count and PDF size limits to the selected model.
+  // Some models accept fewer images than the Converse API default of 20, and
+  // only some accept PDFs over 4.5 MB (fileLimitForModel).
+  const fileLimit = useMemo<FileLimit>(
+    () =>
+      fileLimitForModel(
+        baseFileLimit,
+        modelId,
+        MODELS.getModelMetadata(modelId).flags.maxImageCount
+      ),
+    [modelId]
+  );
 
   const accept = useAcceptedExtensions(fileLimit, modelId);
   const fileUpload = useMemo(() => {
