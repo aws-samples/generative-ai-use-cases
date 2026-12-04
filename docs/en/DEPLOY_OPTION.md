@@ -477,7 +477,7 @@ The Research Agent provides advanced research capabilities using web search and 
 
 #### Prerequisites
 
-- **Brave Search API Key (Required)**: Obtain from AWS Marketplace
+- **Web search**: A Brave Search API key (obtain from AWS Marketplace), or `researchAgentWebSearchEnabled: true` for the AgentCore Web Search Tool, which needs no API key
 - **Tavily API Key (Optional)**: For additional search capabilities
 
 > [!TIP]
@@ -492,6 +492,7 @@ const envs: Record<string, Partial<StackInput>> = {
     researchAgentBraveApiKey: 'YOUR_BRAVE_API_KEY',
     researchAgentTavilyApiKey: '', // Optional
     researchAgentWebSearchEnabled: true, // Optional
+    researchAgentWebSearchExcludeDomains: ['example.com'], // Optional
   },
 };
 ```

@@ -12,15 +12,26 @@ BRAVE_PREFIX = "brave-search"
 TAVILY_SERVER = "tavily-remote-mcp"
 
 
+def _missing_api_key(name: str, config: dict[str, Any]) -> bool:
+    """Whether a Brave Search or Tavily server is left with an empty API key.
+
+    Looks at the server's own config after the keys from the environment are
+    injected, so a key written in mcp.json counts too. A server that passes its
+    key some other way is kept.
+    """
+    if name.startswith(BRAVE_PREFIX):
+        env = config.get("env") or {}
+        return "BRAVE_API_KEY" in env and not env["BRAVE_API_KEY"]
+    if name == TAVILY_SERVER:
+        for arg in config.get("args", []):
+            if isinstance(arg, str) and "tavilyApiKey=" in arg:
+                return not arg.split("tavilyApiKey=", 1)[1].split("&", 1)[0]
+    return False
+
+
 def without_unconfigured_search(servers: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """The servers without Brave Search and Tavily when their API key is not set."""
-    has_brave = bool(os.getenv("BRAVE_API_KEY", ""))
-    has_tavily = bool(os.getenv("TAVILY_API_KEY", ""))
-    return {
-        name: config
-        for name, config in servers.items()
-        if not (name.startswith(BRAVE_PREFIX) and not has_brave) and not (name == TAVILY_SERVER and not has_tavily)
-    }
+    """The servers without Brave Search and Tavily when their API key is empty."""
+    return {name: config for name, config in servers.items() if not _missing_api_key(name, config)}
 
 
 def search_tools_note(servers: Dict[str, Any], web_search_tool: str | None) -> str:

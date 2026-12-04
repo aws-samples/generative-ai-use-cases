@@ -490,7 +490,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### 前提条件
 
-- **Brave Search API キー（必須）**: AWS Marketplace から取得
+- **Web 検索**: Brave Search API キー（AWS Marketplace から取得）、または API キー不要の AgentCore Web Search Tool（`researchAgentWebSearchEnabled: true`）
 - **Tavily API キー（オプション）**: 追加の検索機能を利用する場合
 
 > [!TIP]
@@ -505,6 +505,7 @@ const envs: Record<string, Partial<StackInput>> = {
     researchAgentBraveApiKey: 'YOUR_BRAVE_API_KEY',
     researchAgentTavilyApiKey: '', // オプション
     researchAgentWebSearchEnabled: true, // オプション
+    researchAgentWebSearchExcludeDomains: ['example.com'], // オプション
   },
 };
 ```

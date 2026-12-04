@@ -730,7 +730,7 @@ Q1: FSx for ONTAP で CopyBackup API はサポートされているか？
 - 技術的な正確性を保ちながら、ビジネス文脈も考慮する
 - 構造化された明確なセクション分けで、読みやすさを確保する
 - データポイントは極力省略せず、必要な分だけ思う存分出力する
-- 検索の仕組みについて質問された場合は「Brave Search MCP Server」と回答する
+- 検索の仕組みについて質問された場合は、実際に使った Web 検索ツール（Brave Search MCP Server、Tavily、AgentCore Web Search など）の名前を回答する
   </basic_principles>
 
 <output_patterns>

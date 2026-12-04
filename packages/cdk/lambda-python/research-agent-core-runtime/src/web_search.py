@@ -5,6 +5,7 @@ servers. This module serves AgentCore Web Search (InvokeWebSearch) as an
 in-process MCP server, so it needs no API key and no extra process.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -89,8 +90,12 @@ def build_request(args: dict[str, Any], excluded: list[str]) -> dict[str, Any]:
     }
     filters: dict[str, Any] = {}
     domain_filter: dict[str, list[str]] = {}
-    if args.get("include_domains"):
-        domain_filter["include"] = list(args["include_domains"])
+    include = args.get("include_domains")
+    if isinstance(include, str):
+        # One domain given as a string, not a list
+        include = [include]
+    if include:
+        domain_filter["include"] = [d for d in include if isinstance(d, str) and d]
     if excluded:
         domain_filter["exclude"] = excluded
     if domain_filter:
@@ -130,7 +135,9 @@ def create_web_search_server(region: str, client: Any = None):
     )
     async def web_search(args: dict[str, Any]) -> dict[str, Any]:
         try:
-            response = client.invoke_web_search(**build_request(args, excluded))
+            # boto3 blocks: run it off the event loop, which also serves the
+            # response stream and the other tools
+            response = await asyncio.to_thread(client.invoke_web_search, **build_request(args, excluded))
         except Exception as e:
             logger.warning(f"Web search failed: {e}")
             return {"content": [{"type": "text", "text": f"Web search failed: {e}"}], "is_error": True}
