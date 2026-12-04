@@ -39,7 +39,8 @@ const useAgentInvocation = (id: string) => {
         modelId,
         agent.codeExecutionEnabled ?? false,
         agent.webSearchEnabled ?? false,
-        agent.documentSearchEnabled ?? false
+        agent.documentSearchEnabled ?? false,
+        agent.browserEnabled ?? false
       );
     },
     [getAgentBuilderRuntime, invokeAgentRuntime]

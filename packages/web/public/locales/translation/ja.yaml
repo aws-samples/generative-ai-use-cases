@@ -50,6 +50,9 @@ agent_builder:
   arguments_placeholder: パッケージ名 引数1 引数2
   basic_information: 基本情報
   bedrock_agent_description: 特別な機能を持つ事前設定済みのBedrockエージェント
+  browser: ブラウザ操作
+  browser_description: >-
+    このエージェントがマネージドなクラウドブラウザを操作して、ページの遷移、フォーム入力、コンテンツの抽出を行えるようにします。ログインが必要なページや JavaScript で描画されるページに有効です。任意の URL に到達でき、JavaScript の実行も含むため、必要な場合のみ有効にしてください。
   chat: チャット
   check_back_later_description: 公開エージェントについては後でもう一度確認してください
   clone: クローン
@@ -74,6 +77,7 @@ agent_builder:
   document_search_description: 質問に必要なときだけ、RAG チャット（Knowledge Base）の文書を検索し、出典を示して答えます。検索できる文書は、使っている利用者が RAG チャットで見られる範囲と同じです。
   edit_agent: エージェントを編集
   editor: エディター
+  enable_browser: ブラウザ操作を有効にする
   enable_code_execution: コード実行を有効にする
   enable_document_search: 社内文書の検索を有効にする
   enable_web_search: Web検索を有効にする
