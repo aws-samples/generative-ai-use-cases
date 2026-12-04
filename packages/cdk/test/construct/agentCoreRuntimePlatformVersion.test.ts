@@ -23,21 +23,25 @@ const genericRuntimes = (
     env: '',
     createGenericRuntime: true,
     createAgentBuilderRuntime: true,
+    mainRegion: 'us-east-1',
     runtimePlatformVersion,
   });
   return platformVersions(stack);
 };
 
 describe('AgentCore runtime platform version', () => {
-  it('defaults to V1', () => {
-    expect(stackInputSchema.parse({}).agentCoreRuntimePlatformVersion).toBe(
-      'V1'
-    );
+  it('is unset by default', () => {
+    expect(
+      stackInputSchema.parse({}).agentCoreRuntimePlatformVersion
+    ).toBeUndefined();
   });
 
-  it('leaves PlatformVersion out for V1, so existing runtimes do not change', () => {
+  it('leaves PlatformVersion to AgentCore when unset, so existing runtimes do not change', () => {
     expect(genericRuntimes()).toEqual([undefined, undefined]);
-    expect(genericRuntimes('V1')).toEqual([undefined, undefined]);
+  });
+
+  it('keeps the runtimes on V1 when asked', () => {
+    expect(genericRuntimes('V1')).toEqual(['V1', 'V1']);
   });
 
   it('sets V2 on the generic and Agent Builder runtimes', () => {

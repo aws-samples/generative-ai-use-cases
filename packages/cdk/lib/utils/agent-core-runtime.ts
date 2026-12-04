@@ -6,13 +6,13 @@ export type AgentCoreRuntimePlatformVersion = 'V1' | 'V2';
 /**
  * Set the platform version of an AgentCore Runtime. The alpha Runtime
  * construct has no property for it yet, so set it on the L1 resource.
- * V1 leaves the template as it was, since V1 is the default.
+ * Without one the template stays as it was, and AgentCore decides.
  */
 export const setRuntimePlatformVersion = (
   runtime: Runtime,
-  platformVersion: AgentCoreRuntimePlatformVersion = 'V1'
+  platformVersion?: AgentCoreRuntimePlatformVersion | null
 ): void => {
-  if (platformVersion === 'V1') return;
+  if (!platformVersion) return;
   (runtime.node.defaultChild as CfnRuntime).addPropertyOverride(
     'PlatformVersion',
     platformVersion

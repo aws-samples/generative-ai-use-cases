@@ -78,7 +78,7 @@
     "agentCoreVpcId": null,
     "agentCoreSubnetIds": null,
     "agentCoreGatewayArns": [],
-    "agentCoreRuntimePlatformVersion": "V1",
+    "agentCoreRuntimePlatformVersion": null,
     "researchAgentEnabled": false,
     "researchAgentBraveApiKey": "",
     "researchAgentTavilyApiKey": "",

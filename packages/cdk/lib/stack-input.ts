@@ -195,9 +195,10 @@ const baseStackInputSchema = z.object({
   // Agent Core Network Configuration
   agentCoreVpcId: z.string().nullish(),
   agentCoreSubnetIds: z.array(z.string()).nullish(),
-  // Platform version of the AgentCore Runtimes that GenU creates. V2 starts
-  // sessions from a snapshot, so they start in seconds.
-  agentCoreRuntimePlatformVersion: z.enum(['V1', 'V2']).default('V1'),
+  // Platform version of the AgentCore Runtimes that GenU creates. Unset,
+  // AgentCore decides: a new runtime gets the Region's default (V2 in most
+  // Regions since November 2026) and an existing one keeps its version.
+  agentCoreRuntimePlatformVersion: z.enum(['V1', 'V2']).nullish(),
   // Research Agent Core Runtime
   researchAgentEnabled: z.boolean().default(false),
   createResearchAgentFargate: z.boolean().default(false),

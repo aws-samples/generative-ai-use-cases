@@ -33,14 +33,14 @@ export interface ResearchAgentCoreProps {
   webSearchEnabled?: boolean;
   // Domains excluded from every web search, enforced by the runtime's tool
   webSearchExcludeDomains?: string[];
-  runtimePlatformVersion?: AgentCoreRuntimePlatformVersion;
+  runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
 }
 
 export class ResearchAgentCore extends Construct {
   private readonly _fileBucket: Bucket;
   private readonly _runtime: Runtime;
   private readonly _role: Role;
-  private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion;
+  private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
 
   constructor(scope: Construct, id: string, props: ResearchAgentCoreProps) {
     super(scope, id);
