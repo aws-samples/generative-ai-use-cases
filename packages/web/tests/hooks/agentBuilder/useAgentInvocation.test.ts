@@ -56,6 +56,7 @@ describe('useAgentInvocation', () => {
       'agent-1',
       'global.anthropic.claude-sonnet-5-5',
       true,
+      false,
       false
     );
   });
@@ -71,7 +72,7 @@ describe('useAgentInvocation', () => {
     });
 
     const args = agentCore.invokeAgentRuntime.mock.calls[0];
-    expect(args.slice(9)).toEqual([false, false]);
+    expect(args.slice(9)).toEqual([false, false, false]);
   });
 
   it('fails when the deployment has no Agent Builder runtime', () => {

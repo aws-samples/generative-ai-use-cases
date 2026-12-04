@@ -195,6 +195,9 @@ const useAgentCoreApi = (id: string) => {
             web_search_enabled: req.webSearchEnabled,
           }),
           ...(isResearchAgent && { mode: req.mode }),
+          ...(req.documentSearchEnabled !== undefined && {
+            document_search_enabled: req.documentSearchEnabled,
+          }),
         };
 
         console.log(
