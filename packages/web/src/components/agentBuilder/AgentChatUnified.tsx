@@ -70,6 +70,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     isEmpty: chatIsEmpty,
     clear: clearChat,
     loading: chatLoading,
+    writing: chatWriting,
+    stop,
     invokeAgent,
     updateSystemContext,
     getModelId,
@@ -380,11 +382,13 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
             <InputChatContent
               voiceInput
               content={chatContent}
-              disabled={chatLoading}
+              disabled={chatLoading && !chatWriting}
               onChangeContent={setChatContent}
               resetDisabled={chatIsEmpty}
               isEmpty={chatIsEmpty}
-              onSend={handleSendMessage}
+              // Once the answer is being written, the button stops it
+              onSend={chatLoading ? stop : handleSendMessage}
+              canStop={chatWriting}
               onReset={handleResetChat}
               fileUpload={fileUpload}
               fileLimit={agentCoreFileLimit}
@@ -424,11 +428,12 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
         <InputChatContent
           voiceInput
           content={chatContent}
-          disabled={chatLoading}
+          disabled={chatLoading && !chatWriting}
           onChangeContent={setChatContent}
           resetDisabled={chatIsEmpty}
           isEmpty={chatIsEmpty}
-          onSend={handleSendMessage}
+          onSend={chatLoading ? stop : handleSendMessage}
+          canStop={chatWriting}
           onReset={handleResetChat}
           fileUpload={fileUpload}
           fileLimit={agentCoreFileLimit}

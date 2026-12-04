@@ -55,6 +55,8 @@ const AgentCorePage: React.FC = () => {
     isEmpty,
     clear,
     loading,
+    writing,
+    stop,
     invokeAgentRuntime,
     getGenericRuntime,
     getAllAvailableRuntimes,
@@ -76,7 +78,6 @@ const AgentCorePage: React.FC = () => {
 
   const [selectedArn, setSelectedArn] = useState('');
   const [sessionId] = useState(uuidv4());
-  const [writing, setWriting] = useState(false);
 
   const { clear: clearFiles, uploadFiles, uploadedFiles } = useFiles(pathname);
 
@@ -113,7 +114,6 @@ const AgentCorePage: React.FC = () => {
     if (!content || !selectedArn || loading) return;
 
     setFollowing(true);
-    setWriting(true);
 
     try {
       // Get uploaded files from the useFiles hook
@@ -137,7 +137,6 @@ const AgentCorePage: React.FC = () => {
       clearFiles();
     } catch (error) {
       console.error('Error sending message:', error);
-      setWriting(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -158,11 +157,10 @@ const AgentCorePage: React.FC = () => {
     clearFiles();
   }, [clear, clearFiles, setContent]);
 
-  // Handle stop generation
+  // Stop the answer being written; what was written so far is kept
   const onStop = useCallback(() => {
-    setWriting(false);
-    // Note: AgentCore doesn't have a direct forceToStop method, so we just update the UI state
-  }, []);
+    stop();
+  }, [stop]);
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
