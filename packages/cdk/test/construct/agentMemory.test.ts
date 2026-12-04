@@ -15,7 +15,7 @@ const templateOf = (agentMemoryEnabled: boolean) => {
     createAgentBuilderRuntime: true,
     mainRegion: 'ap-northeast-1',
     agentMemoryEnabled,
-    agentMemoryExpirationDays: 30,
+    agentMemoryExpirationDays: 60,
   });
   return Template.fromStack(stack);
 };
@@ -25,17 +25,49 @@ describe('Agent Builder memory', () => {
     templateOf(false).resourceCountIs('AWS::BedrockAgentCore::Memory', 0);
   });
 
-  it('creates one memory with the three kinds the runtime reads', () => {
+  it('creates one memory with the two kinds the runtime reads', () => {
     const template = templateOf(true);
     template.resourceCountIs('AWS::BedrockAgentCore::Memory', 1);
     const [memory] = Object.values(
       template.findResources('AWS::BedrockAgentCore::Memory')
     );
-    expect(memory.Properties.EventExpiryDuration).toBe(30);
-    const namespaces = JSON.stringify(memory.Properties.MemoryStrategies);
+    expect(memory.Properties.EventExpiryDuration).toBe(60);
+    const strategies = memory.Properties.MemoryStrategies;
+    expect(strategies).toHaveLength(2);
+    const namespaces = JSON.stringify(strategies);
     for (const ns of Object.values(AGENT_MEMORY_NAMESPACES)) {
       expect(namespaces).toContain(ns);
     }
+  });
+
+  it('lets the facts and preferences expire as the conversations do', () => {
+    const [memory] = Object.values(
+      templateOf(true).findResources('AWS::BedrockAgentCore::Memory')
+    );
+    const [facts, preferences] = memory.Properties.MemoryStrategies;
+    expect(
+      facts.SemanticMemoryStrategy.RecordExpirySpecification
+        .RecordExpiryDurationDays
+    ).toBe(60);
+    expect(
+      preferences.UserPreferenceMemoryStrategy.RecordExpirySpecification
+        .RecordExpiryDurationDays
+    ).toBe(60);
+  });
+
+  it('keeps the facts and preferences at least as long as AgentCore allows', () => {
+    const base = {
+      agentBuilderEnabled: true,
+      agentCoreMemoryEnabled: true,
+    };
+    expect(
+      stackInputSchema.safeParse({ ...base, agentCoreMemoryExpirationDays: 30 })
+        .success
+    ).toBe(false);
+    expect(
+      stackInputSchema.safeParse({ ...base, agentCoreMemoryExpirationDays: 31 })
+        .success
+    ).toBe(true);
   });
 
   it('tells the Agent Builder runtime which memory to use', () => {

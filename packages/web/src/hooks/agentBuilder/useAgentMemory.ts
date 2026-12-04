@@ -24,7 +24,6 @@ export type AgentMemoryRecord = {
 export type AgentMemories = {
   facts: AgentMemoryRecord[];
   preferences: AgentMemoryRecord[];
-  summaries: AgentMemoryRecord[];
 };
 
 type MemoryAction = 'list' | 'delete' | 'delete_all';
@@ -127,7 +126,6 @@ const useAgentMemory = (
                 preferences: current.preferences.filter(
                   (m) => m.id !== recordId
                 ),
-                summaries: current.summaries.filter((m) => m.id !== recordId),
               }
             : current
         );
@@ -139,7 +137,7 @@ const useAgentMemory = (
     () =>
       run(async () => {
         await call('delete_all');
-        setMemories({ facts: [], preferences: [], summaries: [] });
+        setMemories({ facts: [], preferences: [] });
       }),
     [call, run]
   );
