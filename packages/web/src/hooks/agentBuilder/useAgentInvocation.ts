@@ -27,20 +27,19 @@ const useAgentInvocation = (id: string) => {
       if (!runtime) {
         throw new Error('No AgentBuilder runtime available');
       }
-      return invokeAgentRuntime(
-        runtime.arn,
+      return invokeAgentRuntime({
+        agentRuntimeArn: runtime.arn,
         sessionId,
         prompt,
-        'DEFAULT',
         files,
-        'current-user',
-        agent.mcpServers,
-        agent.agentId,
+        userId: 'current-user',
+        mcpServers: agent.mcpServers,
+        agentId: agent.agentId,
         modelId,
-        agent.codeExecutionEnabled ?? false,
-        agent.webSearchEnabled ?? false,
-        agent.documentSearchEnabled ?? false
-      );
+        codeExecutionEnabled: agent.codeExecutionEnabled ?? false,
+        webSearchEnabled: agent.webSearchEnabled ?? false,
+        documentSearchEnabled: agent.documentSearchEnabled ?? false,
+      });
     },
     [getAgentBuilderRuntime, invokeAgentRuntime]
   );

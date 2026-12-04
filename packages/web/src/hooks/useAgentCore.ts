@@ -31,6 +31,24 @@ const agentCoreExternalRuntimes = JSON.parse(
   import.meta.env.VITE_APP_AGENT_CORE_EXTERNAL_RUNTIMES || '[]'
 ) as AgentCoreConfiguration[];
 
+/** A message for an AgentCore Runtime, and the settings to run it with. */
+export type InvokeAgentRuntimeParams = {
+  agentRuntimeArn: string;
+  sessionId: string;
+  prompt: string;
+  qualifier?: string;
+  files?: File[];
+  userId?: string;
+  mcpServers?: string[];
+  agentId?: string;
+  // The model to run on; the conversation's when not given
+  modelId?: string;
+  codeExecutionEnabled?: boolean;
+  webSearchEnabled?: boolean;
+  // Search the Knowledge Base (#1870)
+  documentSearchEnabled?: boolean;
+};
+
 const useAgentCore = (id: string) => {
   const {
     getModelId,
@@ -46,20 +64,20 @@ const useAgentCore = (id: string) => {
 
   const { postMessage, loading } = useAgentCoreApi(id);
 
-  const invokeAgentRuntime = async (
-    agentRuntimeArn: string,
-    sessionId: string,
-    userPrompt: string,
+  const invokeAgentRuntime = async ({
+    agentRuntimeArn,
+    sessionId,
+    prompt,
     qualifier = 'DEFAULT',
-    files?: File[],
-    userId?: string,
-    mcpServers?: string[],
-    agentId?: string,
-    modelId?: string, // Add modelId parameter
-    codeExecutionEnabled?: boolean, // Add codeExecutionEnabled parameter
-    webSearchEnabled?: boolean, // Add webSearchEnabled parameter
-    documentSearchEnabled?: boolean // Search the Knowledge Base (#1870)
-  ) => {
+    files,
+    userId,
+    mcpServers,
+    agentId,
+    modelId,
+    codeExecutionEnabled,
+    webSearchEnabled,
+    documentSearchEnabled,
+  }: InvokeAgentRuntimeParams) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
     console.log('Target model ID in useAgentCore:', targetModelId);
@@ -105,7 +123,7 @@ const useAgentCore = (id: string) => {
       qualifier,
       system_prompt:
         getCurrentSystemContext() || 'You are a helpful assistant.',
-      prompt: userPrompt,
+      prompt,
       previousMessages, // Pass the raw messages to be converted in useAgentCoreApi
       model,
       files, // Pass the uploaded files - they will be converted to Strands format in useAgentCoreApi
