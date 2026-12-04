@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PiTrash } from 'react-icons/pi';
 import ModalDialog from '../ModalDialog';
-import Markdown from '../Markdown';
 import useAgentMemory, {
   AgentMemories,
 } from '../../hooks/agentBuilder/useAgentMemory';
@@ -15,7 +14,7 @@ type Props = {
   agentName: string;
 };
 
-const KINDS: (keyof AgentMemories)[] = ['facts', 'preferences', 'summaries'];
+const KINDS: (keyof AgentMemories)[] = ['facts', 'preferences'];
 
 /**
  * What this agent remembers about the signed-in user. The user can delete any
@@ -120,11 +119,7 @@ const AgentMemoryModal: React.FC<Props> = ({
                     key={m.id}
                     className="flex items-start gap-2 rounded border px-2 py-1.5 text-sm">
                     <div className="min-w-0 flex-1 break-words">
-                      {kind === 'summaries' ? (
-                        <Markdown>{m.text}</Markdown>
-                      ) : (
-                        <span className="whitespace-pre-wrap">{m.text}</span>
-                      )}
+                      <span className="whitespace-pre-wrap">{m.text}</span>
                       {m.createdAt && (
                         <div className="mt-0.5 text-xs text-gray-400">
                           {new Date(m.createdAt).toLocaleDateString()}

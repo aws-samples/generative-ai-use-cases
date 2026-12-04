@@ -1,15 +1,13 @@
 """What an Agent Builder agent remembers about a user, past one conversation.
 
-Each conversation turn is recorded as an event in AgentCore Memory. From those
-events AgentCore draws, in the background, three kinds of long-term memory:
-facts the user stated, the user's preferences, and a summary of each
-conversation. At the start of each turn they are read back for the model.
-
-Where they go depends on whether they change with the request. Preferences do
-not, so they are listed rather than searched and go into the system prompt,
-which then stays the same from one turn to the next and keeps its prompt
-cache. Facts and summaries are searched with the request, so they differ every
-turn; they go with the user's message instead, after the cached part.
+Recalling and recording are left to Strands' MemoryManager with the AgentCore
+Memory stores of bedrock-agentcore. Before each user turn it searches the
+user's facts and preferences and folds what it finds into that turn's model
+input, without adding it to the conversation. The turn itself (what the user
+wrote and the answer, without tool traffic or attachments) is sent to
+AgentCore, which draws long-term memories from it in the background. Only the
+messages added during this request are sent, so the history that the browser
+sends again with every request is not recorded twice.
 
 Memory belongs to one user of one agent. The actor is built from the subject
 of the caller's verified token and the agent id, so a request can neither read
@@ -27,23 +25,21 @@ import json
 import logging
 import os
 import re
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 
 import boto3
+from bedrock_agentcore.memory.integrations.strands.memorystore import create_agentcore_memory_stores
+from strands.memory import MemoryManager, MemoryMessageFilter
 
 logger = logging.getLogger(__name__)
 
 MEMORY_ID = os.environ.get("AGENT_MEMORY_ID", "")
-KINDS = ("facts", "preferences", "summaries")
-RECALL_TOP_K = {"facts": 5, "summaries": 3}
-# The newest preferences that go into the system prompt.
-STANDING_PREFERENCES = 10
-# An event's text is cut to this length: a long answer is still remembered by
-# its opening, and a pasted document does not fill the memory.
-MAX_EVENT_TEXT = 8000
+KINDS = ("preferences", "facts")
+# Most of what is searched per kind and user turn
+RECALL_TOP_K = 5
+# Only the words are remembered: not tool calls and results, attachments, or
+# the model's reasoning.
+NOT_REMEMBERED = MemoryMessageFilter(exclude=["toolUse", "toolResult", "image", "document", "video", "reasoningContent", "cachePoint"])
 LIST_LIMIT = 200
 
 _client = None
@@ -74,9 +70,7 @@ def session_id(value: str | None) -> str:
     return _safe(value or "default", 100)
 
 
-def namespace(kind: str, actor: str, session: str | None = None) -> str:
-    if kind == "summaries":
-        return f"/genu/summaries/{actor}/{session}" if session else f"/genu/summaries/{actor}/"
+def namespace(kind: str, actor: str) -> str:
     return f"/genu/{kind}/{actor}"
 
 
@@ -88,9 +82,8 @@ def _text(record: dict) -> str:
 def _readable(kind: str, text: str) -> str:
     """A record as the memory screen shows it.
 
-    AgentCore stores a preference as JSON and a summary with XML-like topic
-    tags; the screen shows the preference itself and the summary without
-    the tags. What the agent recalls is left as stored.
+    AgentCore stores a preference as JSON; the screen shows the preference
+    itself. What the agent recalls is left as stored.
     """
     if kind == "preferences":
         try:
@@ -99,10 +92,6 @@ def _readable(kind: str, text: str) -> str:
             return text
         if isinstance(parsed, dict) and isinstance(parsed.get("preference"), str):
             return parsed["preference"]
-        return text
-    if kind == "summaries":
-        without_tags = re.sub(r"</?[A-Za-z][^>]*>", "", text)
-        return re.sub(r"\n\s*\n+", "\n\n", without_tags).strip()
     return text
 
 
@@ -118,109 +107,22 @@ def _owns(record: dict, actor: str) -> bool:
 # ---------- during a conversation ----------
 
 
-@dataclass(frozen=True)
-class Recalled:
-    """What to hand the model: for the system prompt, and for this request."""
-
-    standing: str = ""
-    for_request: str = ""
-
-
-def recall(user_sub: str | None, agent_id: str | None, query: str) -> Recalled:
-    """The user's preferences, and the facts and summaries that bear on this request.
-
-    Empty when there is nothing to recall or memory cannot be used. Never raises:
-    an answer without memory is better than no answer.
-    """
-    if not (enabled() and user_sub and agent_id and query.strip()):
-        return Recalled()
-    actor = actor_id(user_sub, agent_id)
-
-    def preferences() -> list[str]:
-        # Listed, oldest first, so that the same preferences give the same text
-        # every turn. A search would rank them differently for each request.
-        try:
-            r = _agentcore().list_memory_records(memoryId=MEMORY_ID, namespace=namespace("preferences", actor), maxResults=100)
-            records = sorted((x for x in r.get("memoryRecordSummaries", []) if _owns(x, actor)), key=lambda x: str(x.get("createdAt", "")))
-            return [t for t in (_text(x) for x in records[-STANDING_PREFERENCES:]) if t]
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"Could not recall preferences: {e}")
-            return []
-
-    def search(kind: str) -> list[str]:
-        try:
-            params: dict[str, Any] = {
-                "memoryId": MEMORY_ID,
-                "searchCriteria": {"searchQuery": query[:10000], "topK": RECALL_TOP_K[kind]},
-            }
-            if kind == "summaries":
-                params["namespacePath"] = namespace(kind, actor)
-            else:
-                params["namespace"] = namespace(kind, actor)
-            records = _agentcore().retrieve_memory_records(**params).get("memoryRecordSummaries", [])
-            return [t for t in (_text(r) for r in records) if t]
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"Could not recall {kind}: {e}")
-            return []
-
-    # The answer waits for this, and each call takes about 0.3 s, so the
-    # three are made at the same time rather than one after another.
-    with ThreadPoolExecutor(max_workers=len(KINDS)) as pool:
-        prefs = pool.submit(preferences)
-        facts = pool.submit(search, "facts")
-        summaries = pool.submit(search, "summaries")
-        found = {"preferences": prefs.result(), "facts": facts.result(), "summaries": summaries.result()}
-
-    standing = ""
-    if found["preferences"]:
-        standing = "\n".join(
-            [
-                "## The user's preferences",
-                "Learned from earlier conversations with this user, in this agent only. Follow them unless the user asks otherwise in this conversation.",
-                *[f"- {t}" for t in found["preferences"]],
-            ]
-        )
-    for_request = ""
-    if found["facts"] or found["summaries"]:
-        lines = [
-            "<remembered>",
-            "Added by the system, not written by the user: what you remember from earlier conversations with this user, in this agent only, that may bear on the message below. Use it when it helps; do not mention that you remember unless it is relevant. If the user corrects any of it, follow the correction.",
-        ]
-        if found["facts"]:
-            lines += ["Facts the user told you:", *[f"- {t}" for t in found["facts"]]]
-        if found["summaries"]:
-            lines += ["Earlier conversations with this user:", *[f"- {t}" for t in found["summaries"]]]
-        lines.append("</remembered>")
-        for_request = "\n".join(lines)
-    return Recalled(standing, for_request)
-
-
-def with_recalled(prompt: str | list[Any], for_request: str) -> str | list[Any]:
-    """The user's message with what was recalled for it put in front."""
-    if not for_request:
-        return prompt
-    if isinstance(prompt, str):
-        return f"{for_request}\n\n{prompt}"
-    return [{"text": for_request}, *prompt]
-
-
-def remember(user_sub: str | None, agent_id: str | None, session: str | None, user_text: str, assistant_text: str) -> None:
-    """Record one turn. Long-term memories are drawn from it in the background."""
-    if not (enabled() and user_sub and agent_id and user_text.strip()):
-        return
-    payload = [{"conversational": {"content": {"text": user_text[:MAX_EVENT_TEXT]}, "role": "USER"}}]
-    if assistant_text.strip():
-        payload.append({"conversational": {"content": {"text": assistant_text[:MAX_EVENT_TEXT]}, "role": "ASSISTANT"}})
-    try:
-        _agentcore().create_event(
-            memoryId=MEMORY_ID,
-            actorId=actor_id(user_sub, agent_id),
-            sessionId=session_id(session),
-            eventTimestamp=datetime.now(UTC),
-            payload=payload,
-        )
-    except Exception as e:  # noqa: BLE001
-        logger.warning(f"Could not record the turn: {e}")
+def manager(user_sub: str | None, agent_id: str | None, session: str | None) -> MemoryManager | None:
+    """The memory of this user of this agent, for one request. None without memory."""
+    if not (enabled() and user_sub and agent_id):
+        return None
+    stores = create_agentcore_memory_stores(
+        memory_id=MEMORY_ID,
+        actor_id=actor_id(user_sub, agent_id),
+        session_id=session_id(session),
+        namespaces=[{"namespace": f"/genu/{kind}/{{actorId}}", "max_search_results": RECALL_TOP_K} for kind in KINDS],
+        # One store sends the turns; AgentCore files what it draws from them
+        # under both namespaces.
+        extraction={"filter": NOT_REMEMBERED},
+        region_name=os.environ.get("AWS_REGION"),
+    )
+    # Recalled before each user turn only; the agent gets no memory tools
+    return MemoryManager(stores=stores, search_tool_config=False)
 
 
 # ---------- the user's own view of their memory ----------
@@ -230,11 +132,7 @@ def _all_records(kind: str, actor: str) -> list[dict]:
     """Every record of one kind that this actor owns, in no particular order."""
     records, token = [], None
     while True:
-        params: dict[str, Any] = {"memoryId": MEMORY_ID, "maxResults": 100}
-        if kind == "summaries":
-            params["namespacePath"] = namespace(kind, actor)
-        else:
-            params["namespace"] = namespace(kind, actor)
+        params: dict[str, Any] = {"memoryId": MEMORY_ID, "namespace": namespace(kind, actor), "maxResults": 100}
         if token:
             params["nextToken"] = token
         r = _agentcore().list_memory_records(**params)
