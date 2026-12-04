@@ -37,7 +37,7 @@ describe('useAgentMemory', () => {
   it('asks the runtime with the id token, which decides whose memory', async () => {
     send.mockResolvedValueOnce(
       reply({
-        memories: { facts: [record('f1')], preferences: [], summaries: [] },
+        memories: { facts: [record('f1')], preferences: [] },
       })
     );
     const { result } = renderHook(() => useAgentMemory(ARN, 'agent-1'));
@@ -57,7 +57,6 @@ describe('useAgentMemory', () => {
           memories: {
             facts: [record('f1'), record('f2')],
             preferences: [record('p1')],
-            summaries: [],
           },
         })
       )

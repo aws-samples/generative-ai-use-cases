@@ -5,7 +5,7 @@ import {
   Role,
   ServicePrincipal,
 } from 'aws-cdk-lib/aws-iam';
-import { Duration, Stack, RemovalPolicy, Tags } from 'aws-cdk-lib';
+import { CfnResource, Duration, Stack, RemovalPolicy, Tags } from 'aws-cdk-lib';
 import {
   Bucket,
   BlockPublicAccess,
@@ -81,7 +81,6 @@ interface RuntimeResources {
 export const AGENT_MEMORY_NAMESPACES = {
   facts: '/genu/facts/{actorId}',
   preferences: '/genu/preferences/{actorId}',
-  summaries: '/genu/summaries/{actorId}/{sessionId}',
 } as const;
 
 export class GenericAgentCore extends Construct {
@@ -216,14 +215,15 @@ export class GenericAgentCore extends Construct {
   }
 
   /**
-   * Memory for Agent Builder agents. Three long-term strategies, each filed
+   * Memory for Agent Builder agents. Two long-term strategies, each filed
    * under a namespace of its own (AGENT_MEMORY_NAMESPACES): facts the user
-   * stated, the user's preferences, and a summary of each conversation.
+   * stated, and the user's preferences. Both carry over to later
+   * conversations, which a summary of one conversation would not.
    */
   private createAgentMemory(env: string, expirationDays: number): Memory {
     // Letters, digits and underscores only, up to 48 characters
     const suffix = env.replace(/[^a-zA-Z0-9]/g, '');
-    return new Memory(this, 'AgentBuilderMemory', {
+    const memory = new Memory(this, 'AgentBuilderMemory', {
       memoryName: `GenUAgentBuilderMemory${suffix}`.slice(0, 48),
       description: 'Memory of Agent Builder agents, per user and per agent',
       expirationDuration: Duration.days(expirationDays),
@@ -238,13 +238,19 @@ export class GenericAgentCore extends Construct {
           description: 'How the user likes to work with the agent',
           namespaces: [AGENT_MEMORY_NAMESPACES.preferences],
         }),
-        MemoryStrategy.usingSummarization({
-          strategyName: 'genu_summaries',
-          description: 'A summary of each conversation',
-          namespaces: [AGENT_MEMORY_NAMESPACES.summaries],
-        }),
       ],
     });
+    // The facts and preferences drawn from the conversations expire too, as
+    // the conversations do. The L2 construct has no property for it yet.
+    const cfnMemory = memory.node.findChild('Memory') as CfnResource;
+    ['SemanticMemoryStrategy', 'UserPreferenceMemoryStrategy'].forEach(
+      (strategy, i) =>
+        cfnMemory.addPropertyOverride(
+          `MemoryStrategies.${i}.${strategy}.RecordExpirySpecification.RecordExpiryDurationDays`,
+          expirationDays
+        )
+    );
+    return memory;
   }
 
   private createFileBucket(): Bucket {

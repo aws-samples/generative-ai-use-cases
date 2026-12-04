@@ -176,12 +176,12 @@ const baseStackInputSchema = z.object({
   createGenericAgentCoreRuntime: z.boolean().default(false),
   agentCoreRegion: z.string().nullish(),
   // Memory for Agent Builder agents: what a user told an agent is kept past
-  // the conversation (facts, preferences, summaries), per user and per agent.
+  // the conversation (facts and preferences), per user and per agent.
   // Each agent still opts in from its own settings.
   agentCoreMemoryEnabled: z.boolean().default(false),
-  // Days the raw conversation events are kept. The facts, preferences and
-  // summaries drawn from them stay until a user deletes them.
-  agentCoreMemoryExpirationDays: z.number().int().min(7).max(365).default(90),
+  // Days the conversations and the facts and preferences drawn from them are
+  // kept (at least 31: AgentCore's shortest for the facts and preferences)
+  agentCoreMemoryExpirationDays: z.number().int().min(31).max(365).default(90),
   agentCoreGatewayArns: z.array(z.string()).nullish(),
   // Allow agents created in the agent builder to use AgentCore Web Search.
   // Available in the Regions listed in the AgentCore Web Search documentation.
