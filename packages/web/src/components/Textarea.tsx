@@ -22,6 +22,10 @@ type Props = RowItemProps & {
    *  the bottom right corner of a field without a label. */
   voiceInput?: boolean;
   onEnter?: () => void;
+  // Handles a key before the textarea does (e.g. moving in a list of
+  // candidates); returns true when it handled the key. Not called while an
+  // IME is composing text.
+  onKeyDownFirst?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => boolean;
   onChange: (value: string) => void;
   onPaste?: (pasteEvent: React.ClipboardEvent) => void;
 };
@@ -103,6 +107,8 @@ const Textarea: React.FC<Props> = (props) => {
       onKeyDown={(e) => {
         // keyCode is deprecated, but used for some browsers to handle IME input
         if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+
+        if (props.onKeyDownFirst?.(e)) return;
 
         if (props.onEnter) {
           if (settingSubmitCmdOrCtrlEnter) {

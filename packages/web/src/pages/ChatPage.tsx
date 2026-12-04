@@ -50,6 +50,8 @@ import ModelParameters from '../components/ModelParameters';
 import { AcceptedDotExtensions, fileLimitForModel } from '../utils/MediaUtils';
 import { useTranslation } from 'react-i18next';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
+import { toast } from 'sonner';
+import useAskAgent from '../hooks/agentBuilder/useAskAgent';
 
 // File size limits for Chat (Lambda route: browser → Lambda → Bedrock Converse API)
 // - The browser sends the S3 URL of each image and document, and the Lambda
@@ -383,12 +385,30 @@ const ChatPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, setContent, availableModels, pathname]);
 
+  // An Agent Builder agent can answer the next message instead (#1818)
+  const { mention, asking, ask } = useAskAgent(pathname);
+
   const onSend = useCallback(async () => {
     setFollowing(true);
     const savedContent = content;
     const savedFiles = uploadedFiles;
     setContent('');
     clearFiles();
+    if (asking) {
+      try {
+        await ask(
+          savedContent,
+          savedFiles
+            .filter((f) => !f.errorMessages.length && !f.uploading)
+            .map((f) => f.file)
+        );
+      } catch (e) {
+        setContent(savedContent);
+        restoreFiles(savedFiles);
+        toast.error(e instanceof Error ? e.message : String(e));
+      }
+      return;
+    }
     const success = await postChat(
       prompter.chatPrompt({ content: savedContent }),
       false,
@@ -410,6 +430,8 @@ const ChatPage: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    asking,
+    ask,
     content,
     base64Cache,
     fileUpload,
@@ -765,10 +787,20 @@ const ChatPage: React.FC = () => {
                   loading={loading && idx === showingMessages.length - 1}
                   setSaveSystemContext={setSaveSystemContext}
                   setShowSystemContextModal={setShowSystemContextModal}
-                  allowRetry={idx === showingMessages.length - 1}
-                  editable={idx === showingMessages.length - 2 && !loading}
+                  // A retry or an edit would go to the chat model, so an
+                  // agent's answer offers neither
+                  allowRetry={
+                    idx === showingMessages.length - 1 && !chat.agentName
+                  }
+                  editable={
+                    idx === showingMessages.length - 2 &&
+                    !loading &&
+                    !showingMessages[idx + 1]?.agentName
+                  }
                   onCommitEdit={
-                    idx === showingMessages.length - 2 && !loading
+                    idx === showingMessages.length - 2 &&
+                    !loading &&
+                    !showingMessages[idx + 1]?.agentName
                       ? onEdit
                       : undefined
                   }
@@ -840,6 +872,7 @@ const ChatPage: React.FC = () => {
           )}
           <InputChatContent
             content={content}
+            mention={mention}
             disabled={loading && !writing}
             onChangeContent={setContent}
             voiceInput
