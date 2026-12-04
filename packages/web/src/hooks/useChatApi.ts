@@ -107,9 +107,16 @@ const useChatApi = () => {
       );
       return res.data;
     },
-    /** All the user's pinned chats (SWR). */
+    /**
+     * All the user's pinned chats (SWR). This reads all of the user's chats,
+     * so it is fetched once and then updated by the pin, rename and delete
+     * calls rather than on every focus.
+     */
     listPinnedChats: () => {
-      return http.get<ListPinnedChatsResponse>('chats/pinned');
+      return http.get<ListPinnedChatsResponse>('chats/pinned', {
+        revalidateIfStale: false,
+        revalidateOnFocus: false,
+      });
     },
     updateChatPin: async (chatId: string, pinned: boolean) => {
       const req: UpdateChatPinRequest = { pinned };

@@ -66,8 +66,11 @@ const useChatList = () => {
       }
     );
 
+    mutatePinned([], { revalidate: false });
+
     return deleteAllChatsApi().finally(() => {
       mutate();
+      mutatePinned();
     });
   };
 
@@ -90,6 +93,13 @@ const useChatList = () => {
       {
         revalidate: false,
       }
+    );
+
+    mutatePinned(
+      pinnedChats.map((c) =>
+        c.chatId === `chat#${chatId}` ? { ...c, title } : c
+      ),
+      { revalidate: false }
     );
 
     return updateTitle(chatId, title).finally(() => {

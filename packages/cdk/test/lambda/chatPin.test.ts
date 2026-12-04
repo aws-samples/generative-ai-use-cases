@@ -14,6 +14,7 @@ jest.mock('@aws-sdk/lib-dynamodb', () => {
 process.env.TABLE_NAME = 'test-table';
 process.env.STATS_TABLE_NAME = 'test-stats-table';
 
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { listPinnedChats, setChatPinned } from '../../lambda/repository';
 
 beforeEach(() => {
@@ -36,6 +37,27 @@ describe('setChatPinned', () => {
     const input = mockSend.mock.calls[0][0].input;
     expect(input.UpdateExpression).toBe('remove pinned');
     expect(input.ExpressionAttributeValues).toBeUndefined();
+  });
+
+  // A chat deleted between the lookup and the update is not created again
+  it('only updates a chat that still exists', async () => {
+    mockSend.mockRejectedValueOnce(
+      new ConditionalCheckFailedException({
+        message: 'The conditional request failed',
+        $metadata: {},
+      })
+    );
+    await expect(setChatPinned('user#u-1', '100', true)).resolves.toBeNull();
+    expect(mockSend.mock.calls[0][0].input.ConditionExpression).toBe(
+      'attribute_exists(id)'
+    );
+  });
+
+  it('passes other errors on', async () => {
+    mockSend.mockRejectedValueOnce(new Error('throttled'));
+    await expect(setChatPinned('user#u-1', '100', true)).rejects.toThrow(
+      'throttled'
+    );
   });
 });
 

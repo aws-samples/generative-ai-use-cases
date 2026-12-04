@@ -12,7 +12,10 @@ import {
 import * as crypto from 'crypto';
 import { capMessageToItemLimit } from './utils/messageSize';
 
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  ConditionalCheckFailedException,
+  DynamoDBClient,
+} from '@aws-sdk/client-dynamodb';
 import {
   BatchGetCommand,
   BatchWriteCommand,
@@ -458,22 +461,32 @@ export const setChatTitle = async (
   return res.Attributes as Chat;
 };
 
-/** Pin a chat to the top of the history, or unpin it (the attribute is removed). */
+/**
+ * Pin a chat to the top of the history, or unpin it (the attribute is
+ * removed). Null when the chat was deleted in the meantime.
+ */
 export const setChatPinned = async (
   id: string,
   createdDate: string,
   pinned: boolean
-): Promise<Chat> => {
-  const res = await dynamoDbDocument.send(
-    new UpdateCommand({
-      TableName: TABLE_NAME,
-      Key: { id, createdDate },
-      UpdateExpression: pinned ? 'set pinned = :pinned' : 'remove pinned',
-      ExpressionAttributeValues: pinned ? { ':pinned': true } : undefined,
-      ReturnValues: 'ALL_NEW',
-    })
-  );
-  return res.Attributes as Chat;
+): Promise<Chat | null> => {
+  try {
+    const res = await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: { id, createdDate },
+        UpdateExpression: pinned ? 'set pinned = :pinned' : 'remove pinned',
+        // Never create a stray item if the chat was deleted in the meantime.
+        ConditionExpression: 'attribute_exists(id)',
+        ExpressionAttributeValues: pinned ? { ':pinned': true } : undefined,
+        ReturnValues: 'ALL_NEW',
+      })
+    );
+    return res.Attributes as Chat;
+  } catch (e) {
+    if (e instanceof ConditionalCheckFailedException) return null;
+    throw e;
+  }
 };
 
 /**
@@ -481,29 +494,18 @@ export const setChatPinned = async (
  * old pinned chat may not be on a loaded page; this reads every page of the
  * user's chats and keeps the pinned ones.
  */
-export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
-  const pinned: Chat[] = [];
-  let exclusiveStartKey: Record<string, unknown> | undefined;
-  do {
-    const res = await dynamoDbDocument.send(
-      new QueryCommand({
-        TableName: TABLE_NAME,
-        KeyConditionExpression: '#id = :id',
-        FilterExpression: '#pinned = :pinned',
-        ExpressionAttributeNames: { '#id': 'id', '#pinned': 'pinned' },
-        ExpressionAttributeValues: {
-          ':id': `user#${_userId}`,
-          ':pinned': true,
-        },
-        ScanIndexForward: false,
-        ExclusiveStartKey: exclusiveStartKey,
-      })
-    );
-    pinned.push(...((res.Items ?? []) as Chat[]));
-    exclusiveStartKey = res.LastEvaluatedKey;
-  } while (exclusiveStartKey);
-  return pinned;
-};
+export const listPinnedChats = async (userId: string): Promise<Chat[]> =>
+  queryAllItems<Chat>({
+    TableName: TABLE_NAME,
+    KeyConditionExpression: '#id = :id',
+    FilterExpression: '#pinned = :pinned',
+    ExpressionAttributeNames: { '#id': 'id', '#pinned': 'pinned' },
+    ExpressionAttributeValues: {
+      ':id': `user#${userId}`,
+      ':pinned': true,
+    },
+    ScanIndexForward: false,
+  });
 
 /**
  * Record when a chat last received messages, so the history can be ordered by

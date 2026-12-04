@@ -24,5 +24,8 @@ export const handler = async (
     chatItem.createdDate,
     req.pinned
   );
+  if (!chat) {
+    return sendText(response, 404);
+  }
   return sendJson(response, 200, { chat });
 };
