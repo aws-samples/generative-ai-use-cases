@@ -669,15 +669,17 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### AgentCore Runtime 플랫폼 버전
 
-`agentCoreRuntimePlatformVersion`에 `V2`를 지정하면 GenU가 생성하는 AgentCore Runtime(Generic Runtime, AgentBuilder Runtime, Research Agent Runtime)을 [플랫폼 버전 V2](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html)로 생성합니다. 기본값은 `V1`입니다.
+`agentCoreRuntimePlatformVersion`(`V1` 또는 `V2`)으로 GenU가 생성하는 AgentCore Runtime(Generic Runtime, AgentBuilder Runtime, Research Agent Runtime)의 [플랫폼 버전](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html)을 지정합니다.
 
-V2는 준비된 에이전트의 스냅샷에서 각 세션을 시작하므로 새 세션이 더 빨리 시작됩니다.
+지정하지 않으면 AgentCore가 정합니다. 새로 만드는 Runtime은 리전의 기본 버전이 되고, 기존 Runtime은 현재 버전을 유지합니다. 2026년 11월부터 도쿄, 버지니아 북부를 포함한 대부분의 리전에서 새로 만드는 Runtime의 기본값은 V2입니다. 기존 Runtime을 V2로 옮기려면 `V2`를, V1로 유지하려면 `V1`을 지정하세요.
+
+V2는 준비된 에이전트의 스냅샷에서 각 세션을 시작하므로 새 세션이 더 빨리 시작됩니다. Runtime 이미지는 Amazon Linux 2023의 스냅샷 대응 OpenSSL(`openssl-snapsafe-libs`)을 사용합니다. 하나의 스냅샷에서 복원한 세션끼리 난수 생성기의 상태를 공유하지 않기 위해서입니다.
 
 > [!NOTE]
 >
 > - V2는 Runtime을 생성하거나 업데이트할 때마다 스냅샷을 만들기 때문에, 배포 시 Runtime 생성·업데이트에 몇 분이 걸립니다.
 > - V2를 사용할 수 있는 리전은 [AWS 공식 문서](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html)를 확인하세요.
-> - `V2`에서 `V1`로 되돌릴 수도 있습니다.
+> - `V2`에서 `V1`로 되돌릴 수도 있습니다. 전환하면 Runtime이 그 자리에서 업데이트됩니다.
 
 **[parameter.ts](/packages/cdk/parameter.ts) 편집**
 

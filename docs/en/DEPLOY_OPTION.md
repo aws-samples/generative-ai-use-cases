@@ -695,15 +695,17 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### AgentCore Runtime Platform Version
 
-Set `agentCoreRuntimePlatformVersion` to `V2` to create the AgentCore Runtimes that GenU deploys (Generic Runtime, AgentBuilder Runtime and Research Agent Runtime) on [platform version V2](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html). The default is `V1`.
+`agentCoreRuntimePlatformVersion` (`V1` or `V2`) sets the [platform version](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) of the AgentCore Runtimes that GenU deploys (Generic Runtime, AgentBuilder Runtime and Research Agent Runtime).
 
-V2 starts each session from a snapshot of the prepared agent, so new sessions start faster.
+When it is not set, AgentCore decides: a new runtime gets the Region's default, and an existing runtime keeps its platform version. Since November 2026, V2 is the default for new runtimes in most Regions, including US East (N. Virginia) and Asia Pacific (Tokyo). Set `V2` to move existing runtimes to V2, or `V1` to keep them on V1.
+
+V2 starts each session from a snapshot of the prepared agent, so new sessions start faster. The runtime images use the snapshot-safe OpenSSL of Amazon Linux 2023 (`openssl-snapsafe-libs`), so that the sessions restored from one snapshot do not share the state of its random number generator.
 
 > [!NOTE]
 >
 > - V2 takes a snapshot each time a runtime is created or updated, so creating or updating a runtime during deployment takes several minutes.
 > - For the Regions where V2 is available, see the [AWS documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html).
-> - You can switch back from `V2` to `V1`.
+> - You can switch back from `V2` to `V1`. Switching updates the runtimes in place.
 
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 

@@ -64,7 +64,7 @@ export interface GenericAgentCoreProps {
   webSearchEnabled?: boolean;
   // Domains excluded from every web search, enforced by the runtime's tool
   webSearchExcludeDomains?: string[];
-  runtimePlatformVersion?: AgentCoreRuntimePlatformVersion;
+  runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
 }
 
 interface RuntimeResources {
@@ -82,7 +82,7 @@ export class GenericAgentCore extends Construct {
   private readonly envName: string;
   private readonly mainRegion: string;
   private readonly webSearchEnabled: boolean;
-  private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion;
+  private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
 
   // Security Group ID that requires manual cleanup after AgentCore Runtime deletion
   // Used for CloudFormation Output to remind users of manual cleanup tasks

@@ -711,15 +711,17 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### AgentCore Runtime のプラットフォームバージョン
 
-`agentCoreRuntimePlatformVersion` に `V2` を指定すると、GenU が作成する AgentCore Runtime (Generic Runtime、AgentBuilder Runtime、Research Agent Runtime) を [プラットフォームバージョン V2](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) で作成します。デフォルトは `V1` です。
+`agentCoreRuntimePlatformVersion` (`V1` または `V2`) で、GenU が作成する AgentCore Runtime (Generic Runtime、AgentBuilder Runtime、Research Agent Runtime) の [プラットフォームバージョン](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) を指定します。
 
-V2 は、準備済みのエージェントのスナップショットから各セッションを起動するため、新しいセッションの起動が速くなります。
+指定しない場合は AgentCore が決めます。新しく作る Runtime はリージョンの既定のバージョンになり、既存の Runtime は今のバージョンのままです。2026 年 11 月から、東京・バージニア北部を含む多くのリージョンで、新しく作る Runtime の既定は V2 です。既存の Runtime を V2 に移すには `V2` を、V1 のままにするには `V1` を指定してください。
+
+V2 は、準備済みのエージェントのスナップショットから各セッションを起動するため、新しいセッションの起動が速くなります。Runtime のイメージは、Amazon Linux 2023 のスナップショット対応の OpenSSL (`openssl-snapsafe-libs`) を使います。1 つのスナップショットから復元したセッションどうしで、乱数生成器の状態を共有しないためです。
 
 > [!NOTE]
 >
 > - V2 では Runtime の作成・更新のたびにスナップショットを作成するため、デプロイ時の Runtime の作成・更新に数分かかります。
 > - V2 を利用できるリージョンは [AWS 公式ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) を確認してください。
-> - `V2` から `V1` に戻すこともできます。
+> - `V2` から `V1` に戻すこともできます。切り替えは Runtime をその場で更新します。
 
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 
