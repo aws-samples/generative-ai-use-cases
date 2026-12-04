@@ -667,6 +667,29 @@ const envs: Record<string, Partial<StackInput>> = {
 > [!WARNING]
 > VPC 모드를 사용할 때, 예를 들어 PRIVATE에서 PUBLIC으로의 변경으로 인해 AgentCore Runtime 삭제 시 보안 그룹이 자동 삭제되지 않습니다. AgentCore Runtime이 생성하는 AWS 관리형 ENI가 보안 그룹을 참조하기 때문에 CloudFormation에서는 삭제할 수 없습니다. AgentCore Runtime 삭제 후 관리형 ENI가 자동 삭제될 때까지 기다린 다음 수동으로 보안 그룹을 삭제하세요. 삭제가 필요한 보안 그룹 ID는 CloudFormation 출력에 표시됩니다.
 
+#### 에이전트 메모리 (AgentCore Memory)
+
+`agentCoreMemoryEnabled`를 활성화하면 Agent Builder의 에이전트가 사용자가 말한 사실과 선호를 기억하고, 이후 대화에서 활용할 수 있습니다. 각 에이전트에서 "사용자별 메모리"로 사용 여부를 선택합니다.
+
+- 메모리는 사용자별, 에이전트별로 나뉩니다. 사용자는 런타임이 검증한 ID 토큰의 `sub`로 구분되므로, 다른 사용자나 다른 에이전트의 메모리와 섞이지 않습니다
+- 사용자는 채팅 화면의 "메모리" 버튼에서 자신의 메모리를 보고, 하나씩 또는 모두 삭제할 수 있습니다
+- `agentCoreMemoryExpirationDays`(31~365, 기본값 90)는 대화 기록과 그로부터 만들어진 사실·선호를 보관하는 일수입니다. 사용자는 그 전에 삭제할 수도 있습니다
+- `agentBuilderEnabled`가 필요합니다. 설정하지 않으면 배포 시 오류가 발생합니다
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentCoreMemoryEnabled: true,
+    agentCoreMemoryExpirationDays: 90,
+  },
+};
+```
+
+> [!NOTE]
+> AgentCore Memory는 대화 기록의 저장과 메모리의 생성·검색에 따라 요금이 부과됩니다. [Amazon Bedrock AgentCore 요금](https://aws.amazon.com/bedrock/agentcore/pricing/)을 참조하세요.
+
 ### AgentBuilder 사용 사례 활성화
 
 시스템 프롬프트와 임의의 MCP를 설정하여 사용자가 사용 사례별로 자유롭게 에이전트를 만들 수 있는 사용 사례입니다. (Experimental: 예고 없이 호환되지 않는 변경이 있을 수 있습니다)
