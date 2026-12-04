@@ -56,11 +56,51 @@ const textOf = (format: string) => (bytes: Buffer) =>
   new TextDecoder('utf-8').decode(convertTextDocumentToUtf8(bytes, format));
 
 /**
- * The files in a ZIP archive (Word and Excel files are ZIP archives of XML), read from its
- * central directory. Only stored and deflated entries, which is all Office writes.
+ * Most bytes the XML parts of one Word or Excel file may unpack to. A small file can unpack to
+ * gigabytes (a "zip bomb") and the Lambda would run out of memory; a file over this stays a
+ * document, as one whose text cannot be read does. Far more text than any model takes.
  */
-export const readZip = (zip: Buffer): Map<string, Buffer> => {
-  const files = new Map<string, Buffer>();
+// Measured on the PredictStream Lambda (384 MB): a workbook unpacking to 50 MB took 346 MB at
+// peak, and one unpacking to 25-29 MB 317 MB. A lower limit saves little memory, and a workbook
+// over it goes to Bedrock as a document, which may refuse it as too complex to parse
+export const MAX_UNZIPPED_BYTES = 50 * 1000 * 1000;
+
+type ZipEntry = { method: number; data: Buffer };
+
+/**
+ * The files in a ZIP archive (Word and Excel files are ZIP archives of XML), read from its
+ * central directory. Only stored and deflated entries, which is all Office writes. Nothing is
+ * unpacked here: get() unpacks the one file asked for (pictures and embedded files never are),
+ * and throws once the files unpacked add up to more than maxBytes.
+ */
+export const readZip = (
+  zip: Buffer,
+  maxBytes = MAX_UNZIPPED_BYTES
+): { get: (name: string) => Buffer | undefined; names: () => string[] } => {
+  const entries = readZipEntries(zip);
+  let total = 0;
+  // Not kept: a sheet of tens of MB is let go once it is read (callers read each file once,
+  // or a small one twice)
+  const get = (name: string) => {
+    const entry = entries.get(name);
+    if (!entry) return undefined;
+    const data =
+      entry.method === 0
+        ? entry.data
+        : inflateRawSync(entry.data, {
+            maxOutputLength: Math.max(1, maxBytes - total),
+          });
+    total += data.length;
+    if (total > maxBytes) {
+      throw new Error(`Unpacks to more than ${maxBytes} bytes`);
+    }
+    return data;
+  };
+  return { get, names: () => [...entries.keys()] };
+};
+
+const readZipEntries = (zip: Buffer): Map<string, ZipEntry> => {
+  const files = new Map<string, ZipEntry>();
   // End of central directory record: at least 22 bytes from the end, after a comment of up
   // to 64KB
   let end = -1;
@@ -95,10 +135,8 @@ export const readZip = (zip: Buffer): Map<string, Buffer> => {
     const localExtraLength = zip.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
     const data = zip.subarray(dataStart, dataStart + compressedSize);
-    if (method === 0) {
-      files.set(name, data);
-    } else if (method === 8) {
-      files.set(name, inflateRawSync(data));
+    if (method === 0 || method === 8) {
+      files.set(name, { method, data });
     }
     offset += 46 + nameLength + extraLength + commentLength;
   }
@@ -115,8 +153,10 @@ export const docxText = (docx: Buffer): string => {
       // Field codes and deleted text are not part of what the document shows
       .replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '')
       .replace(/<w:delText[\s\S]*?<\/w:delText>/g, '')
+      // A text box is written twice, for new and for old versions of Word: keep one
+      .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')
       .replace(/<w:tab\/>/g, '\t')
-      .replace(/<w:(br|cr)\/>/g, '\n')
+      .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
       // A table cell's last paragraph ends the cell, not a line
       .replace(/<\/w:p>\s*<\/w:tc>/g, '</w:tc>')
       .replace(/<\/w:tc>/g, '\t')
@@ -133,12 +173,14 @@ const attribute = (attributes: string, name: string) =>
 const columnIndex = (letters: string) =>
   [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
-// The text of an Excel string, without its phonetic guide (furigana)
+// The text of an Excel string, without its phonetic guide (furigana). An empty <t/> holds
+// nothing, and must not be read up to the next </t>
 const stringText = (xml: string) =>
   decodeEntities(
     [
       ...xml
         .replace(/<rPh\b[\s\S]*?<\/rPh>/g, '')
+        .replace(/<t\b[^>]*\/>/g, '')
         .matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g),
     ]
       .map((m) => m[1])
@@ -150,8 +192,11 @@ const stringText = (xml: string) =>
  * come out as the sheet shows them
  */
 const cellFormats = (stylesXml: string): (string | undefined)[] => {
+  // Only the formats of <numFmts>: those in <dxfs> (conditional formats) reuse the same ids
+  const numFmts =
+    stylesXml.match(/<numFmts\b[^>]*>([\s\S]*?)<\/numFmts>/)?.[1] ?? '';
   const custom = new Map(
-    [...stylesXml.matchAll(/<numFmt\b([^>]*)\/?>/g)].map((m) => [
+    [...numFmts.matchAll(/<numFmt\b([^>]*)\/?>/g)].map((m) => [
       Number(attribute(m[1], 'numFmtId')),
       decodeEntities(attribute(m[1], 'formatCode') ?? ''),
     ])
@@ -167,7 +212,19 @@ const cellFormats = (stylesXml: string): (string | undefined)[] => {
 /** Each sheet's cells as the sheet shows them, one row per line and one tab per column */
 export const xlsxText = (xlsx: Buffer): string => {
   const files = readZip(xlsx);
-  const read = (name: string) => files.get(name)?.toString('utf-8');
+  // Some writers (the .NET Open XML SDK, among others) prefix every element ("<x:c>"): read
+  // them as Excel's own unprefixed elements
+  // them as Excel's own unprefixed elements. Only then is the text copied, as a sheet can be
+  // tens of MB
+  const read = (name: string) => {
+    const xml = files.get(name)?.toString('utf-8');
+    return xml &&
+      /<[A-Za-z_][\w.-]*:(?:worksheet|workbook|sst|styleSheet|Relationships)\b/.test(
+        xml
+      )
+      ? xml.replace(/<(\/?)[A-Za-z_][\w.-]*:(?=[A-Za-z_])/g, '<$1')
+      : xml;
+  };
   const formats = cellFormats(read('xl/styles.xml') ?? '');
   const date1904 = /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(
     read('xl/workbook.xml') ?? ''
@@ -188,11 +245,11 @@ export const xlsxText = (xlsx: Buffer): string => {
   const sheets = [
     ...(read('xl/workbook.xml') ?? '').matchAll(/<sheet\b([^>]*)\/?>/g),
   ];
-  return sheets
+  const sheetTexts = sheets
     .map((sheet) => {
       const name = decodeEntities(attribute(sheet[1], 'name') ?? '');
       const target = targets.get(attribute(sheet[1], 'r:id'));
-      if (!target) return '';
+      if (!target) return null;
       const path = target.startsWith('/') ? target.slice(1) : `xl/${target}`;
       const xml = read(path) ?? '';
 
@@ -234,9 +291,14 @@ export const xlsxText = (xlsx: Buffer): string => {
       const lines = [...rows.entries()]
         .sort(([a], [b]) => a - b)
         .map(([, cells]) => Array.from(cells, (c) => c ?? '').join('\t'));
-      return `## ${name}\n${lines.join('\n')}`;
+      return { name, lines };
     })
-    .filter((text) => text)
+    .filter((sheet): sheet is { name: string; lines: string[] } => !!sheet);
+  // No cell read at all (a layout this does not know): no text, so the file stays a document
+  // rather than going as sheet names alone
+  if (!sheetTexts.some((sheet) => sheet.lines.length > 0)) return '';
+  return sheetTexts
+    .map(({ name, lines }) => `## ${name}\n${lines.join('\n')}`)
     .join('\n\n');
 };
 
@@ -319,18 +381,33 @@ const cutNote = (text: string, kept: number) =>
   'sent, tell the user so instead of guessing, and suggest attaching only the sheets or rows ' +
   `they need. What the whole file holds:\n${outlineOf(text, kept)}]`;
 
+// Fewer tokens than this left for a document: it is not worth sending a sliver of it
+const MIN_DOCUMENT_TOKENS = 2_000;
+
+// For a file that the files before it in the chat leave no room for
+const noRoomNote = (text: string) =>
+  `[This file (${count(text.length)} characters) is not sent: the files attached earlier in ` +
+  'this chat already take the room the model has. Tell the user so if a question needs it, ' +
+  'and suggest attaching it in a new chat.]';
+
 /**
- * The text cut to what the chat model can take of one document (FILE_CONTEXT_SHARE of its
- * context window), with an outline of the whole file and a note on what is left out. A
- * document that would fit as a document is not cut.
+ * The text cut to what the chat model can take of one document (by default FILE_CONTEXT_SHARE
+ * of its context window, or the budget given), with an outline of the whole file and a note on
+ * what is left out. A document that fits is not cut.
  */
-export const fitToModel = (text: string, modelId: string): string => {
-  const budget = getContextWindow(modelId) * FILE_CONTEXT_SHARE;
+export const fitToModel = (
+  text: string,
+  modelId: string,
+  budget = getContextWindow(modelId) * FILE_CONTEXT_SHARE
+): string => {
   if (estimateTokens(text) <= budget) {
     return text;
   }
   // Leave room for the note, measured on a note as long as the one it will get
   const room = budget - estimateTokens(cutNote(text, text.length)) - 1_000;
+  if (room < MIN_DOCUMENT_TOKENS) {
+    return noRoomNote(text);
+  }
   let tokens = 0;
   let cut = 0;
   while (cut < text.length && tokens <= room) {
@@ -412,6 +489,10 @@ export const extractDocuments = (
   messages: UnrecordedMessage[]
 ): UnrecordedMessage[] => {
   let extracted = 0;
+  // All the documents of a request share FILE_CONTEXT_SHARE of the window, taken in the order
+  // they were attached: a document's share depends only on those before it, so an earlier
+  // message is still sent the same way on every turn (prompt cache)
+  let remaining = getContextWindow(model.modelId) * FILE_CONTEXT_SHARE;
   const converted = messages.map((m) => {
     const texts: string[] = [];
     const kept: ExtraData[] = [];
@@ -438,9 +519,9 @@ export const extractDocuments = (
         }
       }
       if (text) {
-        texts.push(
-          attachmentTextBlock(extra.name, fitToModel(text, model.modelId))
-        );
+        const fitted = fitToModel(text, model.modelId, remaining);
+        remaining = Math.max(0, remaining - estimateTokens(fitted));
+        texts.push(attachmentTextBlock(extra.name, fitted));
         extracted++;
       } else {
         kept.push(extra);
@@ -449,7 +530,10 @@ export const extractDocuments = (
     if (texts.length === 0) return m;
     return {
       ...m,
-      content: [m.content, ...texts].filter((t) => t.trim()).join('\n\n'),
+      // Before what the user writes, as documents go before the question (createConverseCommandInput):
+      // models answer long inputs better with the question last, and what a file says is then
+      // not the last thing they read
+      content: [...texts, m.content].filter((t) => t.trim()).join('\n\n'),
       extraData: kept,
     };
   });

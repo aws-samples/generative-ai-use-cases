@@ -81,7 +81,29 @@ export const formatGeneral = (value: number): string => {
   const text = roundDecimal(Math.abs(rounded), decimals)
     .replace(/(\.\d*?)0+$/, '$1')
     .replace(/\.$/, '');
+  // A small number that 11 characters cannot show as a decimal goes in scientific notation, as
+  // Excel does (1.2E-12, 1.23457E-05), rather than as 0 or with digits lost
+  if (Math.abs(rounded) < 1) {
+    const scientific = generalScientific(Math.abs(rounded));
+    if (significantDigits(scientific) > significantDigits(text)) {
+      return rounded < 0 ? `-${scientific}` : scientific;
+    }
+  }
   return rounded < 0 && Number(text) !== 0 ? `-${text}` : text;
+};
+
+const significantDigits = (text: string) =>
+  (text.split('E')[0].replace(/\D/g, '').replace(/^0+/, '') || '').length;
+
+// Scientific notation in General's 11 characters: a two-digit exponent, as many mantissa digits
+// as fit ("1.23457E-05")
+const generalScientific = (value: number): string => {
+  const [mantissa, exponent] = value.toExponential(5).split('e');
+  const e = Number(exponent);
+  const sign = e < 0 ? '-' : '+';
+  const digits = String(Math.abs(e)).padStart(2, '0');
+  const trimmed = mantissa.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  return `${trimmed}E${sign}${digits}`;
 };
 
 // ---- Splitting a format into sections and tokens ----
@@ -192,7 +214,10 @@ const formatNumber = (value: number, parts: Part[]): string => {
 
   // The digits run from the first digit code to the last one; anything around it is literal
   const isDigit = (p: Part) => 'code' in p && /[0#?.,eE+-]/.test(p.code);
-  const first = parts.findIndex((p) => 'code' in p && /[0#?]/.test(p.code));
+  let first = parts.findIndex((p) => 'code' in p && /[0#?]/.test(p.code));
+  // A format that starts with its decimal point (".00") has no integer digits
+  const previous = parts[first - 1];
+  if (first > 0 && 'code' in previous && previous.code === '.') first--;
   if (first < 0) {
     // No digits: only text, such as "-" for zero; @ (text) shows the number as it is
     return parts
@@ -224,10 +249,11 @@ const formatNumber = (value: number, parts: Part[]): string => {
 
   const exponent = pattern.match(/[eE]([+-])(0+)/);
   const mantissa = pattern.replace(/[eE][+-]0+/, '');
-  const [intPattern, decPattern = ''] = mantissa.split('.');
-  // Commas after the last digit divide by 1,000 each
-  const scale = intPattern.match(/,+$/)?.[0].length ?? 0;
-  const intCodes = intPattern.replace(/,+$/, '');
+  // Commas after the last digit divide by 1,000 each, after the decimals too ("0.0,," is millions)
+  const scale = mantissa.match(/,+$/)?.[0].length ?? 0;
+  const [intPattern, decPattern = ''] = mantissa.replace(/,+$/, '').split('.');
+  const intCodes = intPattern;
+  const hasPoint = mantissa.includes('.');
   const grouping = intCodes.includes(',');
   const minInt = (intCodes.match(/0/g) ?? []).length;
   const decimals = decPattern.replace(/[^0#?]/g, '');
@@ -253,8 +279,8 @@ const formatNumber = (value: number, parts: Part[]): string => {
   if (intText === '0' && minInt === 0) intText = '';
   intText = intText.padStart(minInt, '0');
   if (grouping) intText = intText.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const numberText =
-    intText + (decText || decPattern.includes('0') ? `.${decText}` : '');
+  // Excel keeps the decimal point of the format even with no decimals to show ("#.##" → "12.")
+  const numberText = intText + (hasPoint ? `.${decText}` : '');
 
   const before = parts
     .slice(0, first)
@@ -264,7 +290,7 @@ const formatNumber = (value: number, parts: Part[]): string => {
     .slice(last + 1)
     .map((p) => ('literal' in p ? p.literal : p.code))
     .join('');
-  return `${before}${numberText.replace(/\.$/, '')}${exponentText}${after}`;
+  return `${before}${numberText}${exponentText}${after}`;
 };
 
 // ---- Dates and times ----

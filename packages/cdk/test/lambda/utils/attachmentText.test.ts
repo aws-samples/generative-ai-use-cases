@@ -8,6 +8,7 @@ import {
   extractDocuments,
   fitToModel,
   outlineOf,
+  readZip,
   withAttachmentTextRule,
   xlsxText,
 } from '../../../lambda/utils/attachmentText';
@@ -128,6 +129,95 @@ describe('extraction', () => {
   });
 });
 
+describe('extraction edge cases', () => {
+  test('reads an Excel file whose elements are prefixed (Open XML SDK)', () => {
+    const prefixed = zip({
+      'xl/workbook.xml':
+        '<x:workbook><x:sheets><x:sheet name="S" sheetId="1" r:id="rId1"/></x:sheets></x:workbook>',
+      'xl/_rels/workbook.xml.rels':
+        '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+      'xl/sharedStrings.xml': '<x:sst><x:si><x:t>名前</x:t></x:si></x:sst>',
+      'xl/worksheets/sheet1.xml':
+        '<x:worksheet><x:sheetData><x:row r="1">' +
+        '<x:c r="A1" t="s"><x:v>0</x:v></x:c><x:c r="B1"><x:v>42</x:v></x:c>' +
+        '</x:row></x:sheetData></x:worksheet>',
+    });
+
+    expect(xlsxText(prefixed)).toBe('## S\n名前\t42');
+  });
+
+  test('gives no text for an Excel file it reads no cell of, so it stays a document', () => {
+    expect(xlsxText(xlsx(undefined, ''))).toBe('');
+    const result = extractDocuments(model, [
+      {
+        role: 'user',
+        content: 'read',
+        extraData: [file('empty.xlsx', XLSX, xlsx(undefined, ''))],
+      },
+    ]);
+    expect(result[0].extraData).toHaveLength(1);
+  });
+
+  test('reads an empty <t/> as nothing, not up to the next string', () => {
+    const cells =
+      '<row r="1"><c r="A1" t="inlineStr"><is><t/></is></c>' +
+      '<c r="B1" t="inlineStr"><is><t>B</t></is></c></row>';
+    expect(xlsxText(xlsx(undefined, cells))).toBe('## 計画\n\tB');
+  });
+
+  test('takes number formats from <numFmts> only, not from conditional formats', () => {
+    const styles =
+      '<styleSheet><numFmts count="1"><numFmt numFmtId="176" formatCode="0.0"/></numFmts>' +
+      '<cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="176"/></cellXfs>' +
+      '<dxfs count="1"><dxf><numFmt numFmtId="176" formatCode="0%"/></dxf></dxfs></styleSheet>';
+    const cells = '<row r="1"><c r="A1" s="1"><v>2</v></c></row>';
+    expect(xlsxText(xlsx(styles, cells))).toBe('## 計画\n2.0');
+  });
+
+  test('breaks lines at page breaks, and reads a text box once', () => {
+    const doc = zip({
+      'word/document.xml':
+        '<w:document><w:body><w:p><w:r><w:t>前</w:t><w:br w:type="page"/><w:t>後</w:t></w:r></w:p>' +
+        '<w:p><w:r><mc:AlternateContent><mc:Choice><w:t>箱</w:t></mc:Choice>' +
+        '<mc:Fallback><w:t>箱</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>' +
+        '</w:body></w:document>',
+    });
+    expect(docxText(doc)).toBe('前\n後\n箱');
+  });
+
+  test('does not unpack a file past the limit (zip bomb), and keeps it a document', () => {
+    const bomb = zip({ 'word/document.xml': 'a'.repeat(2_000_000) });
+    expect(bomb.length).toBeLessThan(10_000);
+    expect(() => readZip(bomb, 1_000_000).get('word/document.xml')).toThrow();
+
+    const result = extractDocuments(model, [
+      {
+        role: 'user',
+        content: 'read',
+        extraData: [file('bomb.docx', DOCX, bomb)],
+      },
+    ]);
+    // Within MAX_UNZIPPED_BYTES this one is read; the limit itself is tested above
+    const user = result.find((m) => m.role === 'user')!;
+    expect(user.extraData).toHaveLength(0);
+    expect(user.content).toContain('<attachment_text name="bomb.docx">');
+  });
+
+  test('puts the text of a file before what the user writes', () => {
+    const result = extractDocuments(model, [
+      {
+        role: 'user',
+        content: 'この表の合計は？',
+        extraData: [file('plan.xlsx', XLSX, xlsx())],
+      },
+    ]);
+    const content = result.find((m) => m.role === 'user')!.content;
+    expect(content.indexOf('<attachment_text')).toBeLessThan(
+      content.indexOf('この表の合計は？')
+    );
+  });
+});
+
 describe('extractDocuments', () => {
   test('sends Word, Excel and text files as their text, and leaves PDFs and old .doc files as documents', () => {
     const messages: UnrecordedMessage[] = [
@@ -218,6 +308,51 @@ describe('extractDocuments', () => {
     ];
 
     expect(extractDocuments(model, messages)).toBe(messages);
+  });
+});
+
+describe('budget across the documents of a request', () => {
+  // A 200K-token model (80% = 160K) and text files of about 120K tokens each
+  const small: Model = {
+    type: 'bedrock',
+    modelId: 'anthropic.claude-3-haiku-20240307-v1:0',
+    region: 'us-east-1',
+  };
+  const text = (mark: string) =>
+    Buffer.from(`${mark}\n${`${'あ'.repeat(99)}\n`.repeat(800)}`);
+  const turn = (name: string): UnrecordedMessage => ({
+    role: 'user',
+    content: `${name} です`,
+    extraData: [file(name, 'text/plain', text(name))],
+  });
+  const users = (messages: UnrecordedMessage[]) =>
+    messages.filter((m) => m.role === 'user').map((m) => m.content);
+
+  test('sends the first whole and cuts the next to what is left', () => {
+    const [first, second] = users(
+      extractDocuments(small, [turn('a.txt'), turn('b.txt')])
+    );
+
+    expect(first).not.toContain('too long');
+    expect(second).toContain('This file is too long for the model');
+  });
+
+  test('sends a note instead of a file there is no room left for', () => {
+    const [, , third] = users(
+      extractDocuments(small, [turn('a.txt'), turn('b.txt'), turn('c.txt')])
+    );
+
+    expect(third).toContain('is not sent: the files attached earlier');
+    expect(third).not.toContain('あ'.repeat(99));
+  });
+
+  test('sends earlier turns the same way when a file is added later', () => {
+    const two = users(extractDocuments(small, [turn('a.txt'), turn('b.txt')]));
+    const three = users(
+      extractDocuments(small, [turn('a.txt'), turn('b.txt'), turn('c.txt')])
+    );
+
+    expect(three.slice(0, 2)).toEqual(two);
   });
 });
 

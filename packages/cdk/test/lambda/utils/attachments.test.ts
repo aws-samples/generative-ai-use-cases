@@ -2,6 +2,7 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ExtraData, UnrecordedMessage } from 'generative-ai-use-cases';
 import {
   AttachmentError,
+  checkAttachmentBytes,
   MAX_ATTACHMENT_BYTES,
   resolveAttachments,
 } from '../../../lambda/utils/attachments';
@@ -283,16 +284,24 @@ describe('resolveAttachments', () => {
   test('leaves documents sent as their text out of the size limit', async () => {
     const XLSX =
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    // Sent with each of three messages: 1.5x the limit as documents, but its
+    // text goes instead, and it is read once
     const { s3 } = fakeS3(
       { 'a.pdf': 'a', 'big.xlsx': 'x' },
-      { 'a.pdf': MAX_ATTACHMENT_BYTES / 2, 'big.xlsx': MAX_ATTACHMENT_BYTES }
-    );
-    const messages: UnrecordedMessage[] = [
       {
-        role: 'user',
-        content: 'compare',
-        extraData: [s3File('file', 'a.pdf'), s3File('file', 'big.xlsx', XLSX)],
-      },
+        'a.pdf': MAX_ATTACHMENT_BYTES / 4,
+        'big.xlsx': MAX_ATTACHMENT_BYTES / 2,
+      }
+    );
+    const turn = (extra: ExtraData[]): UnrecordedMessage => ({
+      role: 'user',
+      content: 'compare',
+      extraData: extra,
+    });
+    const messages: UnrecordedMessage[] = [
+      turn([s3File('file', 'a.pdf'), s3File('file', 'big.xlsx', XLSX)]),
+      turn([s3File('file', 'big.xlsx', XLSX)]),
+      turn([s3File('file', 'big.xlsx', XLSX)]),
     ];
 
     const resolved = await resolveAttachments(messages, options(s3));
@@ -301,5 +310,58 @@ describe('resolveAttachments', () => {
       'base64',
       'base64',
     ]);
+  });
+
+  test('rejects files too large to hold in memory, text documents included', async () => {
+    const XLSX =
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const { s3, destroyed } = fakeS3(
+      { 'huge.xlsx': 'x' },
+      { 'huge.xlsx': MAX_ATTACHMENT_BYTES + 1 }
+    );
+    const messages: UnrecordedMessage[] = [
+      {
+        role: 'user',
+        content: 'read',
+        extraData: [s3File('file', 'huge.xlsx', XLSX)],
+      },
+    ];
+
+    await expect(resolveAttachments(messages, options(s3))).rejects.toThrow(
+      expect.objectContaining({ code: 'ATTACHMENTS_TOO_LARGE' })
+    );
+    // Refused from the headers: the body is let go unread
+    expect(destroyed).toEqual(['huge.xlsx']);
+  });
+});
+
+describe('checkAttachmentBytes', () => {
+  const base64Of = (bytes: number) => Buffer.alloc(bytes).toString('base64');
+  const file = (bytes: number): ExtraData => ({
+    type: 'file',
+    name: 'broken.docx',
+    source: {
+      type: 'base64',
+      mediaType: 'application/pdf',
+      data: base64Of(bytes),
+    },
+  });
+
+  test('passes what is still sent as files within the limit', () => {
+    expect(() =>
+      checkAttachmentBytes([
+        { role: 'user', content: 'a', extraData: [file(10)] },
+      ])
+    ).not.toThrow();
+  });
+
+  test('counts a document whose text could not be taken out each time it is sent', () => {
+    const half = file(MAX_ATTACHMENT_BYTES / 2 + 1);
+    expect(() =>
+      checkAttachmentBytes([
+        { role: 'user', content: 'a', extraData: [half] },
+        { role: 'user', content: 'b', extraData: [half] },
+      ])
+    ).toThrow(expect.objectContaining({ code: 'ATTACHMENTS_TOO_LARGE' }));
   });
 });

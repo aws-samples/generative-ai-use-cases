@@ -127,11 +127,18 @@ export const resolveAttachments = async (
         sum + (responses.get(extra.source.data)?.ContentLength ?? 0),
       0
     );
-  if (total > MAX_ATTACHMENT_BYTES) {
+  // Every file is also held in memory here, each once however many messages
+  // refer to it, text documents included. The upload URL does not limit the
+  // size, so this keeps a large file from running the Lambda out of memory.
+  const read = [...responses.values()].reduce(
+    (sum, response) => sum + (response.ContentLength ?? 0),
+    0
+  );
+  if (total > MAX_ATTACHMENT_BYTES || read > MAX_ATTACHMENT_BYTES) {
     discardBodies();
     throw new AttachmentError(
       'ATTACHMENTS_TOO_LARGE',
-      `Attachments add up to ${total} bytes (limit ${MAX_ATTACHMENT_BYTES})`
+      `Attachments add up to ${Math.max(total, read)} bytes (limit ${MAX_ATTACHMENT_BYTES})`
     );
   }
 
@@ -159,4 +166,31 @@ export const resolveAttachments = async (
       ),
     };
   });
+};
+
+/**
+ * Throws AttachmentError when the images and documents still to be sent as
+ * files add up to more than MAX_ATTACHMENT_BYTES. resolveAttachments leaves
+ * text documents out of its count, as they go as their text; one whose text
+ * cannot be taken out (attachmentText.ts) stays a document, and is counted
+ * here, after the conversion.
+ */
+export const checkAttachmentBytes = (messages: UnrecordedMessage[]): void => {
+  const total = messages
+    .flatMap((m) => m.extraData ?? [])
+    .filter(
+      (extra) =>
+        (extra.type === 'image' || extra.type === 'file') &&
+        extra.source.type === 'base64'
+    )
+    .reduce(
+      (sum, extra) => sum + Buffer.byteLength(extra.source.data, 'base64'),
+      0
+    );
+  if (total > MAX_ATTACHMENT_BYTES) {
+    throw new AttachmentError(
+      'ATTACHMENTS_TOO_LARGE',
+      `Attachments add up to ${total} bytes (limit ${MAX_ATTACHMENT_BYTES})`
+    );
+  }
 };
