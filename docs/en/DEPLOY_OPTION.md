@@ -687,11 +687,11 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### Agent memory (AgentCore Memory)
 
-Enabling `agentCoreMemoryEnabled` lets Agent Builder agents remember the facts and preferences users state, and a summary of each conversation, and use them in later conversations. Each agent chooses whether to use it with "Remember each user".
+Enabling `agentCoreMemoryEnabled` lets Agent Builder agents remember the facts and preferences users state, and use them in later conversations. Each agent chooses whether to use it with "Remember each user".
 
 - Memory is kept per user and per agent. Users are told apart by the `sub` of the id token the runtime verifies, so memory is never mixed with another user's or another agent's
 - Users can view their own memory from the "Memory" button on the chat screen, and delete it one item at a time or all at once
-- `agentCoreMemoryExpirationDays` (7 to 365, default 90) is how many days the conversations themselves are kept. The facts, preferences and summaries drawn from them stay until the user deletes them
+- `agentCoreMemoryExpirationDays` (31 to 365, default 90) is how many days the conversations, and the facts and preferences drawn from them, are kept. Users can also delete them sooner
 - It requires `agentBuilderEnabled`. Without it the deployment fails
 
 ```typescript

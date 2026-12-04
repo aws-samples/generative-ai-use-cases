@@ -144,17 +144,7 @@ class AgentManager:
 
             # What this user told this agent before. Only for an agent that
             # uses memory, and only for a caller the runtime could identify.
-            use_memory = bool(memory_enabled and memory.enabled() and user_sub and agent_id)
-            user_text = _text_of(prompt)
-            # Preferences go into the system prompt, which stays the same while
-            # they do; what was found for this request goes with the message.
-            if use_memory:
-                recalled = await asyncio.to_thread(memory.recall, user_sub, agent_id, user_text)
-                if recalled.standing:
-                    combined_system_prompt = f"{combined_system_prompt}\n\n{recalled.standing}"
-                processed_prompt = memory.with_recalled(processed_prompt, recalled.for_request)
-                if recalled.standing or recalled.for_request:
-                    logger.info("Recalled memories for this request")
+            memory_manager = memory.manager(user_sub, agent_id, session_id) if memory_enabled else None
 
             # Create Strands agent and stream response
             agent = StrandsAgent(
@@ -164,20 +154,17 @@ class AgentManager:
                 tools=tools,
                 callback_handler=self.iteration_limit_handler,
                 hooks=hooks,
+                memory_manager=memory_manager,
             )
 
-            answer: list[str] = []
             async for event in agent.stream_async(processed_prompt):
                 if "event" in event:
-                    delta = event["event"].get("contentBlockDelta", {}).get("delta", {}).get("text")
-                    if delta:
-                        answer.append(delta)
                     yield json.dumps(event, ensure_ascii=False) + "\n"
 
-            # Record the turn once it is answered; the long-term memories are
-            # drawn from it in the background, by AgentCore.
-            if use_memory:
-                await asyncio.to_thread(memory.remember, user_sub, agent_id, session_id, user_text, "".join(answer))
+            # Send this turn to AgentCore before the request ends; the
+            # long-term memories are drawn from it in the background.
+            if memory_manager is not None:
+                await memory_manager.flush()
 
         except Exception as e:
             logger.error(f"Error processing agent request: {e}", exc_info=True)
@@ -195,10 +182,3 @@ class AgentManager:
             # Cleanup is handled automatically by the dynamic MCP client
             if user_id:
                 logger.debug(f"Session cleanup for user {user_id} handled automatically")
-
-
-def _text_of(prompt: str | list[dict[str, Any]] | None) -> str:
-    """The text the user typed this turn (attachments are left out)."""
-    if isinstance(prompt, str):
-        return prompt
-    return "\n".join(b["text"] for b in prompt or [] if isinstance(b, dict) and isinstance(b.get("text"), str))

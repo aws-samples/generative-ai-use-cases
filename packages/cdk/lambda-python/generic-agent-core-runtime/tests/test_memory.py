@@ -7,7 +7,6 @@ given.
 """
 
 import asyncio
-import threading
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -109,131 +108,59 @@ def test_a_session_id_is_cut_to_what_agentcore_allows():
     assert len(memory.session_id("x" * 300)) == 100
 
 
-def test_recall_reads_only_the_callers_memory_of_this_agent(agentcore):
-    for kind in ("facts", "preferences"):
-        agentcore.add(f"mine-{kind}", memory.namespace(kind, memory.actor_id(ME, AGENT)), f"My {kind} for the billing system")
-        agentcore.add(f"other-user-{kind}", memory.namespace(kind, memory.actor_id(SOMEONE_ELSE, AGENT)), f"Someone else's {kind}")
-        agentcore.add(f"other-agent-{kind}", memory.namespace(kind, memory.actor_id(ME, OTHER_AGENT)), f"{kind} told to another agent")
-    recalled = memory.recall(ME, AGENT, "billing")
-    everything = recalled.standing + recalled.for_request
-    assert "My facts" in everything and "My preferences" in everything
-    assert "Someone else" not in everything
-    assert "another agent" not in everything
+@pytest.fixture
+def stores(monkeypatch):
+    """What the request's memory is built with, instead of AgentCore stores."""
+    seen = {}
+
+    def capture(**kwargs):
+        seen.update(kwargs)
+        return ["store"]
+
+    def manager(stores, search_tool_config):
+        seen["search_tool_config"] = search_tool_config
+        return "manager"
+
+    monkeypatch.setattr(memory, "MEMORY_ID", "GenUAgentBuilderMemory-abcdefghij")
+    monkeypatch.setattr(memory, "create_agentcore_memory_stores", capture)
+    monkeypatch.setattr(memory, "MemoryManager", manager)
+    return seen
 
 
-def test_an_unidentified_caller_has_no_memory(agentcore):
-    agentcore.add("mine", facts_of(ME, AGENT), "A fact")
-    assert memory.recall(None, AGENT, "anything") == memory.Recalled()
-    memory.remember(None, AGENT, "s1", "hello", "hi")
-    assert agentcore.events == []
+def test_a_request_reaches_only_the_callers_memory_of_this_agent(stores):
+    assert memory.manager(ME, AGENT, "chat-1") == "manager"
+    assert stores["actor_id"] == memory.actor_id(ME, AGENT)
+    assert stores["session_id"] == "chat-1"
+    # Recalled for each user turn; the agent gets no memory tools
+    assert stores["search_tool_config"] is False
+
+
+def test_recall_searches_where_the_strategies_file_the_memories(stores):
+    # The templates of AGENT_MEMORY_NAMESPACES in generic-agent-core.ts; the
+    # store fills in {actorId} itself.
+    memory.manager(ME, AGENT, "chat-1")
+    assert sorted(n["namespace"] for n in stores["namespaces"]) == ["/genu/facts/{actorId}", "/genu/preferences/{actorId}"]
+
+
+def test_only_the_words_of_a_turn_are_remembered(stores):
+    memory.manager(ME, AGENT, "chat-1")
+    excluded = stores["extraction"]["filter"].exclude
+    for kind in ("toolUse", "toolResult", "image", "document"):
+        assert kind in excluded
+    assert "text" not in excluded
+
+
+def test_an_unidentified_caller_has_no_memory(stores):
+    assert memory.manager(None, AGENT, "chat-1") is None
+    assert memory.manager(ME, None, "chat-1") is None
+    assert stores == {}
     assert "error" in memory.handle_action("list", None, AGENT)
 
 
 def test_memory_off_does_nothing(monkeypatch):
     monkeypatch.setattr(memory, "MEMORY_ID", "")
-    assert memory.recall(ME, AGENT, "anything") == memory.Recalled()
+    assert memory.manager(ME, AGENT, "chat-1") is None
     assert "error" in memory.handle_action("list", ME, AGENT)
-
-
-# ---------- during a conversation ----------
-
-
-def add_one_of_each(agentcore):
-    actor = memory.actor_id(ME, AGENT)
-    agentcore.add("f", memory.namespace("facts", actor), "Works in the settlement team")
-    agentcore.add("p", memory.namespace("preferences", actor), "Prefers answers as tables")
-    agentcore.add("s", memory.namespace("summaries", actor, "s1"), "Discussed the start-up cost settlement")
-
-
-def test_preferences_go_to_the_system_prompt_and_the_rest_with_the_request(agentcore):
-    add_one_of_each(agentcore)
-    recalled = memory.recall(ME, AGENT, "settlement")
-    assert "Prefers answers as tables" in recalled.standing
-    assert "settlement team" not in recalled.standing
-    assert "Works in the settlement team" in recalled.for_request
-    assert "start-up cost settlement" in recalled.for_request
-    assert "Prefers answers as tables" not in recalled.for_request
-
-
-def test_the_system_prompt_part_is_the_same_whatever_is_asked(agentcore):
-    # The system prompt is cached. If what goes into it followed the request,
-    # every turn would write the cache again instead of reading it.
-    add_one_of_each(agentcore)
-    actor = memory.actor_id(ME, AGENT)
-    agentcore.add("p2", memory.namespace("preferences", actor), "Wants the conclusion first")
-    first = memory.recall(ME, AGENT, "settlement")
-    second = memory.recall(ME, AGENT, "how do I reverse a list in Python")
-    assert first.standing == second.standing
-    assert "Wants the conclusion first" in first.standing
-
-
-def test_what_was_recalled_for_the_request_goes_in_front_of_the_message():
-    assert memory.with_recalled("What is due?", "<remembered>x</remembered>") == "<remembered>x</remembered>\n\nWhat is due?"
-    blocks = [{"text": "What is due?"}, {"image": {"format": "png"}}]
-    assert memory.with_recalled(blocks, "<remembered>x</remembered>") == [{"text": "<remembered>x</remembered>"}, *blocks]
-    assert memory.with_recalled("What is due?", "") == "What is due?"
-
-
-def test_the_kinds_are_read_at_the_same_time(agentcore, monkeypatch):
-    # Each call waits until all three have started. Made one after another,
-    # the first would time out and nothing would be recalled.
-    barrier = threading.Barrier(len(memory.KINDS), timeout=2)
-
-    def waiting(call):
-        def wrapped(**kwargs):
-            barrier.wait()
-            return call(**kwargs)
-
-        return wrapped
-
-    monkeypatch.setattr(agentcore, "retrieve_memory_records", waiting(agentcore.retrieve_memory_records))
-    monkeypatch.setattr(agentcore, "list_memory_records", waiting(agentcore.list_memory_records))
-    add_one_of_each(agentcore)
-    recalled = memory.recall(ME, AGENT, "settlement")
-    assert "settlement team" in recalled.for_request
-    assert "Prefers answers as tables" in recalled.standing
-
-
-def test_one_kind_failing_still_recalls_the_others(agentcore, monkeypatch):
-    search = agentcore.retrieve_memory_records
-
-    def facts_broken(**kwargs):
-        if kwargs.get("namespace", "").startswith("/genu/facts/"):
-            raise RuntimeError("throttled")
-        return search(**kwargs)
-
-    monkeypatch.setattr(agentcore, "retrieve_memory_records", facts_broken)
-    add_one_of_each(agentcore)
-    recalled = memory.recall(ME, AGENT, "anything")
-    assert "Prefers answers as tables" in recalled.standing
-    assert "start-up cost settlement" in recalled.for_request
-
-
-def test_nothing_to_recall_adds_nothing(agentcore):
-    assert memory.recall(ME, AGENT, "anything") == memory.Recalled()
-
-
-def test_a_turn_is_recorded_as_the_users_and_the_agents_words(agentcore):
-    memory.remember(ME, AGENT, "chat-1", "Please answer in tables", "Understood")
-    actor, session, payload = agentcore.events[0]
-    assert actor == memory.actor_id(ME, AGENT)
-    assert session == "chat-1"
-    assert [p["conversational"]["role"] for p in payload] == ["USER", "ASSISTANT"]
-
-
-def test_a_long_turn_is_cut(agentcore):
-    memory.remember(ME, AGENT, "chat-1", "x" * 20000, "")
-    text = agentcore.events[0][2][0]["conversational"]["content"]["text"]
-    assert len(text) == memory.MAX_EVENT_TEXT
-
-
-def test_a_failure_to_recall_does_not_stop_the_answer(agentcore, monkeypatch):
-    def broken(**kwargs):
-        raise RuntimeError("throttled")
-
-    monkeypatch.setattr(agentcore, "retrieve_memory_records", broken)
-    monkeypatch.setattr(agentcore, "list_memory_records", broken)
-    assert memory.recall(ME, AGENT, "anything") == memory.Recalled()
 
 
 # ---------- the memory screen ----------
@@ -259,9 +186,7 @@ def test_a_user_cannot_delete_their_memory_of_another_agent_through_this_one(age
 
 def test_an_agent_whose_id_starts_like_another_does_not_reach_its_memory(agentcore):
     agentcore.add("agent-10", facts_of(ME, "agent-10"), "Told to agent-10")
-    agentcore.add("agent-10-summary", memory.namespace("summaries", memory.actor_id(ME, "agent-10"), "s1"), "A summary for agent-10")
     assert memory.handle_action("delete", ME, "agent-1", "agent-10") == {"deleted": False}
-    assert memory.handle_action("delete", ME, "agent-1", "agent-10-summary") == {"deleted": False}
     assert "agent-10" in agentcore.records
 
 
@@ -274,8 +199,8 @@ def test_a_user_can_delete_their_own_memory(agentcore):
 def test_delete_all_forgets_memories_and_recorded_turns_of_this_agent_only(agentcore):
     agentcore.add("mine", facts_of(ME, AGENT), "Mine")
     agentcore.add("other-agent", facts_of(ME, OTHER_AGENT), "Other agent")
-    memory.remember(ME, AGENT, "chat-1", "hello", "hi")
-    memory.remember(ME, OTHER_AGENT, "chat-2", "hello", "hi")
+    agentcore.create_event("m", memory.actor_id(ME, AGENT), "chat-1", None, [])
+    agentcore.create_event("m", memory.actor_id(ME, OTHER_AGENT), "chat-2", None, [])
     result = memory.handle_action("delete_all", ME, AGENT)["deleted"]
     assert result == {"records": 1, "events": 1}
     assert "other-agent" in agentcore.records
@@ -328,24 +253,26 @@ def test_memory_enabled_reaches_the_agent(monkeypatch):
 # ---------- in the agent ----------
 
 
-def test_the_agent_puts_each_part_where_it_belongs_and_remembers_only_what_the_user_wrote(agentcore, monkeypatch):
+def run_agent(monkeypatch, memory_enabled, user_sub=ME):
     from src import agent as agent_module
 
-    seen = {}
+    seen = {"order": []}
 
     class FakeStrandsAgent:
-        def __init__(self, system_prompt, messages, model, tools, callback_handler, hooks=None):
-            seen["system_prompt"] = system_prompt
+        def __init__(self, system_prompt, messages, model, tools, callback_handler, hooks=None, memory_manager=None):
+            seen["memory_manager"] = memory_manager
 
         async def stream_async(self, prompt):
-            seen["prompt"] = prompt
+            seen["order"].append("answer")
             yield {"event": {"contentBlockDelta": {"delta": {"text": "Due on the 5th."}}}}
+
+    class FakeManager:
+        async def flush(self):
+            seen["order"].append("flush")
 
     monkeypatch.setattr(agent_module, "StrandsAgent", FakeStrandsAgent)
     monkeypatch.setattr(agent_module, "BedrockModel", lambda **kwargs: None)
-    monkeypatch.setattr(memory, "recall", lambda *a: memory.Recalled("## The user's preferences\n- Tables", "<remembered>Works in accounting</remembered>"))
-    remembered = []
-    monkeypatch.setattr(memory, "remember", lambda *a: remembered.append(a))
+    monkeypatch.setattr(memory, "manager", lambda user, agent, session: FakeManager() if user and agent else None)
 
     manager = agent_module.AgentManager()
     monkeypatch.setattr(manager.tool_manager, "get_tools_with_options", lambda **kwargs: [])
@@ -356,25 +283,31 @@ def test_the_agent_puts_each_part_where_it_belongs_and_remembers_only_what_the_u
             system_prompt="You help with expenses.",
             prompt="When is the deadline?",
             model_info={"modelId": "m", "region": "ap-northeast-1"},
-            user_sub=ME,
+            user_sub=user_sub,
             session_id="s1",
             agent_id=AGENT,
-            memory_enabled=True,
+            memory_enabled=memory_enabled,
         ):
             pass
 
     asyncio.run(run())
-    assert seen["system_prompt"].endswith("## The user's preferences\n- Tables")
-    assert "Works in accounting" not in seen["system_prompt"]
-    assert seen["prompt"] == "<remembered>Works in accounting</remembered>\n\nWhen is the deadline?"
-    assert remembered[0][3] == "When is the deadline?"
+    return seen
 
 
-def test_the_memory_screen_shows_a_preference_and_a_summary_as_text():
+def test_the_agent_remembers_and_sends_the_turn_before_the_request_ends(monkeypatch):
+    seen = run_agent(monkeypatch, memory_enabled=True)
+    assert seen["memory_manager"] is not None
+    assert seen["order"] == ["answer", "flush"]
+
+
+def test_an_agent_without_memory_gets_none(monkeypatch):
+    assert run_agent(monkeypatch, memory_enabled=False)["memory_manager"] is None
+    assert run_agent(monkeypatch, memory_enabled=True, user_sub=None)["memory_manager"] is None
+
+
+def test_the_memory_screen_shows_a_preference_as_text():
     preference = '{"context":"questions","preference":"Answer in bullet points","categories":["format"]}'
     assert memory._readable("preferences", preference) == "Answer in bullet points"
-    summary = '<topic name="Profile">\n- Name is Yamada\n</topic>\n\n\n<topic name="Format">\n- Bullets\n</topic>'
-    assert memory._readable("summaries", summary) == "- Name is Yamada\n\n- Bullets"
     assert memory._readable("facts", "<b>kept</b>") == "<b>kept</b>"
     assert memory._readable("preferences", "not json") == "not json"
 
