@@ -726,6 +726,21 @@ svg:
   show_code: 코드 표시
   show_preview: 미리보기 표시
   svg_error: 'SVG 출력 오류: '
+trace_step:
+  current_time: 시간 확인
+  input: 입력
+  other: '{{tool}} 사용'
+  prepare_tools: 도구 준비
+  quoted: '“{{text}}”'
+  read_aws_docs: AWS 문서 읽기
+  read_page: 페이지 읽기
+  run_code: 코드 실행
+  running: 실행 중
+  search_aws_docs: AWS 문서 검색
+  subagent: 서브에이전트에 요청
+  summary: '단계: {{count}}'
+  update_plan: 계획 업데이트
+  web_search: 웹 검색
 transcribe:
   audio_source_lost: 오디오 소스를 더 이상 사용할 수 없어 전사가 중지되었습니다
   detailed_parameters: 세부 매개변수

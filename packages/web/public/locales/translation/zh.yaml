@@ -708,6 +708,21 @@ summarize:
   result_placeholder: 摘要将显示在这里
   text_to_summarize: 要摘要的文本
   title: 摘要
+trace_step:
+  current_time: 查看时间
+  input: 输入
+  other: '使用 {{tool}}'
+  prepare_tools: 准备工具
+  quoted: '“{{text}}”'
+  read_aws_docs: 阅读 AWS 文档
+  read_page: 读取页面
+  run_code: 运行代码
+  running: 运行中
+  search_aws_docs: 搜索 AWS 文档
+  subagent: 交给子代理
+  summary: '步骤：{{count}}'
+  update_plan: 更新计划
+  web_search: 搜索网络
 transcribe:
   audio_source_lost: 由于音频源不再可用，转录已停止
   detailed_parameters: 详细参数

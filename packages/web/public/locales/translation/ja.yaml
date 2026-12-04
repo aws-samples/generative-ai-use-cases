@@ -1004,6 +1004,21 @@ svg:
   show_code: コードを表示
   show_preview: プレビューを表示
   svg_error: 'SVG出力エラー: '
+trace_step:
+  current_time: 時刻を確認
+  input: 入力
+  other: '{{tool}} を使う'
+  prepare_tools: ツールを準備
+  quoted: '「{{text}}」'
+  read_aws_docs: AWS のドキュメントを読む
+  read_page: ページを読む
+  run_code: コードを実行
+  running: 実行中
+  search_aws_docs: AWS のドキュメントを検索
+  subagent: サブエージェントに依頼
+  summary: '{{count}} ステップ'
+  update_plan: 計画を更新
+  web_search: Web を検索
 transcribe:
   audio_source_lost: 音声ソースが利用できなくなったため、文字起こしを停止しました
   detailed_parameters: 詳細なパラメータ
