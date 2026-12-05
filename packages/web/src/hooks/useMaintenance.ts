@@ -33,8 +33,9 @@ export const useMaintenance = (): MaintenanceState => {
         return;
       }
 
-      // A missing file is rewritten to index.html with status 200 by the CloudFront
-      // error responses, so confirm the payload is really JSON before trusting it.
+      // Hosting may answer a missing file with index.html and status 200 (as the
+      // CloudFront error responses did before #1198), so confirm the payload is
+      // really JSON before trusting it.
       const contentType = res.headers.get('content-type') ?? '';
       if (!contentType.includes('json')) {
         setState(NOT_UNDER_MAINTENANCE);
