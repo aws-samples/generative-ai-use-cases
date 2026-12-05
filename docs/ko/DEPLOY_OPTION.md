@@ -1268,6 +1268,28 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### 로그인 유지 기간 변경
+
+`cognitoRefreshTokenValidityDays`에 로그인한 후 다시 로그인해야 할 때까지의 일수를 지정합니다(1~3650, 기본값은 `null`). `null`이면 Cognito의 기본값인 30일이 적용됩니다.
+
+로그인한 동안 앱은 Cognito 리프레시 토큰으로 ID 토큰을 자동으로 갱신합니다. 이 일수는 리프레시 토큰의 유효 기간이며, 로그인한 시점부터 계산합니다(사용해도 연장되지 않습니다). 이동이나 퇴직으로 더 이상 사용하지 않아야 하는 사람이 다시 로그인하지 않고 계속 사용할 수 있는 기간을 줄일 수 있습니다.
+
+특정 사용자를 바로 중지하려면 Cognito에서 사용자를 비활성화하고 [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html)으로 리프레시 토큰을 무효화합니다. 이미 발급된 ID 토큰(유효 기간 1일)은 만료될 때까지 사용할 수 있는 경우가 있습니다.
+
+**[parameter.ts](/packages/cdk/parameter.ts) 편집**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> 기간을 짧게 하면 그 기간마다 다시 로그인해야 합니다. 예를 들어 `1`로 설정하면 로그인 24시간 후에 작업 중이라도 다시 로그인을 요구합니다. 브라우저 확장 프로그램이 같은 사용자 풀 클라이언트를 사용하는 경우에도 마찬가지입니다.
+
 ### AWS WAF 제한 활성화
 
 #### IP 주소 제한

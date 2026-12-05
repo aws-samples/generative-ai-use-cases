@@ -1423,6 +1423,28 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### ログインの有効期間を変更する
+
+`cognitoRefreshTokenValidityDays` に、一度ログインしてから再ログインが必要になるまでの日数を指定します（1〜3650、デフォルトは `null`）。`null` の場合は Cognito のデフォルトの 30 日です。
+
+ログイン中の画面は、Cognito のリフレッシュトークンで ID トークンを自動で更新して使い続けます。この日数はリフレッシュトークンの有効期間で、ログインした時点から数えます（使っても延びません）。異動や退職で利用をやめる人が、ログインし直さずに使い続けられる期間を短くできます。
+
+特定のユーザーをすぐに止めたい場合は、Cognito でユーザーを無効化し、[AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html) でリフレッシュトークンを無効にします。発行済みの ID トークン（有効期間 1 日）は、期限まで使える場合があります。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> 日数を短くすると、その日数ごとに再ログインが必要になります。たとえば `1` にすると、ログインから 24 時間後に、作業の途中でも再ログインを求められます。ブラウザ拡張機能も同じユーザープールクライアントを使う場合は同様です。
+
 ### AWS WAF による制限を有効化する
 
 #### IP アドレスによる制限
