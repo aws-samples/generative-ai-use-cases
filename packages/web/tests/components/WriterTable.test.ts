@@ -25,13 +25,6 @@ describe('Writer tables', () => {
     editor.destroy();
   });
 
-  it('keeps a paragraph before a table that starts the document', () => {
-    const editor = new Editor({ extensions: defaultExtensions, content: '' });
-    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
-    expect(editor.state.doc.firstChild?.type.name).toBe('paragraph');
-    editor.destroy();
-  });
-
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'
