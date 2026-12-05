@@ -25,6 +25,44 @@ describe('Writer tables', () => {
     editor.destroy();
   });
 
+  it('can add an empty line before a table at the start and remove it', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    expect(editor.state.doc.firstChild?.type.name).toBe('table');
+    editor.commands.insertContentAt(0, { type: 'paragraph' });
+    expect(editor.state.doc.firstChild?.type.name).toBe('paragraph');
+    expect(editor.state.doc.childCount).toBeGreaterThanOrEqual(3);
+    editor.commands.deleteRange({ from: 0, to: 2 });
+    expect(editor.state.doc.firstChild?.type.name).toBe('table');
+    editor.destroy();
+  });
+
+  it('adds a line above the table on Enter at the start of the first cell', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    // doc(0) > table(1) > row(2) > cell(3) > paragraph(4): text starts at 4
+    editor.commands.setTextSelection(4);
+    const handled = editor.view.someProp('handleKeyDown', (f) =>
+      f(editor.view, new KeyboardEvent('keydown', { key: 'Enter' }))
+    );
+    expect(handled).toBe(true);
+    expect(editor.state.doc.firstChild?.type.name).toBe('paragraph');
+    expect(editor.state.doc.child(1).type.name).toBe('table');
+    expect(editor.state.selection.from).toBe(1);
+    editor.destroy();
+  });
+
+  it('keeps Enter inside a cell that is not at the very start', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    editor.commands.setTextSelection(5);
+    editor.view.someProp('handleKeyDown', (f) =>
+      f(editor.view, new KeyboardEvent('keydown', { key: 'Enter' }))
+    );
+    expect(editor.state.doc.firstChild?.type.name).toBe('table');
+    editor.destroy();
+  });
+
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'

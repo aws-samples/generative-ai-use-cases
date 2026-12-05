@@ -163,6 +163,11 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
       // string content as markdown (initialContent only accepts JSONContent)
       if (initialSentence) {
         editor.commands.setContent(initialSentence);
+        // A table at the very start leaves no place to type above it. Add an
+        // empty line once on import; the user can delete it afterwards.
+        if (editor.state.doc.firstChild?.type.name === 'table') {
+          editor.commands.insertContentAt(0, { type: 'paragraph' });
+        }
       }
     },
     [write, t, initialSentence]
