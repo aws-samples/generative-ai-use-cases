@@ -46,7 +46,7 @@ def run_agent(monkeypatch, **kwargs):
     seen = {}
 
     class FakeStrandsAgent:
-        def __init__(self, system_prompt, messages, model, tools, callback_handler, hooks=None):
+        def __init__(self, system_prompt, messages, model, tools, callback_handler, hooks=None, memory_manager=None):
             seen["system_prompt"] = system_prompt
             seen["tools"] = [getattr(t, "tool_name", None) for t in tools]
 
