@@ -85,6 +85,8 @@
     "allowedIpV4AddressRanges": null,
     "allowedIpV6AddressRanges": null,
     "allowedCountryCodes": null,
+    "apiAccessLogEnabled": false,
+    "apiAccessLogRetentionDays": 365,
     "hostName": null,
     "domainName": null,
     "hostedZoneId": null,

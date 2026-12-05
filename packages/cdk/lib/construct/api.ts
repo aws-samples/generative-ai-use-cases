@@ -1,5 +1,7 @@
 import { Stack, Duration, RemovalPolicy } from 'aws-cdk-lib';
 import {
+  AccessLogField,
+  AccessLogFormat,
   AuthorizationType,
   CognitoUserPoolsAuthorizer,
   Cors,
@@ -8,8 +10,10 @@ import {
   RestApi,
   ResponseType,
   EndpointType,
+  LogGroupLogDestination,
   MethodOptions,
 } from 'aws-cdk-lib/aws-apigateway';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { LayerVersion, ILayerVersion } from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
@@ -93,6 +97,8 @@ export interface BackendApiProps {
   readonly allowedIpV6AddressRanges?: string[];
   // CORS
   readonly webUrl?: string;
+  // Access logs of the REST API (days to keep them), or none
+  readonly accessLogRetentionDays?: number;
 }
 
 export class Api extends Construct {
@@ -711,9 +717,35 @@ export class Api extends Construct {
       scopePermissionToMethod: false,
     });
 
+    // Who called which API and when
+    const accessLogGroup = props.accessLogRetentionDays
+      ? new LogGroup(this, 'ApiAccessLog', {
+          retention: props.accessLogRetentionDays as RetentionDays,
+        })
+      : undefined;
+
     const api = new RestApi(this, 'Api', {
       deployOptions: {
         stageName: 'api',
+        ...(accessLogGroup && {
+          accessLogDestination: new LogGroupLogDestination(accessLogGroup),
+          accessLogFormat: AccessLogFormat.custom(
+            JSON.stringify({
+              requestId: AccessLogField.contextRequestId(),
+              requestTime: AccessLogField.contextRequestTime(),
+              // The Cognito sub, as in the usage tags of the model calls
+              user: AccessLogField.contextAuthorizerClaims('sub'),
+              ip: AccessLogField.contextIdentitySourceIp(),
+              userAgent: AccessLogField.contextIdentityUserAgent(),
+              httpMethod: AccessLogField.contextHttpMethod(),
+              resourcePath: AccessLogField.contextResourcePath(),
+              path: AccessLogField.contextPath(),
+              status: AccessLogField.contextStatus(),
+              responseLength: AccessLogField.contextResponseLength(),
+              error: AccessLogField.contextErrorMessage(),
+            })
+          ),
+        }),
       },
       defaultIntegration: lambdaIntegration,
       defaultMethodOptions: commonAuthorizerProps,
