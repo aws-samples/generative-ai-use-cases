@@ -246,6 +246,15 @@ const baseStackInputSchema = z.object({
   hostedZoneId: z.string().nullish(),
   // Dashboard
   dashboard: z.boolean().default(false),
+  // Point-in-time recovery of the chat history table (chats, messages,
+  // system prompts and shares), and how many days back it can restore
+  chatHistoryPointInTimeRecoveryEnabled: z.boolean().default(false),
+  chatHistoryPointInTimeRecoveryDays: z
+    .number()
+    .int()
+    .min(1)
+    .max(35)
+    .default(35),
   // Tag
   tagKey: z.string().nullish(),
   tagValue: z.string().nullish(),
