@@ -63,6 +63,24 @@ describe('Writer tables', () => {
     editor.destroy();
   });
 
+  it('inserts and deletes a table with the menu commands', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('text');
+    editor.commands.setTextSelection(5);
+    expect(
+      editor.commands.insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+    ).toBe(true);
+    expect(editor.isActive('table')).toBe(true);
+    expect(editor.commands.addRowAfter()).toBe(true);
+    expect(editor.commands.deleteTable()).toBe(true);
+    let tables = 0;
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === 'table') tables++;
+    });
+    expect(tables).toBe(0);
+    editor.destroy();
+  });
+
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'

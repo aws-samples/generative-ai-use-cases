@@ -8,6 +8,7 @@ import {
   PiListNumbers,
   PiTextAlignLeft,
   PiQuotes,
+  PiTable,
   PiXLogo,
   PiYoutubeLogo,
 } from 'react-icons/pi';
@@ -118,6 +119,19 @@ export const suggestionItems = createSuggestionItems([
     icon: <PiCode size={18} />,
     command: ({ editor, range }) =>
       editor.chain().focus().deleteRange(range).toggleCodeBlock().run(),
+  },
+  {
+    title: 'Table',
+    description: 'Insert a table.',
+    searchTerms: ['table', 'grid'],
+    icon: <PiTable size={18} />,
+    command: ({ editor, range }) =>
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run(),
   },
   {
     title: 'Youtube',
