@@ -1431,6 +1431,8 @@ const envs: Record<string, Partial<StackInput>> = {
 
 特定のユーザーをすぐに止めたい場合は、Cognito でユーザーを無効化し、[AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html) でリフレッシュトークンを無効にします。発行済みの ID トークン（有効期間 1 日）は、期限まで使える場合があります。
 
+日数を短くしても、変更する前に発行されたリフレッシュトークンは元の期限（デフォルトでは 30 日）まで有効です。新しい日数は、変更した後にログインしたときから適用されます。すでにログインしているユーザーにもすぐ適用したい場合は、変更した後に AdminUserGlobalSignOut でサインアウトさせてください。
+
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 
 ```typescript

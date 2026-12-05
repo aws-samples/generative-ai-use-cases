@@ -1276,6 +1276,8 @@ const envs: Record<string, Partial<StackInput>> = {
 
 특정 사용자를 바로 중지하려면 Cognito에서 사용자를 비활성화하고 [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html)으로 리프레시 토큰을 무효화합니다. 이미 발급된 ID 토큰(유효 기간 1일)은 만료될 때까지 사용할 수 있는 경우가 있습니다.
 
+기간을 짧게 해도 변경 전에 발급된 리프레시 토큰은 원래 만료일(기본값 30일)까지 유효합니다. 새 기간은 변경 후 로그인할 때부터 적용됩니다. 이미 로그인한 사용자에게도 바로 적용하려면 변경 후 AdminUserGlobalSignOut으로 로그아웃시켜 주세요.
+
 **[parameter.ts](/packages/cdk/parameter.ts) 편집**
 
 ```typescript

@@ -1416,6 +1416,8 @@ While signed in, the app keeps renewing its ID token with the Cognito refresh to
 
 To stop a particular user right away, disable the user in Cognito and invalidate their refresh tokens with [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html). ID tokens already issued (valid for 1 day) may still work until they expire.
 
+A shorter period does not shorten the refresh tokens issued before the change: they stay valid until their original expiry (30 days by default). The new period applies from the next sign-in. To apply it to users who are already signed in, sign them out with AdminUserGlobalSignOut after the change.
+
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 
 ```typescript
