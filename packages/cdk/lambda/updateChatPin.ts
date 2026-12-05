@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { UpdateChatPinRequest } from 'generative-ai-use-cases';
+import { Chat, UpdateChatPinRequest } from 'generative-ai-use-cases';
 import { requireUserName, sendJson, sendText } from './utils/http';
 import { findChatById, setChatPinned } from './repository';
 
@@ -19,13 +19,7 @@ export const handler = async (
     return sendText(response, 404);
   }
 
-  const chat = await setChatPinned(
-    chatItem.id,
-    chatItem.createdDate,
-    req.pinned
-  );
-  if (!chat) {
-    return sendText(response, 404);
-  }
+  await setChatPinned(userId, chatItem.createdDate, req.pinned);
+  const chat: Chat = { ...chatItem, pinned: req.pinned || undefined };
   return sendJson(response, 200, { chat });
 };

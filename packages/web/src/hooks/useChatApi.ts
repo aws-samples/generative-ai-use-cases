@@ -108,9 +108,8 @@ const useChatApi = () => {
       return res.data;
     },
     /**
-     * All the user's pinned chats (SWR). This reads all of the user's chats,
-     * so it is fetched once and then updated by the pin, rename and delete
-     * calls rather than on every focus.
+     * All the user's pinned chats (SWR). It is fetched once and then kept in
+     * step by the pin, rename and delete calls rather than on every focus.
      */
     listPinnedChats: () => {
       return http.get<ListPinnedChatsResponse>('chats/pinned', {
