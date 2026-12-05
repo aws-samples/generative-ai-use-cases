@@ -120,7 +120,10 @@ const useAgentCoreApi = (id: string) => {
 
       try {
         pushMessage('user', req.prompt);
-        pushMessage('assistant', 'Thinking...');
+        pushMessage('assistant', 'Thinking...', {
+          agentName: req.agentName,
+          agentId: req.agentId,
+        });
 
         // Get the ID token from the authenticated user
         const token = (await fetchAuthSession()).tokens?.idToken?.toString();
@@ -238,7 +241,10 @@ const useAgentCoreApi = (id: string) => {
             for await (const chunk of stream as AsyncIterable<Uint8Array>) {
               if (isFirstChunk) {
                 popMessage(); // Remove loading message
-                pushMessage('assistant', '');
+                pushMessage('assistant', '', {
+                  agentName: req.agentName,
+                  agentId: req.agentId,
+                });
                 isFirstChunk = false;
               }
 
@@ -289,7 +295,10 @@ const useAgentCoreApi = (id: string) => {
             // Fallback: treat as single response
             if (isFirstChunk) {
               popMessage();
-              pushMessage('assistant', '');
+              pushMessage('assistant', '', {
+                agentName: req.agentName,
+                agentId: req.agentId,
+              });
               isFirstChunk = false;
             }
             processChunk(
@@ -303,7 +312,10 @@ const useAgentCoreApi = (id: string) => {
           // Fallback: if no response stream, stringify the entire response
           if (isFirstChunk) {
             popMessage();
-            pushMessage('assistant', '');
+            pushMessage('assistant', '', {
+              agentName: req.agentName,
+              agentId: req.agentId,
+            });
             isFirstChunk = false;
           }
           processChunk(
