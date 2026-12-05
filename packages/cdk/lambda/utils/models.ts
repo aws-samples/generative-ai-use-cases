@@ -24,6 +24,7 @@ import {
   ConverseStreamOutput,
   ConversationRole,
   ContentBlock,
+  Message,
 } from '@aws-sdk/client-bedrock-runtime';
 import {
   BEDROCK_TEXT_MODELS,
@@ -229,6 +230,24 @@ const BLANK_TEXT_PLACEHOLDER = {
   assistant: '(no response)',
 } as const;
 
+// With a guardrail, Bedrock checks every message of the request as input, so
+// one earlier reply with, say, a URL in it (shown to the user, since replies
+// are checked asynchronously) blocks every later message of the chat. Wrapping
+// the newest user text in guardContent makes Bedrock check only that text; the
+// earlier messages were checked when they were sent.
+const guardLatestUserText = (conversation: Message[]): Message[] => {
+  const last = conversation[conversation.length - 1];
+  if (last?.role !== ConversationRole.USER) return conversation;
+  const content = (last.content ?? []).map((block) =>
+    block.text !== undefined
+      ? ({
+          guardContent: { text: { text: block.text } },
+        } as ContentBlock.GuardContentMember)
+      : block
+  );
+  return [...conversation.slice(0, -1), { ...last, content }];
+};
+
 const createConverseCommandInput = (
   messages: UnrecordedMessage[],
   id: string,
@@ -324,16 +343,19 @@ const createConverseCommandInput = (
     usecaseParams
   );
 
+  const guardrailConfig = createGuardrailConfig();
+  const guardedConversation = guardrailConfig
+    ? guardLatestUserText(conversation)
+    : conversation;
+
   // Apply prompt caching
   const autoCacheFields = params.promptCachingConfig?.autoCacheFields || {};
   const conversationWithCache = autoCacheFields['messages']
-    ? applyAutoCacheToMessages(conversation, model.modelId)
-    : conversation;
+    ? applyAutoCacheToMessages(guardedConversation, model.modelId)
+    : guardedConversation;
   const systemContextWithCache = autoCacheFields['system']
     ? applyAutoCacheToSystem(systemContext, model.modelId)
     : systemContext;
-
-  const guardrailConfig = createGuardrailConfig();
 
   const converseCommandInput: ConverseCommandInput = {
     modelId: model.modelId,
