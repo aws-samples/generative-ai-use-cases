@@ -1485,6 +1485,8 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!NOTE]
 > チャットなどの回答（ストリーミング）は API Gateway を通らず Lambda を直接呼ぶため、このログには残りません。モデルの呼び出しは[ユーザー別・ユースケース別に集計する](#ユーザー別ユースケース別に集計する)のタグでユーザーと結び付けられます。ログは GenU のスタックと一緒に作られ、スタックを削除すると削除されます。保存期間より長く残す必要がある場合は、S3 などへエクスポートしてください。
+>
+> `apiAccessLogEnabled` を `false` に戻してデプロイしても、API Gateway のステージのアクセスログの設定は残ります（ロググループは削除されます）。`aws apigateway update-stage --rest-api-id <API の ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings` で外してください。
 
 ### SAML 認証
 

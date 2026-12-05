@@ -1330,6 +1330,8 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!NOTE]
 > 채팅 등의 응답(스트리밍)은 API Gateway를 거치지 않고 Lambda를 직접 호출하므로 이 로그에 남지 않습니다. 모델 호출은 [사용자별, 사용 사례별 사용 현황](#사용자별-사용-사례별-사용-현황)의 태그로 사용자와 연결할 수 있습니다. 로그 그룹은 GenU 스택과 함께 생성되며 스택을 삭제하면 함께 삭제됩니다. 보존 기간보다 오래 보관해야 하는 경우 S3 등으로 내보내 주세요.
+>
+> `apiAccessLogEnabled`를 `false`로 되돌려 배포해도 API Gateway 스테이지의 액세스 로그 설정은 남습니다(로그 그룹은 삭제됩니다). `aws apigateway update-stage --rest-api-id <API ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings`로 제거하세요.
 
 ### SAML 인증
 

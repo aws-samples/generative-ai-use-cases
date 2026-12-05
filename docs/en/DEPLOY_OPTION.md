@@ -1470,6 +1470,8 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!NOTE]
 > The streamed answers of the chat and other use cases call Lambda directly, not through API Gateway, so they are not in this log. Their model calls can be tied to the user with the tags in [Usage by User and Use Case](#usage-by-user-and-use-case). The log group is created with the GenU stack and deleted with it. To keep the logs longer than the retention period, export them to S3 or elsewhere.
+>
+> Setting `apiAccessLogEnabled` back to `false` and deploying deletes the log group, but leaves the access log setting on the API Gateway stage. Remove it with `aws apigateway update-stage --rest-api-id <API ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings`.
 
 ### SAML Authentication
 
