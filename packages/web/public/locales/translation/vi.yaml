@@ -828,7 +828,7 @@ transcribe:
   max_speakers: Max Speakers
   max_speakers_help: Số lượng người nói tối đa được nhận dạng
   mic_input: Đầu vào microphone
-  reconnect_failed: Phiên âm đã dừng vì kết nối lại thất bại. Vui lòng bắt đầu ghi âm lại
+  reconnect_failed: Phiên âm đã dừng vì kết nối lại thất bại. Vui lòng bắt đầu phiên âm lại
   reconnecting: Kết nối phiên âm bị gián đoạn. Đang tự động kết nối lại
   result_placeholder: Kết quả nhận dạng giọng nói sẽ được hiển thị ở đây
   screen_audio: Âm thanh màn hình
@@ -837,8 +837,8 @@ transcribe:
   select_input_method: Vui lòng chọn từ đầu vào microphone hoặc tải lên tệp
   speaker_names: Tên người nói (phân cách bằng dấu phẩy)
   speaker_recognition: Nhận dạng người nói
-  start_recording: Bắt đầu ghi âm
-  stop_recording: Dừng ghi âm
+  start_recording: Bắt đầu phiên âm
+  stop_recording: Dừng phiên âm
   supported_files: 'Có thể sử dụng các tệp mp3, mp4, wav, flac, ogg, amr, webm, m4a'
   title: Nhận dạng giọng nói
 translate:

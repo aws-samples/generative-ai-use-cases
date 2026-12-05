@@ -737,7 +737,7 @@ transcribe:
   max_speakers: 최대 화자 수
   max_speakers_help: 인식할 화자의 최대 수
   mic_input: 마이크 입력
-  reconnect_failed: 재연결에 실패하여 전사가 중지되었습니다. 다시 녹음을 시작해 주세요
+  reconnect_failed: 재연결에 실패하여 전사가 중지되었습니다. 다시 전사를 시작해 주세요
   reconnecting: 전사 연결이 끊어져 자동으로 다시 연결하고 있습니다
   result_placeholder: 음성 인식 결과가 여기에 표시됩니다
   screen_audio: 화면 오디오
@@ -746,8 +746,8 @@ transcribe:
   select_input_method: 마이크 입력 또는 파일 업로드를 선택해주세요
   speaker_names: 화자 이름 (쉼표로 구분)
   speaker_recognition: 화자 인식
-  start_recording: 녹음 시작
-  stop_recording: 녹음 중지
+  start_recording: 전사 시작
+  stop_recording: 전사 중지
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a 파일을 사용할 수 있습니다
   title: 음성 인식
 translate:

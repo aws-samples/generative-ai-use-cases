@@ -718,7 +718,7 @@ transcribe:
   max_speakers: 最大发言人数
   max_speakers_help: 要识别的最大发言人数
   mic_input: 麦克风输入
-  reconnect_failed: 由于重新连接失败，转录已停止。请重新开始录音
+  reconnect_failed: 由于重新连接失败，转录已停止。请重新开始转录
   reconnecting: 转录连接已中断，正在自动重新连接
   result_placeholder: 语音识别结果将显示在这里
   screen_audio: 屏幕音频
@@ -727,8 +727,8 @@ transcribe:
   select_input_method: 请选择麦克风输入或文件上传
   speaker_names: 发言人姓名（逗号分隔）
   speaker_recognition: 说话人识别
-  start_recording: 开始录音
-  stop_recording: 停止录音
+  start_recording: 开始转录
+  stop_recording: 停止转录
   supported_files: 支持mp3、mp4、wav、flac、ogg、amr、webm、m4a文件
   title: 语音识别
 translate:
