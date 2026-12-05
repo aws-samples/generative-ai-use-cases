@@ -11,7 +11,7 @@ from strands import Agent as StrandsAgent
 from strands.models import BedrockModel
 
 from . import sandbox
-from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
+from .config import extract_model_info, get_code_interpreter_prompt, get_guardrail_params, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .document_search import make_document_search_tool
 from .tools import ToolManager
 from .types import Message, ModelInfo
@@ -123,6 +123,8 @@ class AgentManager:
 
                 if supports_tools_cache(model_id):
                     bedrock_model_params["cache_tools"] = "default"
+
+            bedrock_model_params.update(get_guardrail_params())
 
             bedrock_model = BedrockModel(**bedrock_model_params)
 

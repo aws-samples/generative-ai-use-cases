@@ -1513,6 +1513,25 @@ const envs: Record<string, Partial<StackInput>> = {
 > [!WARNING]
 > ガードレールは `modelRegion` にだけ作成されます。`guardrailEnabled: true` のときに `modelIds` で `modelRegion` 以外のリージョンを指定したモデルを使うと、そのリージョンにガードレールが無いため `The guardrail identifier or version provided in the request does not exist.` というエラーになります。ガードレールを有効にする場合は、テキスト生成モデルのリージョンを `modelRegion` に揃えてください。
 
+#### AgentCore のエージェントにも適用する
+
+`guardrailEnabled` だけでは、AgentCore のエージェント（AgentCore ユースケースと Agent Builder）にはガードレールは適用されません。エージェントにも適用するには、あわせて `agentCoreGuardrailEnabled` を `true` にします。リサーチエージェントには適用されません。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    guardrailEnabled: true,
+    agentCoreGuardrailEnabled: true,
+  },
+};
+```
+
+> [!WARNING]
+> デフォルトのガードレールは URL やメールアドレスなども `BLOCK` します。エージェントは Web 検索や MCP サーバーの結果を出典の URL 付きで答えることが多く、回答に URL が含まれると、エージェントはその時点で作業を終えます（残りのツールの実行は行われません）。エージェントに適用する場合は、`packages/cdk/lib/construct/guardrail.ts` の一覧から `URL` を外すなど、用途に合わせて設定を見直してください。エージェントの回答はチャットと同じく非同期モードで判定するため、`ANONYMIZE`（伏せ字）は回答には効きません。
+
 ## コスト関連設定
 
 ### Kendraのインデックスを自動で作成・削除するスケジュールを設定する

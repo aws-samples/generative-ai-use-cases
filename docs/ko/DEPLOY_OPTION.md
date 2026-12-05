@@ -1358,6 +1358,25 @@ const envs: Record<string, Partial<StackInput>> = {
 > [!WARNING]
 > 가드레일은 `modelRegion`에만 생성됩니다. `guardrailEnabled: true`일 때 `modelIds`에서 `modelRegion` 이외의 리전을 지정한 모델을 사용하면, 해당 리전에 가드레일이 없으므로 `The guardrail identifier or version provided in the request does not exist.` 오류가 발생합니다. 가드레일을 활성화하는 경우 텍스트 생성 모델의 리전을 `modelRegion`으로 맞춰 주세요.
 
+#### AgentCore 에이전트에도 적용하기
+
+`guardrailEnabled`만으로는 AgentCore 에이전트(AgentCore 사용 사례와 Agent Builder)에 가드레일이 적용되지 않습니다. 에이전트에도 적용하려면 `agentCoreGuardrailEnabled`도 `true`로 설정합니다. 리서치 에이전트에는 적용되지 않습니다.
+
+**[parameter.ts](/packages/cdk/parameter.ts) 편집**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    guardrailEnabled: true,
+    agentCoreGuardrailEnabled: true,
+  },
+};
+```
+
+> [!WARNING]
+> 기본 가드레일은 URL과 이메일 주소 등도 `BLOCK`합니다. 에이전트는 웹 검색이나 MCP 서버의 결과를 출처 URL과 함께 답하는 경우가 많으며, 답변에 URL이 포함되면 에이전트는 그 시점에서 작업을 마치고 나머지 도구를 실행하지 않습니다. 에이전트에 적용하는 경우 `packages/cdk/lib/construct/guardrail.ts`의 목록에서 `URL`을 제거하는 등 용도에 맞게 설정을 검토해 주세요. 에이전트의 답변은 채팅과 마찬가지로 비동기 모드로 판정하므로 `ANONYMIZE`(마스킹)는 답변에 적용되지 않습니다.
+
 ## 비용 관련 설정
 
 ### Kendra 인덱스 자동 생성 및 삭제 일정 설정
