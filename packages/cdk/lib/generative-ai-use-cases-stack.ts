@@ -1,4 +1,4 @@
-import { Stack, StackProps, CfnOutput } from 'aws-cdk-lib';
+import { Stack, StackProps, CfnOutput, Duration } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import {
   Auth,
@@ -37,10 +37,16 @@ import * as path from 'path';
 import { StackOutputs } from './construct/stack-outputs';
 import { REMOTE_OUTPUT_KEYS } from './remote-output-keys';
 import { StringParameter } from 'aws-cdk-lib/aws-ssm';
-import { ArnPrincipal, Effect, PolicyStatement } from 'aws-cdk-lib/aws-iam';
+import {
+  ArnPrincipal,
+  Effect,
+  PolicyStatement,
+  Role,
+} from 'aws-cdk-lib/aws-iam';
 import {
   AGENT_OUTPUT_CREATE_ONLY_CONDITION,
   AGENT_OUTPUT_KEY_PATTERN,
+  MY_FILE_KEY_PATTERN,
   agentCoreRuntimeConfigParameterName,
 } from '../consts';
 
@@ -253,6 +259,9 @@ export class GenerativeAiUseCasesStack extends Stack {
       ragKnowledgeBaseStorageType: params.ragKnowledgeBaseStorageType,
       rerankingModelId: params.rerankingModelId,
       crossAccountBedrockRoleArn: params.crossAccountBedrockRoleArn,
+      myFilesEnabled: params.myFilesEnabled,
+      myFilesMaxFileSizeMB: params.myFilesMaxFileSizeMB,
+      myFilesMaxTotalSizeGB: params.myFilesMaxTotalSizeGB,
       userPool: auth.userPool,
       idPool: auth.idPool,
       userPoolClient: auth.client,
@@ -313,6 +322,36 @@ export class GenerativeAiUseCasesStack extends Stack {
     // an SSM parameter that the runtimes read at request time.
     const agentCoreRuntimeRole = props.agentCoreStack?.runtimeRole;
     if (agentCoreRuntimeRole) {
+      // The users' own files. The runtime role itself gets no access to them:
+      // for each request the runtime assumes this role with a session policy
+      // that names the verified caller's prefix, so even code running in the
+      // runtime can reach only that user's files.
+      let myFilesRole: Role | undefined;
+      const myFilesBucket = api.myFilesBucket;
+      if (myFilesBucket) {
+        myFilesRole = new Role(this, 'AgentCoreMyFilesRole', {
+          assumedBy: new ArnPrincipal(agentCoreRuntimeRole.roleArn),
+          description:
+            'Assumed by the AgentCore runtimes, scoped per request to one user',
+          maxSessionDuration: Duration.hours(1),
+        });
+        myFilesRole.addToPolicy(
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: ['s3:GetObject', 's3:PutObject'],
+            resources: [myFilesBucket.arnForObjects(MY_FILE_KEY_PATTERN)],
+          })
+        );
+        myFilesRole.addToPolicy(
+          new PolicyStatement({
+            effect: Effect.ALLOW,
+            actions: ['s3:ListBucket'],
+            resources: [myFilesBucket.bucketArn],
+            conditions: { StringLike: { 's3:prefix': [MY_FILE_KEY_PATTERN] } },
+          })
+        );
+      }
+
       new StringParameter(this, 'AgentCoreRuntimeConfig', {
         parameterName: agentCoreRuntimeConfigParameterName(params.env),
         stringValue: this.toJsonString({
@@ -323,6 +362,15 @@ export class GenerativeAiUseCasesStack extends Stack {
           ...(api.agentDocumentSearchFunction && {
             documentSearchFunction: api.agentDocumentSearchFunction.functionArn,
           }),
+          // The role, and the limits that agents' writes count against too
+          ...(myFilesRole && myFilesBucket
+            ? {
+                myFilesRoleArn: myFilesRole.roleArn,
+                myFilesBucket: myFilesBucket.bucketName,
+                myFilesMaxFileSizeMB: params.myFilesMaxFileSizeMB,
+                myFilesMaxTotalSizeGB: params.myFilesMaxTotalSizeGB,
+              }
+            : {}),
         }),
       });
       // Agents search documents through this function with the caller's id
@@ -443,6 +491,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       customAgentsJson: JSON.stringify(params.agents),
       inlineAgents: params.inlineAgents,
       useCaseBuilderEnabled: params.useCaseBuilderEnabled,
+      myFilesEnabled: params.myFilesEnabled,
       speechToSpeechNamespace: speechToSpeech.namespace,
       speechToSpeechEventApiEndpoint: speechToSpeech.eventApiEndpoint,
       speechToSpeechModelIds: params.speechToSpeechModelIds,
@@ -625,6 +674,10 @@ export class GenerativeAiUseCasesStack extends Stack {
 
     new CfnOutput(this, 'UseCaseBuilderEnabled', {
       value: params.useCaseBuilderEnabled.toString(),
+    });
+
+    new CfnOutput(this, 'MyFilesEnabled', {
+      value: params.myFilesEnabled.toString(),
     });
 
     new CfnOutput(this, 'HiddenUseCases', {

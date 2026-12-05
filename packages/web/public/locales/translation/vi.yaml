@@ -363,6 +363,7 @@ drawer:
   generative_ai: (Generative AI)
   mode_builder: Trình tạo
   remove_from_sidebar: Xóa khỏi thanh bên
+  resize_sections: Đổi chiều cao các phần (kéo; nhấp đúp để đặt lại)
   resize_sidebar: Điều chỉnh độ rộng thanh bên
   tools: Công cụ
   use_cases: Use case
@@ -687,6 +688,27 @@ model:
   parameters:
     reasoning_budget: Token budget for extended thinking
     reasoning_effort: Thinking effort level
+myFiles:
+  delete: Xóa
+  delete_confirm: Xóa "{{name}}"?
+  delete_folder: Xóa thư mục
+  delete_folder_confirm: Xóa thư mục "{{name}}" và mọi tệp trong đó?
+  download: Tải xuống
+  download_hint: Nhấp đúp để tải xuống
+  drop_hint: Bạn cũng có thể thả tệp từ máy tính vào đây.
+  empty: Chưa có tệp nào.
+  error: Đã xảy ra lỗi. Vui lòng thử lại.
+  error_fileTooLarge: Không thể tải lên tệp lớn hơn {{limit}}.
+  error_quotaExceeded: Tệp của tôi sẽ vượt quá {{limit}}. Hãy xóa các tệp không cần nữa.
+  new_folder: Thư mục mới
+  new_folder_prompt: Tên thư mục
+  pick_attach: Đính kèm
+  pick_not_supported: Mô hình này không nhận loại tệp này
+  pick_title: Đính kèm từ Tệp của tôi
+  replace_confirm: "Thao tác này thay thế các tệp cùng tên. Tiếp tục?\n{{names}}"
+  select_top: Chọn cấp trên cùng
+  title: Tệp của tôi
+  upload: Tải lên
 navigation:
   agentChat: Agent Chat
   chat: Chat

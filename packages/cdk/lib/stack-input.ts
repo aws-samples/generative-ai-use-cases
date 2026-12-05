@@ -212,6 +212,12 @@ const baseStackInputSchema = z.object({
   guardrailEnabled: z.boolean().default(false),
   // Usecase builder
   useCaseBuilderEnabled: z.boolean().default(true),
+  // My Files: each user's own files, kept until deleted and used by agents
+  myFilesEnabled: z.boolean().default(false),
+  // Largest file in MB; one signed upload carries at most 5 GB
+  myFilesMaxFileSizeMB: z.number().int().min(1).max(5120).default(1024),
+  // Most a user can keep altogether, in GB
+  myFilesMaxTotalSizeGB: z.number().int().min(1).default(10),
   // Flows
   flows: z
     .array(
