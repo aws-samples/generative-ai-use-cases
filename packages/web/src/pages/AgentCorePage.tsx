@@ -126,13 +126,12 @@ const AgentCorePage: React.FC = () => {
           : undefined;
 
       // Invoke agent runtime with content and files
-      invokeAgentRuntime(
-        selectedArn,
+      invokeAgentRuntime({
+        agentRuntimeArn: selectedArn,
         sessionId,
-        content,
-        'DEFAULT',
-        filesToSend
-      );
+        prompt: content,
+        files: filesToSend,
+      });
       setContent('');
       clearFiles();
     } catch (error) {

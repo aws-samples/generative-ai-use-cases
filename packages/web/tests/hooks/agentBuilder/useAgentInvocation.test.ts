@@ -45,20 +45,20 @@ describe('useAgentInvocation', () => {
       modelId: 'global.anthropic.claude-sonnet-5-5',
     });
 
-    expect(agentCore.invokeAgentRuntime).toHaveBeenCalledWith(
-      'arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/agent-builder',
-      'session-1',
-      'What is the limit for travel expenses?',
-      'DEFAULT',
-      [file],
-      'current-user',
-      ['aws-knowledge'],
-      'agent-1',
-      'global.anthropic.claude-sonnet-5-5',
-      true,
-      false,
-      false
-    );
+    expect(agentCore.invokeAgentRuntime).toHaveBeenCalledWith({
+      agentRuntimeArn:
+        'arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/agent-builder',
+      sessionId: 'session-1',
+      prompt: 'What is the limit for travel expenses?',
+      files: [file],
+      userId: 'current-user',
+      mcpServers: ['aws-knowledge'],
+      agentId: 'agent-1',
+      modelId: 'global.anthropic.claude-sonnet-5-5',
+      codeExecutionEnabled: true,
+      webSearchEnabled: false,
+      documentSearchEnabled: false,
+    });
   });
 
   it('turns tools off that the agent does not set', () => {
@@ -71,8 +71,13 @@ describe('useAgentInvocation', () => {
       prompt: 'p',
     });
 
-    const args = agentCore.invokeAgentRuntime.mock.calls[0];
-    expect(args.slice(9)).toEqual([false, false, false]);
+    expect(agentCore.invokeAgentRuntime).toHaveBeenCalledWith(
+      expect.objectContaining({
+        codeExecutionEnabled: false,
+        webSearchEnabled: false,
+        documentSearchEnabled: false,
+      })
+    );
   });
 
   it('fails when the deployment has no Agent Builder runtime', () => {
