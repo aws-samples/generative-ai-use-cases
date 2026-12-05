@@ -90,3 +90,29 @@ export const extensionToMimeType: Record<string, SupportedMimeType> =
       extensions.map((ext) => [ext, mimeType as SupportedMimeType])
     )
   );
+
+/**
+ * Documents the chat sends to the model as their text rather than as document blocks (#1820).
+ * Bedrock takes at most 5 documents in a request, and a chat sends the documents of earlier
+ * turns again with every message; text does not count. PDFs (read as pages, pictures
+ * included) and the old binary .doc and .xls stay documents.
+ */
+export const TEXT_EXTRACTED_DOCUMENT_MIME_TYPES: readonly string[] = [
+  DocumentMimeType.TXT,
+  DocumentMimeType.CSV,
+  DocumentMimeType.MD,
+  DocumentMimeType.HTML,
+  DocumentMimeType.DOCX,
+  DocumentMimeType.XLSX,
+];
+
+/** Whether a document goes to the model as its text, from its media type or else its name */
+export const isTextExtractedDocument = (
+  mediaType: string | undefined,
+  fileName: string
+): boolean => {
+  const type =
+    mediaType ||
+    extensionToMimeType[fileName.split('.').pop()?.toLowerCase() ?? ''];
+  return TEXT_EXTRACTED_DOCUMENT_MIME_TYPES.includes(type);
+};
