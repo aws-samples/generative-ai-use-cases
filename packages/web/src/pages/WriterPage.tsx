@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import queryString from 'query-string';
 import { WriterPageQueryParams } from '../@types/navigate';
 import { useTranslation } from 'react-i18next';
@@ -9,15 +9,27 @@ const TailwindAdvancedEditor = lazy(
 );
 
 const WriterPage: React.FC = () => {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
+  const navigate = useNavigate();
   const { t } = useTranslation();
 
-  // Get initial value from URL parameters
-  const initialSentence = React.useMemo(() => {
+  // Get the initial value from URL parameters once. It is kept in state so
+  // that clearing the URL below does not change it.
+  const [initialSentence] = useState(() => {
     if (search === '') return '';
     const params = queryString.parse(search) as WriterPageQueryParams;
     return params.sentence ?? '';
-  }, [search]);
+  });
+
+  // Clear query params after consuming them, as the other use cases do, so a
+  // reload does not overwrite the document being edited.
+  useEffect(() => {
+    if (search !== '') {
+      navigate(pathname, { replace: true });
+    }
+    // Apply the query string once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="grid grid-cols-12">
