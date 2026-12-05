@@ -255,3 +255,68 @@ describe('Amazon Ergo 1.0', () => {
     }
   );
 });
+
+describe('guardrail', () => {
+  const build = async (conversation: UnrecordedMessage[]) => {
+    const { BEDROCK_TEXT_GEN_MODELS } =
+      await import('../../../lambda/utils/models');
+    const modelId = 'global.anthropic.claude-opus-5-5';
+    const config = BEDROCK_TEXT_GEN_MODELS[modelId];
+    return config.createConverseCommandInput(
+      conversation,
+      '/chat',
+      { type: 'bedrock', modelId },
+      config.defaultParams,
+      config.usecaseParams
+    );
+  };
+  const kinds = (input: Awaited<ReturnType<typeof build>>) =>
+    (input.messages ?? []).map((m) =>
+      (m.content ?? []).map((c) => Object.keys(c)[0])
+    );
+  const chat: UnrecordedMessage[] = [
+    { role: 'system', content: 'You are a helpful assistant.' },
+    { role: 'user', content: 'Where is the AWS website?' },
+    { role: 'assistant', content: 'https://aws.amazon.com/' },
+    {
+      role: 'user',
+      content: 'Thanks',
+      extraData: [
+        {
+          type: 'file',
+          name: 'a.txt',
+          source: { type: 'base64', mediaType: 'text/plain', data: 'YQ==' },
+        },
+      ],
+    },
+  ];
+
+  // Without this, one earlier reply with a URL in it blocks every later message
+  it('has Bedrock check only the newest user text', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const input = await build(chat);
+    expect(input.guardrailConfig).toMatchObject({
+      guardrailIdentifier: 'abc123',
+      guardrailVersion: 'DRAFT',
+    });
+    expect(kinds(input)).toEqual([
+      ['text', 'cachePoint'],
+      ['text'],
+      ['document', 'guardContent', 'cachePoint'],
+    ]);
+    expect(input.messages?.[2].content?.[1]).toEqual({
+      guardContent: { text: { text: 'Thanks' } },
+    });
+  });
+
+  it('sends plain text without a guardrail', async () => {
+    const input = await build(chat);
+    expect(input.guardrailConfig).toBeUndefined();
+    expect(kinds(input)).toEqual([
+      ['text', 'cachePoint'],
+      ['text'],
+      ['document', 'text', 'cachePoint'],
+    ]);
+  });
+});
