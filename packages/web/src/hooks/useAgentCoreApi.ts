@@ -198,6 +198,7 @@ const useAgentCoreApi = (id: string) => {
           ...(req.documentSearchEnabled !== undefined && {
             document_search_enabled: req.documentSearchEnabled,
           }),
+          ...(req.skills && req.skills.length > 0 && { skills: req.skills }),
         };
 
         console.log(

@@ -31,6 +31,7 @@ export type AgentContent = {
   codeExecutionEnabled?: boolean;
   webSearchEnabled?: boolean;
   documentSearchEnabled?: boolean;
+  skillIds?: string[]; // Skills of the agent's creator
   tags?: string[];
   isPublic?: boolean;
   createdByEmail?: string;
@@ -125,6 +126,7 @@ export type BaseAgentResponse = {
   codeExecutionEnabled: boolean;
   webSearchEnabled: boolean;
   documentSearchEnabled: boolean;
+  skillIds: string[];
   tags: string[];
   isPublic: boolean;
   createdAt: string;
@@ -195,4 +197,48 @@ export type AgentCoreRuntimeRequest = {
   codeExecutionEnabled?: boolean; // Code execution setting
   webSearchEnabled?: boolean; // Web search setting
   documentSearchEnabled?: boolean; // Document search setting (#1870)
+  skills?: AgentSkillContent[]; // Skills the agent can load
+};
+
+// Agent skill: instructions an agent loads when a task needs them
+// Table: PartitionKey=skill#{userId}, SortKey=skill#{skillId}
+export type AgentSkillContent = {
+  name: string;
+  description: string;
+  instructions: string;
+};
+
+export type AgentSkillInTable = AgentSkillContent & {
+  id: string; // skill#{userId}
+  dataType: string; // skill#{skillId}
+  skillId: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AgentSkill = AgentSkillContent & {
+  skillId: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+// A skill in a list, without its instructions
+export type AgentSkillSummary = Omit<AgentSkill, 'instructions'>;
+
+export type CreateAgentSkillRequest = AgentSkillContent;
+export type UpdateAgentSkillRequest = AgentSkillContent;
+
+export type ListAgentSkillsResponse = {
+  skills: AgentSkillSummary[];
+};
+
+// A skill with the user's agents that use it
+export type GetAgentSkillResponse = AgentSkill & {
+  agents: { agentId: string; name: string }[];
+};
+
+// What a chat with an agent sends to the runtime
+export type ListSkillsOfAgentResponse = {
+  skills: AgentSkillContent[];
 };
