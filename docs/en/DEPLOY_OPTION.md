@@ -693,6 +693,32 @@ const envs: Record<string, Partial<StackInput>> = {
 > [!WARNING]
 > When using VPC mode, security groups are not automatically deleted when AgentCore Runtime is deleted due to changes such as from PRIVATE to PUBLIC. This is because AWS-managed ENIs created by AgentCore Runtime reference the security groups, making them undeletable by CloudFormation. After deleting AgentCore Runtime, wait for the managed ENIs to be automatically deleted, then manually delete the security groups. The security group IDs that need to be deleted are displayed in the CloudFormation outputs. Note: if the initial deployment fails (e.g., unsupported AZ), the security group may also remain and need to be cleaned up manually.
 
+#### AgentCore Runtime Platform Version
+
+`agentCoreRuntimePlatformVersion` (`V1` or `V2`) sets the [platform version](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) of the AgentCore Runtimes that GenU deploys (Generic Runtime, AgentBuilder Runtime and Research Agent Runtime).
+
+When it is not set, AgentCore decides: a new runtime gets the Region's default, and an existing runtime keeps its platform version. Since November 2026, V2 is the default for new runtimes in most Regions, including US East (N. Virginia) and Asia Pacific (Tokyo). Set `V2` to move existing runtimes to V2, or `V1` to keep them on V1.
+
+V2 starts each session from a snapshot of the prepared agent, so new sessions start faster. The runtime images use the snapshot-safe OpenSSL of Amazon Linux 2023 (`openssl-snapsafe-libs`), so that the sessions restored from one snapshot do not share the state of its random number generator.
+
+> [!NOTE]
+>
+> - V2 takes a snapshot each time a runtime is created or updated, so creating or updating a runtime during deployment takes several minutes.
+> - For the Regions where V2 is available, see the [AWS documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html).
+> - You can switch back from `V2` to `V1`. Switching updates the runtimes in place.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentCoreRuntimePlatformVersion: 'V2',
+  },
+};
+```
+
 ### Enabling AgentBuilder Use Case
 
 This is a use case where users can freely create Agents for each use case by configuring system prompts and arbitrary MCPs. (Experimental: Breaking changes may be made without notice)
