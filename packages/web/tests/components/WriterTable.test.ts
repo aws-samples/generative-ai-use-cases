@@ -81,6 +81,42 @@ describe('Writer tables', () => {
     editor.destroy();
   });
 
+  it('restores the header row after it was turned off', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    editor.commands.setTextSelection(4);
+    const firstCellType = () =>
+      editor.state.doc.firstChild?.firstChild?.firstChild?.type.name;
+    expect(firstCellType()).toBe('tableHeader');
+    editor.commands.toggleHeaderRow();
+    expect(firstCellType()).toBe('tableCell');
+    editor.commands.toggleHeaderRow();
+    expect(firstCellType()).toBe('tableHeader');
+    editor.destroy();
+  });
+
+  it('deletes every row covered by a multi-cell selection', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h |\n| --- |\n| a |\n| b |\n| c |');
+    const table = editor.state.doc.firstChild!;
+    expect(table.childCount).toBe(4);
+    // Select from the cell in row 2 ("a") to the cell in row 3 ("b")
+    const cellPos = (row: number) => {
+      let pos = 1; // inside the table
+      for (let i = 0; i < row; i++) pos += table.child(i).nodeSize;
+      return pos + 1; // the cell inside the row
+    };
+    editor.commands.setCellSelection({
+      anchorCell: cellPos(1),
+      headCell: cellPos(2),
+    });
+    editor.commands.deleteRow();
+    const rows = editor.state.doc.firstChild!;
+    expect(rows.childCount).toBe(2);
+    expect(rows.child(1).textContent).toBe('c');
+    editor.destroy();
+  });
+
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'

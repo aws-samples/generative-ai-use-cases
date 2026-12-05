@@ -25,7 +25,7 @@ import { defaultExtensions } from './extensions';
 import { ColorSelector } from './selectors/ColorSelector';
 import { LinkSelector } from './selectors/LinkSelector';
 import { NodeSelector } from './selectors/NodeSelector';
-import { TableBubble, TableSelector } from './selectors/TableSelector';
+import { TableSelector } from './selectors/TableSelector';
 import { Separator } from './ui/Separator';
 
 import GenerativeMenuSwitch from './generative/GenerativeMenuSwitch';
@@ -406,7 +406,12 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
                 </EditorCommandList>
               </EditorCommand>
 
-              <GenerativeMenuSwitch open={openAI} onOpenChange={setOpenAI}>
+              <GenerativeMenuSwitch
+                open={openAI}
+                onOpenChange={setOpenAI}
+                tableMenu={
+                  <TableSelector open={openTable} onOpenChange={setOpenTable} />
+                }>
                 <Separator orientation="vertical" />
                 <NodeSelector open={openNode} onOpenChange={setOpenNode} />
                 <Separator orientation="vertical" />
@@ -419,7 +424,6 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
                 <Separator orientation="vertical" />
                 <ColorSelector open={openColor} onOpenChange={setOpenColor} />
               </GenerativeMenuSwitch>
-              <TableBubble open={openTable} onOpenChange={setOpenTable} />
             </EditorContent>
           </EditorRoot>
         </div>
