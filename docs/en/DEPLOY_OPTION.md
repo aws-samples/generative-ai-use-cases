@@ -1498,6 +1498,25 @@ The default guardrail applies sensitive information filters that have proven eff
 > [!WARNING]
 > The guardrail is created in `modelRegion` only. With `guardrailEnabled: true`, a model in `modelIds` whose region is not `modelRegion` fails with `The guardrail identifier or version provided in the request does not exist.`, because that region has no guardrail. When you enable guardrails, use `modelRegion` as the region of your text generation models.
 
+#### Applying the guardrail to the AgentCore agents
+
+`guardrailEnabled` alone does not apply the guardrail to the AgentCore agents (the AgentCore use case and Agent Builder). To apply it to them as well, also set `agentCoreGuardrailEnabled` to `true`. It is not applied to the research agent.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    guardrailEnabled: true,
+    agentCoreGuardrailEnabled: true,
+  },
+};
+```
+
+> [!WARNING]
+> The default guardrail also blocks URLs, email addresses and similar information (`BLOCK`). Agents often answer with the URLs of their sources from web search or MCP servers. When an answer contains a URL, the agent stops its work at that point and does not run the remaining tools. When you apply it to the agents, review the settings for your use, for example by removing `URL` from the list in `packages/cdk/lib/construct/guardrail.ts`. Like the chat, the agents' answers are checked in asynchronous mode, so `ANONYMIZE` (masking) has no effect on them.
+
 ## Cost-Related Settings
 
 ### Set Schedule for Automatic Creation and Deletion of Kendra Index

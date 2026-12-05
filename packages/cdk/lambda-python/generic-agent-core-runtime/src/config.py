@@ -161,3 +161,21 @@ def supports_prompt_cache(model_id: str) -> bool:
 def supports_tools_cache(model_id: str) -> bool:
     """Check if a model supports tools caching"""
     return "tools" in get_supported_cache_fields(model_id)
+
+
+def get_guardrail_params() -> dict[str, str | bool]:
+    """BedrockModel settings for GenU's guardrail (agentCoreGuardrailEnabled), or none"""
+    identifier = os.environ.get("GUARDRAIL_IDENTIFIER")
+    version = os.environ.get("GUARDRAIL_VERSION")
+    if not identifier or not version:
+        return {}
+    return {
+        "guardrail_id": identifier,
+        "guardrail_version": version,
+        # Same as the chat: checked alongside the stream, so answers are not held back
+        "guardrail_stream_processing_mode": "async",
+        # Each request carries the whole conversation. Check only the newest message,
+        # since the earlier ones were checked when they were sent; otherwise one
+        # earlier answer with, say, a URL in it blocks every later message.
+        "guardrail_latest_message": True,
+    }

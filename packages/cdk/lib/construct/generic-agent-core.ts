@@ -60,6 +60,15 @@ export interface GenericAgentCoreProps {
   webSearchEnabled?: boolean;
   // Domains excluded from every web search, enforced by the runtime's tool
   webSearchExcludeDomains?: string[];
+  // Guardrail applied to every model call of both runtimes
+  guardrail?: AgentCoreGuardrail;
+}
+
+export interface AgentCoreGuardrail {
+  identifier: string;
+  version: string;
+  // Region the guardrail is in (modelRegion)
+  region: string;
 }
 
 interface RuntimeResources {
@@ -77,6 +86,7 @@ export class GenericAgentCore extends Construct {
   private readonly envName: string;
   private readonly mainRegion: string;
   private readonly webSearchEnabled: boolean;
+  private readonly guardrail?: AgentCoreGuardrail;
 
   // Security Group ID that requires manual cleanup after AgentCore Runtime deletion
   // Used for CloudFormation Output to remind users of manual cleanup tasks
@@ -98,12 +108,14 @@ export class GenericAgentCore extends Construct {
       closedNetworkMode = false,
       webSearchEnabled = false,
       webSearchExcludeDomains,
+      guardrail,
     } = props;
 
     this.gatewayArns = gatewayArns;
     this.envName = env;
     this.mainRegion = props.mainRegion;
     this.webSearchEnabled = webSearchEnabled;
+    this.guardrail = guardrail;
 
     // Create bucket first
     this._fileBucket = this.createFileBucket();
@@ -115,7 +127,8 @@ export class GenericAgentCore extends Construct {
       props.modelIds ?? [],
       closedNetworkMode,
       webSearchEnabled,
-      webSearchExcludeDomains
+      webSearchExcludeDomains,
+      guardrail
     );
     this.genericRuntimeConfig = configs.generic;
     this.agentBuilderRuntimeConfig = configs.agentBuilder;
@@ -222,9 +235,16 @@ export class GenericAgentCore extends Construct {
     modelIds: string[],
     closedNetworkMode: boolean,
     webSearchEnabled: boolean,
-    webSearchExcludeDomains?: string[]
+    webSearchExcludeDomains?: string[],
+    guardrail?: AgentCoreGuardrail
   ) {
     const modelMaxTokens = this.modelMaxTokensEnvironment(modelIds);
+    const guardrailEnv: Record<string, string> = guardrail
+      ? {
+          GUARDRAIL_IDENTIFIER: guardrail.identifier,
+          GUARDRAIL_VERSION: guardrail.version,
+        }
+      : {};
     // The user pool and file bucket the runtime stores output files with,
     // published by the main stack (see agentCoreRuntimeConfigParameterName).
     const runtimeConfigEnv = {
@@ -246,6 +266,7 @@ export class GenericAgentCore extends Construct {
             : '/var/task/mcp-configs/generic/mcp.json',
           SUPPORTED_CACHE_FIELDS: JSON.stringify(SUPPORTED_CACHE_FIELDS),
           ...modelMaxTokens,
+          ...guardrailEnv,
         },
       },
       agentBuilder: {
@@ -261,6 +282,7 @@ export class GenericAgentCore extends Construct {
           MCP_CONFIG_PATH: '/var/task/mcp-configs/agent-builder/mcp.json',
           SUPPORTED_CACHE_FIELDS: JSON.stringify(SUPPORTED_CACHE_FIELDS),
           ...modelMaxTokens,
+          ...guardrailEnv,
           ...(webSearchEnabled && {
             WEB_SEARCH_ENABLED: 'true',
             ...(webSearchExcludeDomains &&
@@ -398,6 +420,20 @@ export class GenericAgentCore extends Construct {
         resources: ['*'],
       })
     );
+
+    // Model calls with a guardrail need permission to apply it
+    if (this.guardrail) {
+      role.addToPolicy(
+        new PolicyStatement({
+          sid: 'BedrockApplyGuardrail',
+          effect: Effect.ALLOW,
+          actions: ['bedrock:ApplyGuardrail'],
+          resources: [
+            `arn:aws:bedrock:${this.guardrail.region}:${Stack.of(this).account}:guardrail/${this.guardrail.identifier}`,
+          ],
+        })
+      );
+    }
 
     // Service-linked role creation
     role.addToPolicy(
