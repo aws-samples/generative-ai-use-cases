@@ -50,6 +50,14 @@ const CONTEXT_200K = 200_000;
 const MODEL_FEATURE: Record<string, FeatureFlags> = {
   // Model Feature Flags
   TEXT_ONLY: { text: true, doc: false, image: false, video: false },
+  // Text-only models that reject sampling params (temperature / topP), e.g. Amazon Ergo 1.0
+  TEXT_ONLY_NO_SAMPLING: {
+    text: true,
+    doc: false,
+    image: false,
+    video: false,
+    noSamplingParams: true,
+  },
   TEXT_REASONING: {
     text: true,
     doc: false,
@@ -423,6 +431,11 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     },
     displayName: 'Nova Lite 2',
     defaultParams: NOVA_2_DEFAULT_PARAMS,
+  }),
+  ...withPrefixes('amazon.ergo-1.0', ['global', 'us'], {
+    flags: MODEL_FEATURE.TEXT_ONLY_NO_SAMPLING,
+    displayName: 'Ergo 1.0',
+    defaultParams: DEFAULT_128K_DEFAULT_PARAMS,
   }),
   // Meta
   'meta.llama3-8b-instruct-v1:0': {
@@ -1075,6 +1088,7 @@ export const SUPPORTED_CACHE_FIELDS: Record<string, PromptCacheField[]> = {
   'amazon.nova-lite-v1:0': ['messages', 'system'],
   'amazon.nova-micro-v1:0': ['messages', 'system'],
   'amazon.nova-2-lite-v1:0': ['messages', 'system'],
+  'amazon.ergo-1.0': ['messages', 'system'],
 };
 
 export const CRI_PREFIX_PATTERN = /^(global|us|eu|apac|jp|au)\./;
