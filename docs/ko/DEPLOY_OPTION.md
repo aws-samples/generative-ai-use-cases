@@ -1479,6 +1479,8 @@ GenU는 Bedrock 호출에 다음 [요청 메타데이터](https://docs.aws.amazo
 | `genu_user`    | Cognito 사용자의 `sub`                                   |
 | `genu_usecase` | 사용 사례 (`chat`, `rag` 등, 페이지 경로의 첫 번째 부분) |
 
+AgentCore 에이전트(AgentCore 사용 사례는 `agent-core`, Agent Builder는 `agent-builder`)의 모델 호출에도 같은 태그가 붙습니다. 리서치 에이전트의 모델 호출에는 붙지 않습니다.
+
 대시보드에는 사용자별, 사용 사례별 사용 현황(Tokens by User / Tokens by Use Case)이 포함됩니다. 같은 쿼리가 CloudWatch Logs Insights의 "Saved queries"에 `GenU/<스택 이름>/TokensByUser`와 `GenU/<스택 이름>/TokensByUseCase`로 저장되므로 기간을 바꾸거나 조건을 추가할 수 있습니다. `genu_user`는 Cognito의 `sub`이므로 부서 등의 속성으로 집계하려면 Cognito 사용자 속성과 결합하세요.
 
 대시보드의 로그 그룹이 아닌 기존 로그 그룹에 모델 호출 로그를 보내는 경우에도 같은 태그로 쿼리할 수 있습니다.

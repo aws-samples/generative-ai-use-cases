@@ -1654,6 +1654,8 @@ GenU は Bedrock の呼び出しに次のタグ（[requestMetadata](https://docs
 | `genu_user`    | Cognito ユーザーの `sub`                             |
 | `genu_usecase` | ユースケース（`chat`、`rag` など、画面のパスの先頭） |
 
+AgentCore のエージェント（AgentCore ユースケースの `agent-core`、Agent Builder の `agent-builder`）のモデル呼び出しにも、同じタグが付きます。リサーチエージェントのモデル呼び出しには付きません。
+
 ダッシュボードには、ユーザー別とユースケース別の集計（Tokens by User / Tokens by Use Case）が入っています。同じクエリが CloudWatch Logs Insights の「保存されたクエリ」に `GenU/<スタック名>/TokensByUser` と `GenU/<スタック名>/TokensByUseCase` として登録されるので、期間を変えたり条件を足したりして使えます。`genu_user` は Cognito の `sub` なので、部署などで集計する場合は Cognito のユーザー属性と結合してください。
 
 ダッシュボードを使わず、既存のロググループにモデル呼び出しログを出している場合も、同じタグで集計できます。
