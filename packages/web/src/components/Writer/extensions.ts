@@ -16,6 +16,7 @@ import {
   Youtube,
 } from 'novel';
 import { Placeholder } from '@tiptap/extension-placeholder';
+import { TrailingNode } from './extensions/TrailingNode';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
@@ -157,6 +158,7 @@ export const defaultExtensions = [
   TableRow,
   TableHeader,
   TableCell,
+  TrailingNode,
   TiptapUnderline,
   markdownExtension,
   HighlightExtension,

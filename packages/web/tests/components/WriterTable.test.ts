@@ -18,6 +18,13 @@ describe('Writer tables', () => {
     expect(markdown).toContain('| a | b |');
   });
 
+  it('keeps a paragraph after a table that ends the document', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    expect(editor.state.doc.lastChild?.type.name).toBe('paragraph');
+    editor.destroy();
+  });
+
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'
