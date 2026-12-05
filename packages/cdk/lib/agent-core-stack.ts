@@ -12,6 +12,8 @@ export interface AgentCoreStackProps extends StackProps {
   // When provided, AgentCore Runtime is deployed inside this VPC and reuses its endpoints.
   readonly vpc?: IVpc;
   readonly subnets?: ISubnet[];
+  // The guardrail (in modelRegion) applied to the agents, when agentCoreGuardrailEnabled
+  readonly guardrailIdentifier?: string;
 }
 
 export class AgentCoreStack extends Stack {
@@ -41,6 +43,13 @@ export class AgentCoreStack extends Stack {
           params.agentBuilderEnabled && params.agentBuilderWebSearchEnabled,
         webSearchExcludeDomains:
           params.agentBuilderWebSearchExcludeDomains ?? undefined,
+        guardrail: props.guardrailIdentifier
+          ? {
+              identifier: props.guardrailIdentifier,
+              version: 'DRAFT',
+              region: params.modelRegion,
+            }
+          : undefined,
       });
 
       // Outputs read by GenerativeAiUseCasesStack via StackOutputs, also across Regions (only if values exist)

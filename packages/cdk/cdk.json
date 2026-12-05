@@ -92,6 +92,7 @@
     "dashboard": false,
     "anonymousUsageTracking": true,
     "guardrailEnabled": false,
+    "agentCoreGuardrailEnabled": false,
     "crossAccountBedrockRoleArn": "",
     "useCaseBuilderEnabled": true,
     "closedNetworkMode": false,
