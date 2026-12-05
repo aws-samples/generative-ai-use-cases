@@ -1,4 +1,5 @@
 import { RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { z } from 'zod';
 
 // The retention periods CloudWatch Logs accepts, in days
 export const LOG_RETENTION_DAYS = Object.values(RetentionDays).filter(
@@ -6,5 +7,8 @@ export const LOG_RETENTION_DAYS = Object.values(RetentionDays).filter(
     typeof days === 'number' && days !== RetentionDays.INFINITE
 );
 
-export const isLogRetentionDays = (days: number): boolean =>
-  LOG_RETENTION_DAYS.includes(days as RetentionDays);
+/** A parameter that takes one of the retention periods of CloudWatch Logs */
+export const logRetentionDays = () =>
+  z.number().refine((days) => LOG_RETENTION_DAYS.includes(days), {
+    message: `must be a retention period CloudWatch Logs accepts (${LOG_RETENTION_DAYS.join(', ')})`,
+  });

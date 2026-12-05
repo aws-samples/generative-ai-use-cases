@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isLogRetentionDays } from './utils/log-retention';
+import { logRetentionDays } from './utils/log-retention';
 
 // Base schema without refine
 const baseStackInputSchema = z.object({
@@ -243,13 +243,7 @@ const baseStackInputSchema = z.object({
   allowedCountryCodes: z.array(z.string()).nullish(),
   // API Gateway access logs: who called which API and when
   apiAccessLogEnabled: z.boolean().default(false),
-  apiAccessLogRetentionDays: z
-    .number()
-    .refine(isLogRetentionDays, {
-      message:
-        'apiAccessLogRetentionDays must be a retention period CloudWatch Logs accepts (1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288 or 3653)',
-    })
-    .default(365),
+  apiAccessLogRetentionDays: logRetentionDays().default(365),
   // Custom Domain
   hostName: z.string().nullish(),
   domainName: z.string().nullish(),
