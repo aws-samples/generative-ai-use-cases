@@ -56,10 +56,13 @@ chat:
   history: Lịch sử
   history_last_30_days: 30 ngày trước
   history_last_7_days: 7 ngày trước
+  history_pinned: Đã ghim
   history_today: Hôm nay
   history_yesterday: Hôm qua
   initialize: Khởi tạo
   open_link: Mở liên kết
+  pin: Ghim
+  pinned: Đã ghim
   prompt_examples: Ví dụ prompt
   save: Lưu
   saved_system_prompts: System prompt đã lưu
@@ -72,6 +75,7 @@ chat:
   show_system_prompt: Hiển thị system prompt
   system_prompt: System prompt
   title: Chat
+  unpin: Bỏ ghim
   unset_default_system_prompt: Ngừng bắt đầu cuộc trò chuyện mới với system prompt này
   view_prompt_examples: Xem ví dụ prompt
 common:

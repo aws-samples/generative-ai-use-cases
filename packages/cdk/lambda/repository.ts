@@ -12,12 +12,17 @@ import {
 import * as crypto from 'crypto';
 import { capMessageToItemLimit } from './utils/messageSize';
 
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import {
+  ConditionalCheckFailedException,
+  DynamoDBClient,
+} from '@aws-sdk/client-dynamodb';
 import {
   BatchGetCommand,
+  BatchGetCommandOutput,
   BatchWriteCommand,
   DeleteCommand,
   DynamoDBDocumentClient,
+  GetCommand,
   PutCommand,
   QueryCommand,
   QueryCommandInput,
@@ -459,6 +464,131 @@ export const setChatTitle = async (
 };
 
 /**
+ * The user's pinned chats are kept in one record of their own, so listing
+ * them reads only the pins, not the whole history. `chats` maps each pinned
+ * chat's `createdDate` to when it was pinned (epoch milliseconds). The record
+ * is outside the user's chat partition, where it would be listed as a chat.
+ */
+const pinsKey = (_userId: string) => ({
+  id: `pin#user#${_userId}`,
+  createdDate: 'pins',
+});
+
+/** Add a chat to the user's pins; the record is created with the first pin. */
+const addPin = async (_userId: string, createdDate: string): Promise<void> => {
+  const pinnedAt = `${Date.now()}`;
+  const addToMap = () =>
+    dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: pinsKey(_userId),
+        UpdateExpression: 'SET #chats.#createdDate = :pinnedAt',
+        ConditionExpression: 'attribute_exists(#chats)',
+        ExpressionAttributeNames: {
+          '#chats': 'chats',
+          '#createdDate': createdDate,
+        },
+        ExpressionAttributeValues: { ':pinnedAt': pinnedAt },
+      })
+    );
+  try {
+    await addToMap();
+    return;
+  } catch (e) {
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+  }
+  try {
+    await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: pinsKey(_userId),
+        UpdateExpression: 'SET #chats = :chats',
+        ConditionExpression: 'attribute_not_exists(#chats)',
+        ExpressionAttributeNames: { '#chats': 'chats' },
+        ExpressionAttributeValues: { ':chats': { [createdDate]: pinnedAt } },
+      })
+    );
+  } catch (e) {
+    // Another request created the record in the meantime
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+    await addToMap();
+  }
+};
+
+/** Remove a chat from the user's pins; nothing happens if it is not pinned. */
+const removePin = async (
+  _userId: string,
+  createdDate: string
+): Promise<void> => {
+  try {
+    await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: pinsKey(_userId),
+        UpdateExpression: 'REMOVE #chats.#createdDate',
+        ConditionExpression: 'attribute_exists(#chats)',
+        ExpressionAttributeNames: {
+          '#chats': 'chats',
+          '#createdDate': createdDate,
+        },
+      })
+    );
+  } catch (e) {
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+  }
+};
+
+/** Pin a chat to the top of the history, or unpin it. */
+export const setChatPinned = async (
+  _userId: string,
+  createdDate: string,
+  pinned: boolean
+): Promise<void> => {
+  if (pinned) {
+    await addPin(_userId, createdDate);
+  } else {
+    await removePin(_userId, createdDate);
+  }
+};
+
+/** All the user's pinned chats, the most recently pinned first. */
+export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
+  const res = await dynamoDbDocument.send(
+    new GetCommand({ TableName: TABLE_NAME, Key: pinsKey(_userId) })
+  );
+  const pins: Record<string, string> = res.Item?.chats ?? {};
+  const createdDates = Object.keys(pins).sort(
+    (a, b) => Number(pins[b]) - Number(pins[a])
+  );
+
+  const found = new Map<string, Chat>();
+  // BatchGetItem reads up to 100 items per request
+  const chunkSize = 100;
+  for (let i = 0; i < createdDates.length; i += chunkSize) {
+    let keys: Record<string, unknown>[] | undefined = createdDates
+      .slice(i, i + chunkSize)
+      .map((createdDate) => ({ id: `user#${_userId}`, createdDate }));
+    while (keys && keys.length > 0) {
+      const batch: BatchGetCommandOutput = await dynamoDbDocument.send(
+        new BatchGetCommand({
+          RequestItems: { [TABLE_NAME]: { Keys: keys } },
+        })
+      );
+      for (const item of batch.Responses?.[TABLE_NAME] ?? []) {
+        found.set(item.createdDate, item as Chat);
+      }
+      keys = batch.UnprocessedKeys?.[TABLE_NAME]?.Keys;
+    }
+  }
+
+  // A pin whose chat is gone is left out
+  return createdDates.flatMap((createdDate) => {
+    const chat = found.get(createdDate);
+    return chat ? [{ ...chat, pinned: true }] : [];
+  });
+};
+
+/**
  * Record when a chat last received messages, so the history can be ordered by
  * last activity. Stored as epoch milliseconds, like `createdDate`.
  */
@@ -537,6 +667,9 @@ export const deleteChat = async (
       },
     })
   );
+  if (chatItem) {
+    await removePin(_userId, chatItem.createdDate);
+  }
 
   // Delete Messages
   const messageItems = await listMessages(_chatId);

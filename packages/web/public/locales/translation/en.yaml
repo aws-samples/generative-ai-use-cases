@@ -206,10 +206,13 @@ chat:
   history: History
   history_last_30_days: Previous 30 days
   history_last_7_days: Previous 7 days
+  history_pinned: Pinned
   history_today: Today
   history_yesterday: Yesterday
   initialize: Initialize
   open_link: Open Link
+  pin: Pin
+  pinned: Pinned
   prompt_examples: Prompt Examples
   save: Save
   saved_system_prompts: Saved System Prompts
@@ -222,6 +225,7 @@ chat:
   show_system_prompt: Show system prompt
   system_prompt: System Prompt
   title: Chat
+  unpin: Unpin
   unset_default_system_prompt: Stop starting new chats with this system prompt
   view_prompt_examples: View Prompt Examples
 common:

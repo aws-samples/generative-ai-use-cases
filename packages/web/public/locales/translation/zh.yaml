@@ -54,10 +54,13 @@ chat:
   history: 对话历史
   history_last_30_days: 过去 30 天
   history_last_7_days: 过去 7 天
+  history_pinned: 已置顶
   history_today: 今天
   history_yesterday: 昨天
   initialize: 初始化
   open_link: 打开链接
+  pin: 置顶
+  pinned: 已置顶
   prompt_examples: 提示示例
   save: 保存
   saved_system_prompts: 已保存的系统提示
@@ -70,6 +73,7 @@ chat:
   show_system_prompt: 显示系统提示
   system_prompt: 系统提示
   title: 聊天
+  unpin: 取消置顶
   unset_default_system_prompt: 不再使用此系统提示开始新对话
 common:
   cancel: 取消

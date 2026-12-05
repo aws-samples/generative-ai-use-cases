@@ -110,6 +110,17 @@ export type UpdateTitleResponse = {
   chat: Chat;
 };
 
+export type UpdateChatPinRequest = {
+  pinned: boolean;
+};
+
+export type UpdateChatPinResponse = {
+  chat: Chat;
+};
+
+/** All the user's pinned chats, wherever they are in the paged history. */
+export type ListPinnedChatsResponse = Chat[];
+
 export type PredictRequest = {
   model?: Model;
   idToken?: string;

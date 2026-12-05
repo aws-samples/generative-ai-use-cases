@@ -8,7 +8,15 @@ import React, {
 } from 'react';
 import { BaseProps } from '../@types/common';
 import { Link } from 'react-router-dom';
-import { PiCheck, PiPencilLine, PiTrash, PiX } from 'react-icons/pi';
+import {
+  PiCheck,
+  PiPencilLine,
+  PiPushPin,
+  PiPushPinFill,
+  PiPushPinSlash,
+  PiTrash,
+  PiX,
+} from 'react-icons/pi';
 import ButtonIcon from './ButtonIcon';
 import { Chat } from 'generative-ai-use-cases';
 import { decomposeId } from '../utils/ChatUtils';
@@ -24,6 +32,9 @@ type Props = BaseProps & {
   onDelete: (chatId: string) => Promise<any>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onUpdateTitle: (chatId: string, title: string) => Promise<any>;
+  /** Pin the chat to the top of the history, or unpin it. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onPin?: (chat: Chat, pinned: boolean) => Promise<any>;
   highlightWords: string[];
   /** Short date shown at the right, e.g. "14:05" or "3/12". */
   dateLabel?: string;
@@ -37,7 +48,7 @@ const ChatListItem: React.FC<Props> = (props) => {
   }, [props.chat.chatId]);
 
   // Full date and time of the last activity as a tooltip, in the UI language.
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activityDate = getChatActivityDate(props.chat);
   const activeAt = useMemo(() => {
     const date = new Date(Number(activityDate));
@@ -154,13 +165,31 @@ const ChatListItem: React.FC<Props> = (props) => {
             )}
           </div>
           <div className="flex">
-            {!props.active && !editing && props.dateLabel && (
-              <div className="ml-1 shrink-0 text-xs leading-5 text-gray-400">
-                {props.dateLabel}
-              </div>
+            {!props.active && !editing && props.chat.pinned && (
+              <PiPushPinFill
+                className="ml-1 shrink-0 text-xs leading-5 text-gray-400"
+                aria-label={t('chat.pinned')}
+              />
             )}
+            {!props.active &&
+              !editing &&
+              !props.chat.pinned &&
+              props.dateLabel && (
+                <div className="ml-1 shrink-0 text-xs leading-5 text-gray-400">
+                  {props.dateLabel}
+                </div>
+              )}
             {props.active && !editing && (
               <>
+                {props.onPin && (
+                  <ButtonIcon
+                    title={props.chat.pinned ? t('chat.unpin') : t('chat.pin')}
+                    onClick={() => {
+                      props.onPin?.(props.chat, !props.chat.pinned);
+                    }}>
+                    {props.chat.pinned ? <PiPushPinSlash /> : <PiPushPin />}
+                  </ButtonIcon>
+                )}
                 <ButtonIcon
                   onClick={() => {
                     setEditing(true);

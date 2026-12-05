@@ -196,10 +196,13 @@ chat:
   history: 履歴
   history_last_30_days: 過去 30 日間
   history_last_7_days: 過去 7 日間
+  history_pinned: ピン留め
   history_today: 今日
   history_yesterday: 昨日
   initialize: 初期化
   open_link: リンクを開く
+  pin: ピン留めする
+  pinned: ピン留め済み
   prompt_examples: プロンプト例
   save: 保存
   saved_system_prompts: 保存したシステムプロンプト
@@ -212,6 +215,7 @@ chat:
   show_system_prompt: システムプロンプトの表示
   system_prompt: システムプロンプト
   title: チャット
+  unpin: ピン留めを外す
   unset_default_system_prompt: 新しいチャットをこのシステムプロンプトで始めるのをやめる
   view_prompt_examples: プロンプト例を見る
 common:
