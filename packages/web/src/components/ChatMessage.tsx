@@ -25,6 +25,14 @@ import BedrockIcon from '../assets/bedrock.svg?react';
 import useChat from '../hooks/useChat';
 import useTyping from '../hooks/useTyping';
 import FileCard from './FileCard';
+import TraceSteps from './TraceSteps';
+import useAnswerAfterSteps from '../hooks/useAnswerAfterSteps';
+import {
+  countSteps,
+  hasSteps,
+  latestTraceLine,
+  parseTrace,
+} from '../utils/traceSteps';
 import FeedbackForm from './FeedbackForm';
 import Textarea from './Textarea';
 import useFiles from '../hooks/useFiles';
@@ -79,6 +87,17 @@ const ChatMessageContent: React.FC<Props> = (props) => {
   const [editing, setEditing] = useState(false);
   const [editingPrompt, setEditingPrompt] = useState('');
   const [isOpenTrace, setIsOpenTrace] = useState(false);
+
+  // An agent's trace, read as steps and notes when it has tool calls
+  const traceItems = useMemo(
+    () => (chatContent?.trace ? parseTrace(chatContent.trace) : []),
+    [chatContent?.trace]
+  );
+  const showSteps = hasSteps(traceItems);
+  const answering = useAnswerAfterSteps(
+    chatContent?.trace,
+    chatContent?.content
+  );
   const { getFileDownloadSignedUrl } = useFiles(pathname);
   const fileScope = useFileScope();
 
@@ -206,7 +225,39 @@ const ChatMessageContent: React.FC<Props> = (props) => {
           )}
 
           <div className="ml-5 w-full pr-8 lg:pr-14">
-            {chatContent?.trace && (
+            {chatContent?.trace && showSteps && (
+              <div className="mb-2 rounded-lg border px-3 py-2">
+                <details className="cursor-pointer" open={isOpenTrace}>
+                  <summary className="text-sm" onClick={toggleOpenTrace}>
+                    <div className="inline-flex max-w-full items-center gap-2 align-middle">
+                      <span className="font-semibold">
+                        {t('trace_step.summary', {
+                          count: countSteps(traceItems),
+                        })}
+                      </span>
+                      {props.loading && (
+                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs text-orange-800">
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 shrink-0 animate-spin rounded-full border-2 border-orange-600 border-t-transparent"
+                          />
+                          <span className="truncate">
+                            {latestTraceLine(t, traceItems)}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </summary>
+                  <TraceSteps
+                    items={traceItems}
+                    loading={props.loading}
+                    answering={answering}
+                  />
+                </details>
+              </div>
+            )}
+
+            {chatContent?.trace && !showSteps && (
               <div className="mb-2 rounded border p-2">
                 <details className="cursor-pointer" open={isOpenTrace}>
                   <summary className="text-sm" onClick={toggleOpenTrace}>

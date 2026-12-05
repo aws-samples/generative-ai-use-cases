@@ -841,6 +841,21 @@ summarize:
   result_placeholder: ข้อความที่สรุปจะแสดงที่นี่
   text_to_summarize: ข้อความที่จะสรุป
   title: สรุป
+trace_step:
+  current_time: ตรวจสอบเวลา
+  input: อินพุต
+  other: 'ใช้ {{tool}}'
+  prepare_tools: เตรียมเครื่องมือ
+  quoted: '“{{text}}”'
+  read_aws_docs: อ่านเอกสาร AWS
+  read_page: อ่านหน้าเว็บ
+  run_code: รันโค้ด
+  running: กำลังทำงาน
+  search_aws_docs: ค้นหาเอกสาร AWS
+  subagent: มอบหมายให้เอเจนต์ย่อย
+  summary: 'ขั้นตอน: {{count}}'
+  update_plan: อัปเดตแผน
+  web_search: ค้นหาเว็บ
 transcribe:
   audio_source_lost: การถอดเสียงหยุดลงเนื่องจากไม่สามารถใช้แหล่งเสียงได้อีกต่อไป
   detailed_parameters: ตั้งค่าขั้นสูงแบบกำหนดเอง

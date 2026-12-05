@@ -1182,6 +1182,21 @@ svg:
   show_code: Show Code
   show_preview: Show Preview
   svg_error: 'SVG output error: '
+trace_step:
+  current_time: Check the time
+  input: Input
+  other: 'Use {{tool}}'
+  prepare_tools: Get the tools ready
+  quoted: '“{{text}}”'
+  read_aws_docs: Read the AWS documentation
+  read_page: Read a page
+  run_code: Run code
+  running: Running
+  search_aws_docs: Search the AWS documentation
+  subagent: Ask a subagent
+  summary: 'Steps: {{count}}'
+  update_plan: Update the plan
+  web_search: Search the web
 transcribe:
   audio_source_lost: Transcription stopped because the audio source is no longer available
   detailed_parameters: Detailed parameters

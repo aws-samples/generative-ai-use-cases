@@ -818,6 +818,21 @@ summarize:
   result_placeholder: Văn bản được tóm tắt sẽ được hiển thị ở đây
   text_to_summarize: Văn bản muốn tóm tắt
   title: Tóm tắt
+trace_step:
+  current_time: Xem giờ
+  input: Đầu vào
+  other: 'Dùng {{tool}}'
+  prepare_tools: Chuẩn bị công cụ
+  quoted: '“{{text}}”'
+  read_aws_docs: Đọc tài liệu AWS
+  read_page: Đọc trang
+  run_code: Chạy mã
+  running: Đang chạy
+  search_aws_docs: Tìm tài liệu AWS
+  subagent: Giao cho tác tử con
+  summary: 'Bước: {{count}}'
+  update_plan: Cập nhật kế hoạch
+  web_search: Tìm kiếm trên web
 transcribe:
   audio_source_lost: Phiên âm đã dừng vì nguồn âm thanh không còn khả dụng
   detailed_parameters: Tham số chi tiết
