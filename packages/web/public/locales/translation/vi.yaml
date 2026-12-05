@@ -70,6 +70,7 @@ chat:
   share_conversation: Chia sẻ lịch sử cuộc trò chuyện
   sharing: Đang chia sẻ
   show_system_prompt: Hiển thị system prompt
+  summarized_before: Cuộc trò chuyện vượt quá giới hạn của mô hình, nên các tin nhắn phía trên được gửi dưới dạng bản tóm tắt.
   system_prompt: System prompt
   title: Chat
   unset_default_system_prompt: Ngừng bắt đầu cuộc trò chuyện mới với system prompt này

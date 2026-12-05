@@ -558,6 +558,13 @@ const ChatPage: React.FC = () => {
     }
   }, [showSystemContext, rawMessages, messages]);
 
+  // Where the latest summary of a too long conversation begins (#1688)
+  const summarizedCount = useMemo(
+    () =>
+      [...rawMessages].reverse().find((m) => m.compaction)?.compaction?.count,
+    [rawMessages]
+  );
+
   const currentSystemContext = useMemo(() => {
     return getCurrentSystemContext();
   }, [getCurrentSystemContext]);
@@ -760,6 +767,12 @@ const ChatPage: React.FC = () => {
                 {idx === 0 && (
                   <div className="w-full border-b border-gray-300"></div>
                 )}
+                {summarizedCount !== undefined &&
+                  idx - (showSystemContext ? 1 : 0) === summarizedCount && (
+                    <div className="py-2 text-center text-xs text-gray-500">
+                      {t('chat.summarized_before')}
+                    </div>
+                  )}
                 <ChatMessage
                   chatContent={chat}
                   loading={loading && idx === showingMessages.length - 1}
