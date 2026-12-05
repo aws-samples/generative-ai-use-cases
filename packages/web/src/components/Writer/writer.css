@@ -182,6 +182,26 @@ pre {
   height: 0;
 }
 
+/* Table styles */
+
+.ProseMirror table {
+  @apply my-4 w-full table-fixed border-collapse overflow-hidden;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  @apply relative min-w-[1em] border border-gray-300 px-2 py-1 align-top;
+}
+
+.ProseMirror th {
+  @apply bg-gray-100 text-left font-bold;
+}
+
+.ProseMirror td > p,
+.ProseMirror th > p {
+  @apply m-0;
+}
+
 /* Custom image styles */
 
 .ProseMirror img {

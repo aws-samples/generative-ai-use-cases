@@ -16,6 +16,10 @@ import {
   Youtube,
 } from 'novel';
 import { Placeholder } from '@tiptap/extension-placeholder';
+import { Table } from '@tiptap/extension-table';
+import { TableRow } from '@tiptap/extension-table-row';
+import { TableCell } from '@tiptap/extension-table-cell';
+import { TableHeader } from '@tiptap/extension-table-header';
 import { Markdown } from 'tiptap-markdown';
 import { common, createLowlight } from 'lowlight';
 
@@ -122,6 +126,10 @@ const twitter = Twitter.configure({
 
 const characterCount = CharacterCount.configure();
 
+// Tables (Markdown / HTML tables passed via the `sentence` query parameter
+// would otherwise be flattened into a single paragraph)
+const table = Table.configure({ resizable: false });
+
 const markdownExtension = Markdown.configure({
   html: true,
   tightLists: true,
@@ -145,6 +153,10 @@ export const defaultExtensions = [
   youtube,
   twitter,
   characterCount,
+  table,
+  TableRow,
+  TableHeader,
+  TableCell,
   TiptapUnderline,
   markdownExtension,
   HighlightExtension,
