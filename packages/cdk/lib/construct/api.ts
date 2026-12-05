@@ -432,6 +432,8 @@ export class Api extends Construct {
         CUSTOM_AGENTS_JSON: customAgentsJson,
         CROSS_ACCOUNT_BEDROCK_ROLE_ARN: crossAccountBedrockRoleArn ?? '',
         BUCKET_NAME: fileBucket.bucketName,
+        // Usage of the use cases that do not save their messages (writer)
+        STATS_TABLE_NAME: props.statsTable.tableName,
         KNOWLEDGE_BASE_ID: knowledgeBaseId ?? '',
         ...(props.guardrailIdentify
           ? { GUARDRAIL_IDENTIFIER: props.guardrailIdentify }
@@ -450,6 +452,8 @@ export class Api extends Construct {
       securityGroups,
     });
     fileBucket.grantReadWrite(predictStreamFunction);
+    // Only adds to the usage statistics (recordTokenUsage)
+    props.statsTable.grant(predictStreamFunction, 'dynamodb:UpdateItem');
     predictStreamFunction.grantInvoke(idPool.authenticatedRole);
 
     // Document search of Agent Builder agents. The AgentCore runtime invokes

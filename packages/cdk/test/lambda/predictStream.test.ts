@@ -10,6 +10,7 @@ jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 jest.mock('../../lambda/utils/api', () => ({ __esModule: true, default: {} }));
 jest.mock('../../lambda/utils/models', () => ({ defaultModel: {} }));
 jest.mock('../../lambda/utils/auth');
+jest.mock('../../lambda/repository', () => ({ recordTokenUsage: jest.fn() }));
 const s3Send = jest.fn();
 jest.mock('@aws-sdk/client-s3', () => ({
   ...jest.requireActual('@aws-sdk/client-s3'),
@@ -17,7 +18,12 @@ jest.mock('@aws-sdk/client-s3', () => ({
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { handler, s3ReferencesAllowed } = require('../../lambda/predictStream');
+const predictStream = require('../../lambda/predictStream');
+const { handler, s3ReferencesAllowed, usageInChunks } = predictStream;
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const api = require('../../lambda/utils/api').default;
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { recordTokenUsage } = require('../../lambda/repository');
 
 const BUCKET = 'file-bucket';
 const video = (uri: string): PredictRequest => ({
@@ -132,5 +138,66 @@ describe('PredictStream S3 references', () => {
         video(`s3://${BUCKET}/users/alice/attachments/u/v.mp4`)
       )
     ).toBe(false);
+  });
+});
+
+describe('PredictStream usage statistics', () => {
+  const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
+  const chunks = [
+    JSON.stringify({ text: 'Hel' }) + '\n',
+    JSON.stringify({ text: 'lo' }) + '\n',
+    JSON.stringify({ text: '', metadata: { usage } }) + '\n',
+  ];
+  const run = async (id: string) => {
+    api.bedrock = {
+      invokeStream: async function* () {
+        yield* chunks;
+      },
+    };
+    const written: string[] = [];
+    await handler(
+      {
+        id,
+        idToken: 'token',
+        model: { type: 'bedrock', modelId: 'model-a' },
+        messages: [{ role: 'user', content: 'hi' }],
+      },
+      { write: (t: string) => written.push(t), end: jest.fn() },
+      {}
+    );
+    return written;
+  };
+
+  // The writer does not save its messages, so nothing else counts it (#1463)
+  test('records the usage of the writer', async () => {
+    const written = await run('/writer');
+    expect(written).toEqual(chunks);
+    expect(recordTokenUsage).toHaveBeenCalledTimes(1);
+    expect(recordTokenUsage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'alice',
+        modelId: 'model-a',
+        usecase: '/writer',
+        usage,
+      })
+    );
+  });
+
+  // The chat and the others are counted when their messages are saved
+  test('leaves the other use cases to the saved messages', async () => {
+    await run('/chat');
+    expect(recordTokenUsage).not.toHaveBeenCalled();
+  });
+
+  test('records nothing without a verified user', async () => {
+    (verifyToken as jest.Mock).mockResolvedValue(undefined);
+    await run('/writer');
+    expect(recordTokenUsage).not.toHaveBeenCalled();
+  });
+
+  test('reads the usage from the chunks', () => {
+    expect(usageInChunks(chunks.join(''))).toEqual(usage);
+    expect(usageInChunks(chunks[0])).toBeUndefined();
+    expect(usageInChunks('not json\n')).toBeUndefined();
   });
 });
