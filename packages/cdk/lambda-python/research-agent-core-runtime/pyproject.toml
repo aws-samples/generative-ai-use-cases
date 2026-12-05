@@ -6,7 +6,7 @@ dependencies = [
   "claude-agent-sdk>=0.1.6",
   "fastapi>=0.115.2",
   "uvicorn[standard]>=0.30.6",
-  "boto3>=1.34.0",
+  "boto3>=1.43.127",
   "aws-opentelemetry-distro>=0.10.1",
 ]
 

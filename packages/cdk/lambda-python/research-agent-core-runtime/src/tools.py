@@ -8,6 +8,62 @@ import json
 logger = logging.getLogger(__name__)
 
 
+BRAVE_PREFIX = "brave-search"
+TAVILY_SERVER = "tavily-remote-mcp"
+
+
+def _missing_api_key(name: str, config: dict[str, Any]) -> bool:
+    """Whether a Brave Search or Tavily server is left with an empty API key.
+
+    Looks at the server's own config after the keys from the environment are
+    injected, so a key written in mcp.json counts too. A server that passes its
+    key some other way is kept.
+    """
+    if name.startswith(BRAVE_PREFIX):
+        env = config.get("env") or {}
+        return "BRAVE_API_KEY" in env and not env["BRAVE_API_KEY"]
+    if name == TAVILY_SERVER:
+        for arg in config.get("args", []):
+            if isinstance(arg, str) and "tavilyApiKey=" in arg:
+                return not arg.split("tavilyApiKey=", 1)[1].split("&", 1)[0]
+    return False
+
+
+def without_unconfigured_search(servers: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """The servers without Brave Search and Tavily when their API key is empty."""
+    return {name: config for name, config in servers.items() if not _missing_api_key(name, config)}
+
+
+def search_tools_note(servers: Dict[str, Any], web_search_tool: str | None) -> str:
+    """Tells the agent which web search tools this deployment has.
+
+    The mode prompts name Brave Search and Tavily; when one is missing, the
+    agent uses what is there instead.
+    """
+    available = []
+    if any(name.startswith(BRAVE_PREFIX) for name in servers):
+        available.append("Brave Search")
+    if TAVILY_SERVER in servers:
+        available.append("Tavily")
+    if web_search_tool:
+        available.append(f"AgentCore Web Search (`{web_search_tool}`)")
+    missing = [name for name in ("Brave Search", "Tavily") if name not in available]
+    if not missing:
+        return ""
+    if not available:
+        return f"""
+
+## Web search in this environment
+- No web search tool is available ({", ".join(missing)} included). Where the instructions say to search the web, use the AWS documentation tools and WebFetch, and say that web search was not available.
+"""
+    return f"""
+
+## Web search in this environment
+- Available: {", ".join(available)}. Not available: {", ".join(missing)}.
+- Where the instructions name {" or ".join(missing)}, use {available[0]} instead, with the same care (search one query at a time and cite the sources).
+"""
+
+
 class ToolManager:
     """Manages MCP server configurations."""
 
@@ -47,6 +103,9 @@ class ToolManager:
         
         # Inject API keys from environment variables
         self._inject_api_keys(available_servers)
+        # Leave out the search servers whose API key is not set: they cannot
+        # work, and starting them only slows the agent down
+        available_servers = without_unconfigured_search(available_servers)
         
         # Filter by requested servers if specified
         if mcp_servers is not None:

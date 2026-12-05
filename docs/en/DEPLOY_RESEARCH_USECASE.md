@@ -6,7 +6,7 @@ The Research Agent is an advanced research feature using AWS Bedrock AgentCore R
 
 ### Key Features
 
-- **Web Search**: Real-time web search using Brave Search API
+- **Web Search**: Real-time web search using Brave Search API, or the AgentCore Web Search Tool (`researchAgentWebSearchEnabled`, see [Deployment Options](./DEPLOY_OPTION.md#enabling-research-agent-use-case))
 - **AWS Documentation Search**: Information retrieval from official AWS documentation
 - **3 Research Modes**:
   - Technical Research - Detailed technical analysis
@@ -15,7 +15,7 @@ The Research Agent is an advanced research feature using AWS Bedrock AgentCore R
 
 ## Obtaining Brave Search API Key
 
-A Brave Search API key is required to use the Research Agent. By obtaining it through AWS Marketplace, it can be included in your AWS billing, simplifying internal billing processes.
+A Brave Search API key is required to use the Research Agent, unless the AgentCore Web Search Tool is enabled. By obtaining it through AWS Marketplace, it can be included in your AWS billing, simplifying internal billing processes.
 
 ### API Key Acquisition Steps via AWS Marketplace
 

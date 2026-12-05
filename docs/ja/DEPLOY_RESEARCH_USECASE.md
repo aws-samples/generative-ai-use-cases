@@ -6,7 +6,7 @@
 
 ### 主な機能
 
-- **Web 検索**: Brave Search API を使用したリアルタイム Web 検索
+- **Web 検索**: Brave Search API、または AgentCore Web Search Tool（`researchAgentWebSearchEnabled`、[デプロイオプション](./DEPLOY_OPTION.md#リサーチエージェントユースケースの有効化)を参照）を使用したリアルタイム Web 検索
 - **AWS ドキュメント検索**: AWS 公式ドキュメントからの情報取得
 - **3つのリサーチモード**:
   - Technical Research（技術調査）- 詳細な技術分析
@@ -15,7 +15,7 @@
 
 ## Brave Search API キーの取得
 
-リサーチエージェントを使用するには、Brave Search API キーが必須です。AWS Marketplace 経由で取得することで、AWS の請求書に含めることができ、社内の請求処理が簡素化されます。
+リサーチエージェントを使用するには、AgentCore Web Search Tool を有効にしない場合、Brave Search API キーが必須です。AWS Marketplace 経由で取得することで、AWS の請求書に含めることができ、社内の請求処理が簡素化されます。
 
 ### AWS Marketplace での API キー取得手順
 

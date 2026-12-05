@@ -477,7 +477,7 @@ The Research Agent provides advanced research capabilities using web search and 
 
 #### Prerequisites
 
-- **Brave Search API Key (Required)**: Obtain from AWS Marketplace
+- **Web search**: A Brave Search API key (obtain from AWS Marketplace), or `researchAgentWebSearchEnabled: true` for the AgentCore Web Search Tool, which needs no API key
 - **Tavily API Key (Optional)**: For additional search capabilities
 
 > [!TIP]
@@ -491,9 +491,17 @@ const envs: Record<string, Partial<StackInput>> = {
     researchAgentEnabled: true,
     researchAgentBraveApiKey: 'YOUR_BRAVE_API_KEY',
     researchAgentTavilyApiKey: '', // Optional
+    researchAgentWebSearchEnabled: true, // Optional
+    researchAgentWebSearchExcludeDomains: ['example.com'], // Optional
   },
 };
 ```
+
+- `researchAgentWebSearchEnabled`: Adds a web search tool that uses the Amazon Bedrock AgentCore Web Search Tool, alongside Brave Search and Tavily. No API key is needed, and search queries are processed within AWS.
+- `researchAgentWebSearchExcludeDomains`: Domains excluded from the web search results. They apply to every search, and the agent cannot change them.
+
+> [!NOTE]
+> The Regions and pricing of the Web Search Tool are the same as in [Enabling the Web Search Tool](#enabling-the-web-search-tool) of the Agent Builder. The Research Agent's runtime must be in a supported Region.
 
 For detailed instructions, see the [Research Agent Deployment Guide](./DEPLOY_RESEARCH_USECASE.md).
 

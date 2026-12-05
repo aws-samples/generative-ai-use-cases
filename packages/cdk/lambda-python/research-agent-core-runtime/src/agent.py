@@ -6,9 +6,10 @@ import os
 from collections.abc import AsyncGenerator
 from typing import Any
 
+from src import web_search
 from src.config import extract_model_info, get_max_iterations
 from src.converters import ContentBlockConverter
-from src.tools import ToolManager
+from src.tools import ToolManager, search_tools_note
 from src.types import Message, ModelInfo
 from src.utils import process_messages, process_prompt
 
@@ -90,7 +91,14 @@ class AgentManager:
 
             model_id, region = extract_model_info(model_info)
             mcp_config = self.tool_manager.get_mcp_config(mcp_servers=mcp_servers)
-            logger.info(f"Loaded {len(mcp_config)} MCP servers")
+            # AgentCore Web Search, served in process. It runs in the runtime's
+            # Region, which may differ from the model's.
+            use_web_search = web_search.web_search_enabled()
+            if use_web_search:
+                mcp_config[web_search.SERVER_NAME] = web_search.create_web_search_server(
+                    os.environ.get("AWS_REGION", region)
+                )
+            logger.info(f"Loaded {len(mcp_config)} MCP servers (web search: {use_web_search})")
 
             # Process messages and prompt
             processed_messages = process_messages(messages)
@@ -107,6 +115,10 @@ class AgentManager:
             # Load mode-specific system prompt
             effective_mode = mode or DEFAULT_MODE
             mode_system_prompt = self.load_mode_prompt(effective_mode)
+            if use_web_search:
+                mode_system_prompt += web_search.WEB_SEARCH_SYSTEM_PROMPT
+            # The mode prompts name Brave Search and Tavily; say what is really there
+            mode_system_prompt += search_tools_note(mcp_config, web_search.ALLOWED_TOOL_NAME if use_web_search else None)
             logger.info(f"Using mode: {effective_mode}")
 
             # Create options
@@ -145,6 +157,8 @@ class AgentManager:
                     "Task",
                     "TodoWrite",
                     "WebFetch",
+                    # AgentCore Web Search
+                    *([web_search.ALLOWED_TOOL_NAME] if use_web_search else []),
                 ],
             )
 
