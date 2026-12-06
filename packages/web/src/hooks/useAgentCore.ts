@@ -62,7 +62,7 @@ const useAgentCore = (id: string) => {
     clear,
   } = useChat(id);
 
-  const { postMessage, loading } = useAgentCoreApi(id);
+  const { postMessage, loading, writing, stop } = useAgentCoreApi(id);
 
   const invokeAgentRuntime = async ({
     agentRuntimeArn,
@@ -183,6 +183,9 @@ const useAgentCore = (id: string) => {
     isEmpty,
     clear,
     loading,
+    // Stopping an answer is possible once it is being written
+    writing,
+    stop,
     invokeAgentRuntime,
     isAgentCoreEnabled,
     getGenericRuntime,
