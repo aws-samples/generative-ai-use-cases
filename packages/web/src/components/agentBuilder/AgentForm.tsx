@@ -9,6 +9,7 @@ import MCPServerManager from './MCPServerManager';
 import ModalDialog from '../ModalDialog';
 import { MODELS } from '../../hooks/useModel';
 import { AgentConfiguration } from 'generative-ai-use-cases';
+import { toAgentFormData } from '../../utils/agentFormData';
 import usePromptGeneration from '../../hooks/usePromptGeneration';
 import useMCPServers from '../../hooks/useMCPServers';
 import { PiSparkle, PiStop } from 'react-icons/pi';
@@ -89,19 +90,12 @@ const AgentForm: React.FC<AgentFormProps> = ({
   );
 
   // Form state
-  const [formData, setFormData] = useState<AgentFormData>({
-    name: '',
-    description: '',
-    systemPrompt: '',
-    modelId:
-      availableModels[0] || 'us.anthropic.claude-3-5-sonnet-20241022-v2:0',
-    mcpServers: [],
-    codeExecutionEnabled: false,
-    webSearchEnabled: false,
-    documentSearchEnabled: false,
-    isPublic: false,
-    tags: [],
-  });
+  const [formData, setFormData] = useState<AgentFormData>(() =>
+    toAgentFormData(
+      {},
+      availableModels[0] || 'us.anthropic.claude-3-5-sonnet-20241022-v2:0'
+    )
+  );
 
   const [tagsInput, setTagsInput] = useState('');
   const [showOverwriteDialog, setShowOverwriteDialog] = useState(false);
@@ -172,18 +166,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
   // Load initial data when provided
   useEffect(() => {
     if (initialData) {
-      setFormData({
-        name: initialData.name || '',
-        description: initialData.description || '',
-        systemPrompt: initialData.systemPrompt || '',
-        modelId: initialData.modelId || availableModels[0] || '',
-        mcpServers: initialData.mcpServers || [],
-        codeExecutionEnabled: initialData.codeExecutionEnabled || false,
-        webSearchEnabled: initialData.webSearchEnabled || false,
-        documentSearchEnabled: initialData.documentSearchEnabled || false,
-        isPublic: initialData.isPublic || false,
-        tags: initialData.tags || [],
-      });
+      setFormData(toAgentFormData(initialData, availableModels[0] || ''));
       setTagsInput((initialData.tags || []).join(', '));
     }
   }, [initialData, availableModels]);
