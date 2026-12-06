@@ -117,6 +117,26 @@ describe('Writer tables', () => {
     editor.destroy();
   });
 
+  it('writes a table with adjusted column widths as a Markdown table', () => {
+    const editor = new Editor({ extensions: defaultExtensions, content: '' });
+    editor.commands.setContent('| h1 | h2 |\n| --- | --- |\n| a | b |');
+    // Set a width on the first column, as dragging its border does
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((node, pos) => {
+      if (
+        ['tableCell', 'tableHeader'].includes(node.type.name) &&
+        editor.state.doc.resolve(pos).index() === 0
+      ) {
+        tr.setNodeMarkup(pos, undefined, { ...node.attrs, colwidth: [150] });
+      }
+    });
+    editor.view.dispatch(tr);
+    const markdown = editor.storage.markdown.getMarkdown() as string;
+    // Markdown has no column widths: they are dropped, not written as HTML
+    expect(markdown).toBe('| h1 | h2 |\n| --- | --- |\n| a | b |\n');
+    editor.destroy();
+  });
+
   it('keeps an HTML table passed as the initial sentence', () => {
     const markdown = toMarkdown(
       '<table><tbody><tr><th>h</th></tr><tr><td>c</td></tr></tbody></table>'

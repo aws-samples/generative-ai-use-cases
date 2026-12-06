@@ -130,7 +130,7 @@ const characterCount = CharacterCount.configure();
 
 // Tables (Markdown / HTML tables passed via the `sentence` query parameter
 // would otherwise be flattened into a single paragraph)
-const table = Table.configure({ resizable: false });
+const table = Table.configure({ resizable: true, cellMinWidth: 60 });
 
 const markdownExtension = Markdown.configure({
   html: true,

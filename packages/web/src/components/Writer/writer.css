@@ -184,8 +184,21 @@ pre {
 
 /* Table styles */
 
+.ProseMirror .tableWrapper {
+  @apply my-4 overflow-x-auto;
+}
+
 .ProseMirror table {
-  @apply my-4 w-full table-fixed border-collapse overflow-hidden;
+  @apply w-full table-fixed border-collapse overflow-hidden;
+}
+
+/* Column resizing: drag the right edge of a cell */
+.ProseMirror .column-resize-handle {
+  @apply pointer-events-none absolute -bottom-px -right-0.5 top-0 z-[3] w-1 bg-blue-400;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
 }
 
 .ProseMirror th,
