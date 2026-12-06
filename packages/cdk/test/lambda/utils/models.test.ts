@@ -292,7 +292,7 @@ describe('guardrail', () => {
   ];
 
   // Without this, one earlier reply with a URL in it blocks every later message
-  it('has Bedrock check only the newest user text', async () => {
+  it('has Bedrock check the user text and not the replies', async () => {
     process.env.GUARDRAIL_IDENTIFIER = 'abc123';
     process.env.GUARDRAIL_VERSION = 'DRAFT';
     const input = await build(chat);
@@ -301,12 +301,28 @@ describe('guardrail', () => {
       guardrailVersion: 'DRAFT',
     });
     expect(kinds(input)).toEqual([
-      ['text', 'cachePoint'],
+      ['guardContent', 'cachePoint'],
       ['text'],
       ['document', 'guardContent', 'cachePoint'],
     ]);
     expect(input.messages?.[2].content?.[1]).toEqual({
       guardContent: { text: { text: 'Thanks' } },
+    });
+  });
+
+  // A blocked message stays in the history; it must not reach the model
+  // unchecked on the next turn
+  it('keeps checking an earlier user message that was blocked', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const input = await build([
+      { role: 'system', content: 'You are a helpful assistant.' },
+      { role: 'user', content: 'My email is taro@example.com.' },
+      { role: 'assistant', content: 'Detected blocked input.' },
+      { role: 'user', content: 'How many letters come before the @?' },
+    ]);
+    expect(input.messages?.[0].content?.[0]).toEqual({
+      guardContent: { text: { text: 'My email is taro@example.com.' } },
     });
   });
 

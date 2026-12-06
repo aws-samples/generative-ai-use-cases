@@ -232,21 +232,26 @@ const BLANK_TEXT_PLACEHOLDER = {
 
 // With a guardrail, Bedrock checks every message of the request as input, so
 // one earlier reply with, say, a URL in it (shown to the user, since replies
-// are checked asynchronously) blocks every later message of the chat. Wrapping
-// the newest user text in guardContent makes Bedrock check only that text; the
-// earlier messages were checked when they were sent.
-const guardLatestUserText = (conversation: Message[]): Message[] => {
-  const last = conversation[conversation.length - 1];
-  if (last?.role !== ConversationRole.USER) return conversation;
-  const content = (last.content ?? []).map((block) =>
-    block.text !== undefined
-      ? ({
-          guardContent: { text: { text: block.text } },
-        } as ContentBlock.GuardContentMember)
-      : block
+// are checked asynchronously) blocks every later message of the chat. With
+// guardContent in a request, Bedrock checks only what is in it, so all user
+// text goes in it and the replies stay out. Wrapping only the newest user text
+// is not enough: a user message that was blocked stays in the history, and it
+// would reach the model unchecked on the next turn.
+const guardUserText = (conversation: Message[]): Message[] =>
+  conversation.map((message) =>
+    message.role !== ConversationRole.USER
+      ? message
+      : {
+          ...message,
+          content: (message.content ?? []).map((block) =>
+            block.text !== undefined
+              ? ({
+                  guardContent: { text: { text: block.text } },
+                } as ContentBlock.GuardContentMember)
+              : block
+          ),
+        }
   );
-  return [...conversation.slice(0, -1), { ...last, content }];
-};
 
 const createConverseCommandInput = (
   messages: UnrecordedMessage[],
@@ -345,7 +350,7 @@ const createConverseCommandInput = (
 
   const guardrailConfig = createGuardrailConfig();
   const guardedConversation = guardrailConfig
-    ? guardLatestUserText(conversation)
+    ? guardUserText(conversation)
     : conversation;
 
   // Apply prompt caching
