@@ -255,3 +255,126 @@ describe('Amazon Ergo 1.0', () => {
     }
   );
 });
+
+describe('guardrail', () => {
+  const build = async (conversation: UnrecordedMessage[]) => {
+    const { BEDROCK_TEXT_GEN_MODELS } =
+      await import('../../../lambda/utils/models');
+    const modelId = 'global.anthropic.claude-opus-5-5';
+    const config = BEDROCK_TEXT_GEN_MODELS[modelId];
+    return config.createConverseCommandInput(
+      conversation,
+      '/chat',
+      { type: 'bedrock', modelId },
+      config.defaultParams,
+      config.usecaseParams
+    );
+  };
+  const kinds = (input: Awaited<ReturnType<typeof build>>) =>
+    (input.messages ?? []).map((m) =>
+      (m.content ?? []).map((c) => Object.keys(c)[0])
+    );
+  const chat: UnrecordedMessage[] = [
+    { role: 'system', content: 'You are a helpful assistant.' },
+    { role: 'user', content: 'Where is the AWS website?' },
+    { role: 'assistant', content: 'https://aws.amazon.com/' },
+    {
+      role: 'user',
+      content: 'Thanks',
+      extraData: [
+        {
+          type: 'file',
+          name: 'a.txt',
+          source: { type: 'base64', mediaType: 'text/plain', data: 'YQ==' },
+        },
+      ],
+    },
+  ];
+
+  // Without this, one earlier reply with a URL in it blocks every later message
+  it('has Bedrock check the user text and not the replies', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const input = await build(chat);
+    expect(input.guardrailConfig).toMatchObject({
+      guardrailIdentifier: 'abc123',
+      guardrailVersion: 'DRAFT',
+    });
+    expect(kinds(input)).toEqual([
+      ['guardContent', 'cachePoint'],
+      ['text'],
+      ['document', 'guardContent', 'cachePoint'],
+    ]);
+    expect(input.messages?.[2].content?.[1]).toEqual({
+      guardContent: { text: { text: 'Thanks' } },
+    });
+  });
+
+  // A blocked message stays in the history; it must not reach the model
+  // unchecked on the next turn
+  it('keeps checking an earlier user message that was blocked', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const input = await build([
+      { role: 'system', content: 'You are a helpful assistant.' },
+      { role: 'user', content: 'My email is taro@example.com.' },
+      { role: 'assistant', content: 'Detected blocked input.' },
+      { role: 'user', content: 'How many letters come before the @?' },
+    ]);
+    expect(input.messages?.[0].content?.[0]).toEqual({
+      guardContent: { text: { text: 'My email is taro@example.com.' } },
+    });
+  });
+
+  // guardContent takes only PNG and JPEG; Bedrock can't check GIF or WebP
+  it('has Bedrock check the PNG and JPEG images of a user message', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const image = (name: string, mediaType: string) => ({
+      type: 'image' as const,
+      name,
+      source: { type: 'base64' as const, mediaType, data: 'YQ==' },
+    });
+    const input = await build([
+      { role: 'system', content: 'You are a helpful assistant.' },
+      {
+        role: 'user',
+        content: 'What is in these images?',
+        extraData: [
+          image('a.png', 'image/png'),
+          image('b.jpg', 'image/jpeg'),
+          image('c.gif', 'image/gif'),
+          image('d.webp', 'image/webp'),
+        ],
+      },
+    ]);
+    const content = input.messages?.[0].content;
+    expect(content?.map((block) => Object.keys(block)[0])).toEqual([
+      'guardContent',
+      'guardContent',
+      'image',
+      'image',
+      'guardContent',
+      'cachePoint',
+    ]);
+    expect(content?.[0]).toEqual({
+      guardContent: {
+        image: { format: 'png', source: { bytes: Buffer.from('a') } },
+      },
+    });
+    expect(content?.[1]).toMatchObject({
+      guardContent: { image: { format: 'jpeg' } },
+    });
+    expect(content?.[2]).toMatchObject({ image: { format: 'gif' } });
+  });
+
+  it('sends plain text without a guardrail', async () => {
+    const input = await build(chat);
+    expect(input.guardrailConfig).toBeUndefined();
+    expect(kinds(input)).toEqual([
+      ['text', 'cachePoint'],
+      ['text'],
+      ['document', 'text', 'cachePoint'],
+    ]);
+  });
+});
