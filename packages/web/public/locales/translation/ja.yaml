@@ -1446,6 +1446,7 @@ writer:
   saved: 保存済み
   saving: 保存中
   system: システム
+  table: 表
   textEditorDescription: >-
     このエディタは通常のテキストエディタとして使用できます。太字、斜体、リスト、見出しなどの基本的な書式設定をサポートしています。また、執筆中の文字数も表示されます。
   title: 執筆

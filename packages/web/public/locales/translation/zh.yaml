@@ -1115,6 +1115,7 @@ writer:
   saved: 已保存
   saving: 保存中
   system: 系统
+  table: 表格
   textEditorDescription: 此编辑器可作为普通文本编辑器使用。支持粗体、斜体、列表、标题等基本格式设置。还显示写作过程中的字符数。
   title: 写作
   tutorial: 教程

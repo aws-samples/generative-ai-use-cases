@@ -1728,6 +1728,7 @@ writer:
   saved: Saved
   saving: Saving...
   system: System
+  table: Table
   textEditorDescription: >-
     This editor can be used as a normal text editor. It supports basic
     formatting such as bold, italic, lists, and headings. It also displays the

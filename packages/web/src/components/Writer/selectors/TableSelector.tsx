@@ -13,6 +13,7 @@ import {
   PiTrash,
 } from 'react-icons/pi';
 import { IconType } from 'react-icons/lib';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/Popover';
 
@@ -110,6 +111,7 @@ interface TableSelectorProps {
 
 // Row, column and table operations, shown only while the selection is in a table
 export const TableSelector = ({ open, onOpenChange }: TableSelectorProps) => {
+  const { t } = useTranslation();
   const { editor } = useEditor();
   if (!editor || !editor.isActive('table')) return null;
 
@@ -120,7 +122,7 @@ export const TableSelector = ({ open, onOpenChange }: TableSelectorProps) => {
         className="hover:bg-accent gap-2 rounded-none border-none focus:ring-0">
         <Button size="sm" variant="ghost" className="gap-2">
           <PiTable className="h-4 w-4" />
-          <span className="whitespace-nowrap text-sm">Table</span>
+          <span className="whitespace-nowrap text-sm">{t('writer.table')}</span>
           <PiCaretDown className="h-4 w-4" />
         </Button>
       </PopoverTrigger>

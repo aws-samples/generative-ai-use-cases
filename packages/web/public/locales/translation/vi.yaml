@@ -1267,6 +1267,7 @@ writer:
   saved: Đã lưu
   saving: Đang lưu
   system: Hệ thống
+  table: Bảng
   textEditorDescription: >-
     Editor này có thể được sử dụng như editor văn bản thông thường. Hỗ trợ các định dạng cơ bản như in đậm, in nghiêng, danh sách, tiêu đề. Ngoài ra, số ký tự đang viết cũng được hiển thị.
   title: Viết văn
