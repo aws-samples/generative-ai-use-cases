@@ -136,6 +136,7 @@ const useChatState = create<{
     model?: Model,
     metadata?: Metadata
   ) => void;
+  moveAssistantTextToTrace: (id: string, text: string, trace: string) => void;
   addMessageIdsToUnrecordedMessages: (id: string) => ToBeRecordedMessage[];
   replaceMessages: (id: string, messages: RecordedMessage[]) => void;
   setPredictedTitle: (id: string) => Promise<void>;
@@ -412,6 +413,28 @@ const useChatState = create<{
 
   const isExactlyCodeBlock = (text: string): boolean => {
     return /^```\s*(\w*)\s*\n([\s\S]*?)\n```\s*$/.test(text);
+  };
+
+  // An agent's text that turned out to be a note before a tool call: it
+  // leaves the end of the answer and goes to the trace, ahead of `trace`
+  const moveAssistantTextToTrace = (
+    id: string,
+    text: string,
+    trace: string
+  ) => {
+    set((state) => ({
+      chats: produce(state.chats, (draft) => {
+        const message = draft[id].messages[draft[id].messages.length - 1];
+        if (!message || message.role !== 'assistant') return;
+        // Only what is still at the end of the answer is moved
+        const note = message.content.endsWith(text) ? text.trim() : '';
+        if (note) {
+          message.content = message.content.slice(0, -text.length);
+        }
+        message.trace =
+          (message.trace || '') + (note ? `${note}\n` : '') + trace;
+      }),
+    }));
   };
 
   const addChunkToAssistantMessage = (
@@ -1099,6 +1122,7 @@ const useChatState = create<{
     setForcedStop,
     createChatIfNotExist,
     addChunkToAssistantMessage,
+    moveAssistantTextToTrace,
     addMessageIdsToUnrecordedMessages,
     replaceMessages,
     setPredictedTitle,
@@ -1137,6 +1161,7 @@ const useChat = (id: string, chatId?: string) => {
     setForcedStop,
     createChatIfNotExist,
     addChunkToAssistantMessage,
+    moveAssistantTextToTrace,
     addMessageIdsToUnrecordedMessages,
     replaceMessages,
     setPredictedTitle,
@@ -1357,6 +1382,9 @@ const useChat = (id: string, chatId?: string) => {
       metadata?: Metadata
     ) => {
       addChunkToAssistantMessage(id, chunk, trace, model, metadata);
+    },
+    moveAssistantTextToTrace: (text: string, trace: string) => {
+      moveAssistantTextToTrace(id, text, trace);
     },
     addMessageIdsToUnrecordedMessages: () => {
       return addMessageIdsToUnrecordedMessages(id);

@@ -12,10 +12,12 @@ const useAnswerAfterSteps = (trace?: string, content?: string): boolean => {
   // What the last render saw, and the answer's length when the trace last
   // changed; a saved answer shown as it is starts with its own length
   const last = useRef({ trace, length, lengthAtLastStep: length });
+  // A step can also take text out of the answer (a note written before the
+  // call), so the answer is measured from the shorter of the two
   const lengthAtLastStep =
     trace === last.current.trace
       ? last.current.lengthAtLastStep
-      : last.current.length;
+      : Math.min(last.current.length, length);
 
   useEffect(() => {
     last.current = { trace, length, lengthAtLastStep };

@@ -66,6 +66,7 @@ const useAgentCoreApi = (id: string) => {
     addMessageIdsToUnrecordedMessages,
     replaceMessages,
     setPredictedTitle,
+    moveAssistantTextToTrace,
   } = useChat(id);
   const { createMessages } = useChatApi();
 
@@ -87,6 +88,13 @@ const useAgentCoreApi = (id: string) => {
 
       const processed = processor.processEvent(eventText);
 
+      // Text written before a tool call is a note on the way: it moves from
+      // the answer to the trace, ahead of the call
+      if (processed?.moveToTrace) {
+        moveAssistantTextToTrace(processed.moveToTrace, processed.trace ?? '');
+        return;
+      }
+
       if (processed) {
         if (processed.text || processed.trace || processed.metadata) {
           addChunkToAssistantMessage(
@@ -98,7 +106,7 @@ const useAgentCoreApi = (id: string) => {
         }
       }
     },
-    [addChunkToAssistantMessage]
+    [addChunkToAssistantMessage, moveAssistantTextToTrace]
   );
 
   // Convert messages to Strands format
