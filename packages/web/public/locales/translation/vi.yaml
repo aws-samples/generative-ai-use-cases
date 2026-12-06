@@ -369,6 +369,7 @@ drawer:
   generative_ai: (Generative AI)
   mode_builder: Trình tạo
   remove_from_sidebar: Xóa khỏi thanh bên
+  resize_sections: Đổi chiều cao các phần (kéo; nhấp đúp để đặt lại)
   resize_sidebar: Điều chỉnh độ rộng thanh bên
   tools: Công cụ
   use_cases: Use case
