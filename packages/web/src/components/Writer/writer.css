@@ -182,6 +182,79 @@ pre {
   height: 0;
 }
 
+/* Table styles */
+
+.ProseMirror .tableWrapper {
+  @apply my-4 overflow-x-auto;
+}
+
+/* The wrapper scrolls horizontally, so the table's own (prose) margins would
+   not collapse with the surrounding ones and leave a gap inside it */
+.ProseMirror table {
+  @apply m-0 w-full table-fixed border-collapse overflow-hidden;
+}
+
+/* Column resizing: drag the right edge of a cell */
+.ProseMirror .column-resize-handle {
+  @apply pointer-events-none absolute -bottom-px -right-0.5 top-0 z-[3] w-1 bg-blue-400;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  @apply relative min-w-[1em] border border-gray-300 px-2 py-1 align-top;
+}
+
+.ProseMirror th {
+  @apply bg-gray-100 text-left font-bold;
+}
+
+.ProseMirror td > p,
+.ProseMirror th > p {
+  @apply m-0;
+}
+
+/* Cells selected by dragging across them */
+.ProseMirror .selectedCell:after {
+  @apply pointer-events-none absolute inset-0 z-[2] bg-blue-400/25;
+  content: '';
+}
+
+.ProseMirror table .selectedCell ::selection {
+  background: transparent;
+}
+
+/* Gap cursor: lets the caret sit before or after a table (arrow keys) */
+
+.ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ProseMirror-gapcursor:after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+  border-top: 1px solid currentColor;
+  animation: ProseMirror-cursor-blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes ProseMirror-cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
 /* Custom image styles */
 
 .ProseMirror img {

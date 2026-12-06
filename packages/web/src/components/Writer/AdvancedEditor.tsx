@@ -25,6 +25,7 @@ import { defaultExtensions } from './extensions';
 import { ColorSelector } from './selectors/ColorSelector';
 import { LinkSelector } from './selectors/LinkSelector';
 import { NodeSelector } from './selectors/NodeSelector';
+import { TableSelector } from './selectors/TableSelector';
 import { Separator } from './ui/Separator';
 
 import GenerativeMenuSwitch from './generative/GenerativeMenuSwitch';
@@ -139,6 +140,7 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
   const [charsCount, setCharsCount] = useState(0);
 
   const [openNode, setOpenNode] = useState(false);
+  const [openTable, setOpenTable] = useState(false);
   const [openColor, setOpenColor] = useState(false);
   const [openLink, setOpenLink] = useState(false);
   const [openAI, setOpenAI] = useState(false);
@@ -163,6 +165,11 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
       // string content as markdown (initialContent only accepts JSONContent)
       if (initialSentence) {
         editor.commands.setContent(initialSentence);
+        // A table at the very start leaves no place to type above it. Add an
+        // empty line once on import; the user can delete it afterwards.
+        if (editor.state.doc.firstChild?.type.name === 'table') {
+          editor.commands.insertContentAt(0, { type: 'paragraph' });
+        }
       }
     },
     [write, t, initialSentence]
@@ -399,10 +406,16 @@ const TailwindAdvancedEditor: React.FC<Props> = ({ initialSentence }) => {
                 </EditorCommandList>
               </EditorCommand>
 
-              <GenerativeMenuSwitch open={openAI} onOpenChange={setOpenAI}>
+              <GenerativeMenuSwitch
+                open={openAI}
+                onOpenChange={setOpenAI}
+                tableMenu={
+                  <TableSelector open={openTable} onOpenChange={setOpenTable} />
+                }>
                 <Separator orientation="vertical" />
                 <NodeSelector open={openNode} onOpenChange={setOpenNode} />
                 <Separator orientation="vertical" />
+                <TableSelector open={openTable} onOpenChange={setOpenTable} />
 
                 <LinkSelector open={openLink} onOpenChange={setOpenLink} />
                 <Separator orientation="vertical" />

@@ -115,6 +115,9 @@ export default defineConfig(({ mode }) => ({
           environment: 'jsdom',
           globals: true,
           setupFiles: [],
+          // `novel` (used by the Writer) imports CSS modules through
+          // react-tweet; Node cannot load them unless Vite transforms them.
+          server: { deps: { inline: [/node_modules\/novel\//] } },
         },
       },
     ],

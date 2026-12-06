@@ -1044,6 +1044,7 @@ writer:
   saved: 저장됨
   saving: 저장 중...
   system: 시스템
+  table: 표
   textEditorDescription: >-
     이 편집기는 일반 텍스트 편집기로 사용할 수 있습니다. 굵게, 기울임꼴,
     목록, 제목과 같은 기본 서식을 지원합니다. 또한 작성 중 문자 수도 표시됩니다.
