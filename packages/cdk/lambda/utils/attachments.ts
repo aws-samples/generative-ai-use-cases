@@ -1,6 +1,9 @@
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { ExtraData, UnrecordedMessage } from 'generative-ai-use-cases';
-import { fileBucketKey } from '@generative-ai-use-cases/common';
+import {
+  fileBucketKey,
+  isTextExtractedDocument,
+} from '@generative-ai-use-cases/common';
 
 /**
  * Upper bound for the images and documents sent to the model in one request.
@@ -108,16 +111,34 @@ export const resolveAttachments = async (
   };
 
   // Every reference is sent to the model, so a file attached in an earlier
-  // turn counts each time it appears.
-  const total = urls.reduce(
-    (sum, url) => sum + (responses.get(url)?.ContentLength ?? 0),
+  // turn counts each time it appears. Documents sent as their text
+  // (attachmentText.ts) do not: their bytes never reach the model.
+  const total = messages
+    .flatMap((m) => m.extraData?.filter(isS3Attachment) ?? [])
+    .filter(
+      (extra) =>
+        !(
+          extra.type === 'file' &&
+          isTextExtractedDocument(extra.source.mediaType, extra.name)
+        )
+    )
+    .reduce(
+      (sum, extra) =>
+        sum + (responses.get(extra.source.data)?.ContentLength ?? 0),
+      0
+    );
+  // Every file is also held in memory here, each once however many messages
+  // refer to it, text documents included. The upload URL does not limit the
+  // size, so this keeps a large file from running the Lambda out of memory.
+  const read = [...responses.values()].reduce(
+    (sum, response) => sum + (response.ContentLength ?? 0),
     0
   );
-  if (total > MAX_ATTACHMENT_BYTES) {
+  if (total > MAX_ATTACHMENT_BYTES || read > MAX_ATTACHMENT_BYTES) {
     discardBodies();
     throw new AttachmentError(
       'ATTACHMENTS_TOO_LARGE',
-      `Attachments add up to ${total} bytes (limit ${MAX_ATTACHMENT_BYTES})`
+      `Attachments add up to ${Math.max(total, read)} bytes (limit ${MAX_ATTACHMENT_BYTES})`
     );
   }
 
@@ -145,4 +166,31 @@ export const resolveAttachments = async (
       ),
     };
   });
+};
+
+/**
+ * Throws AttachmentError when the images and documents still to be sent as
+ * files add up to more than MAX_ATTACHMENT_BYTES. resolveAttachments leaves
+ * text documents out of its count, as they go as their text; one whose text
+ * cannot be taken out (attachmentText.ts) stays a document, and is counted
+ * here, after the conversion.
+ */
+export const checkAttachmentBytes = (messages: UnrecordedMessage[]): void => {
+  const total = messages
+    .flatMap((m) => m.extraData ?? [])
+    .filter(
+      (extra) =>
+        (extra.type === 'image' || extra.type === 'file') &&
+        extra.source.type === 'base64'
+    )
+    .reduce(
+      (sum, extra) => sum + Buffer.byteLength(extra.source.data, 'base64'),
+      0
+    );
+  if (total > MAX_ATTACHMENT_BYTES) {
+    throw new AttachmentError(
+      'ATTACHMENTS_TOO_LARGE',
+      `Attachments add up to ${total} bytes (limit ${MAX_ATTACHMENT_BYTES})`
+    );
+  }
 };
