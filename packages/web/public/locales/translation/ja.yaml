@@ -464,6 +464,7 @@ drawer:
   generative_ai: (生成 AI)
   mode_builder: ビルダー
   remove_from_sidebar: サイドバーから削除
+  resize_sections: 区切りの高さを変える（ドラッグ、ダブルクリックで元に戻す）
   resize_sidebar: サイドバーの幅を調整
   tools: ツール
   use_cases: ユースケース
@@ -857,6 +858,27 @@ model:
   parameters:
     reasoning_budget: 深く考えるトークン数上限
     reasoning_effort: 思考の深さ (Effort)
+myFiles:
+  delete: 削除
+  delete_confirm: 「{{name}}」を削除しますか？
+  delete_folder: フォルダを削除
+  delete_folder_confirm: フォルダ「{{name}}」と、その中のファイルをすべて削除しますか？
+  download: ダウンロード
+  download_hint: ダブルクリックでダウンロード
+  drop_hint: パソコンのファイルをここに落としてもアップロードできます。
+  empty: まだファイルがありません。
+  error: 操作できませんでした。もう一度お試しください。
+  error_fileTooLarge: '{{limit}} を超えるファイルはアップロードできません。'
+  error_quotaExceeded: マイファイルの合計が {{limit}} を超えるため、アップロードできません。不要なファイルを削除してください。
+  new_folder: 新しいフォルダ
+  new_folder_prompt: フォルダの名前
+  pick_attach: 添付する
+  pick_not_supported: このモデルでは添付できない形式です
+  pick_title: マイファイルから添付
+  replace_confirm: "同じ名前のファイルを置き換えます。よろしいですか？\n{{names}}"
+  select_top: 一番上を選ぶ
+  title: マイファイル
+  upload: アップロード
 navigation:
   agentChat: Agent チャット
   chat: チャット

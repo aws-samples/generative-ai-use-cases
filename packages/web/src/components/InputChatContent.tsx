@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ButtonSend from './ButtonSend';
 import ButtonToggle from './ButtonToggle';
 import Textarea from './Textarea';
@@ -11,6 +11,7 @@ import ButtonIcon from './ButtonIcon';
 import {
   PiArrowsCounterClockwise,
   PiPaperclip,
+  PiFolderOpen,
   PiSpinnerGap,
   PiSlidersHorizontal,
   PiClockCountdownLight,
@@ -23,6 +24,8 @@ import useUserSetting from '../hooks/useUserSetting';
 import { useShowVoiceInput, useVoiceInputInto } from '../hooks/useVoiceInput';
 import { VoiceInputButton } from './VoiceInputButton';
 import Tooltip from './Tooltip';
+import MyFilePickerDialog from './MyFilePickerDialog';
+import { myFilesEnabled } from '../utils/myFilesEnabled';
 import {
   createPastedTextFile,
   shouldAttachPastedText,
@@ -100,6 +103,8 @@ const InputChatContent: React.FC<Props> = (props) => {
       checkFiles(props.fileLimit, props.accept);
     }
   }, [checkFiles, props.fileLimit, props.accept]);
+
+  const [pickingMyFiles, setPickingMyFiles] = useState(false);
 
   const onChangeFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -281,6 +286,32 @@ const InputChatContent: React.FC<Props> = (props) => {
                   </label>
                 </div>
               </Tooltip>
+            )}
+            {props.fileUpload && myFilesEnabled && (
+              <Tooltip
+                message={t('myFiles.pick_title')}
+                position="center"
+                topPosition="-top-16"
+                nowrap>
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => setPickingMyFiles(true)}
+                  className="flex items-center justify-center rounded-xl border border-gray-400 bg-white p-2 align-bottom text-xl text-gray-400 hover:brightness-75">
+                  <PiFolderOpen />
+                </button>
+              </Tooltip>
+            )}
+            {pickingMyFiles && (
+              <MyFilePickerDialog
+                accept={props.accept ?? []}
+                onClose={() => setPickingMyFiles(false)}
+                onPick={(files) => {
+                  if (props.fileLimit && props.accept) {
+                    uploadFiles(files, props.fileLimit, props.accept);
+                  }
+                }}
+              />
             )}
             {props.reasoning && (
               <Tooltip

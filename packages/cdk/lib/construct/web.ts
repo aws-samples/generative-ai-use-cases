@@ -55,6 +55,7 @@ export interface WebProps {
   readonly domainName?: string | null;
   readonly hostedZoneId?: string | null;
   readonly useCaseBuilderEnabled: boolean;
+  readonly myFilesEnabled: boolean;
   readonly hiddenUseCases: HiddenUseCases;
   // Microphone button in the chat input (voice input with Transcribe)
   readonly voiceInputEnabled: boolean;
@@ -299,6 +300,7 @@ export class Web extends Construct {
         VITE_APP_INLINE_AGENTS: props.inlineAgents.toString(),
         VITE_APP_USE_CASE_BUILDER_ENABLED:
           props.useCaseBuilderEnabled.toString(),
+        VITE_APP_MY_FILES_ENABLED: props.myFilesEnabled.toString(),
         VITE_APP_HIDDEN_USE_CASES: JSON.stringify(props.hiddenUseCases),
         VITE_APP_VOICE_INPUT_ENABLED: props.voiceInputEnabled.toString(),
         VITE_APP_SPEECH_TO_SPEECH_NAMESPACE: props.speechToSpeechNamespace,

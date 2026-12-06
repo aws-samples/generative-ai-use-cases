@@ -973,6 +973,58 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+## マイファイルの設定
+
+`myFilesEnabled` に `true` を指定すると、ユーザーごとのファイル置き場「マイファイル」が使えるようになります。(デフォルトは `false`)
+
+- 画面の左のメニューの下で「履歴」と「マイファイル」を切り替えます。マイファイルはフォルダのツリーで表示され、アップロード (パソコンからのドラッグ&ドロップも可)、ダウンロード、削除、フォルダの作成ができます。
+- チャットの入力欄の「マイファイルから添付」で、マイファイルのファイルをチャットに添付できます。
+- AgentCore のエージェント (Agent Builder など) が、マイファイルのファイルを一覧・読み取り・保存できます。コード実行を有効にしたエージェントは、ファイルをコード実行の環境にコピーして処理し、結果をマイファイルに保存できます。既にあるファイルは、ユーザーが求めた場合だけ置き換えます。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+  },
+};
+```
+
+### 保存場所と権限
+
+- ファイルは、マイファイル専用の S3 バケット (`GenerativeAiUseCasesStack` の `APIMyFilesBucket…`) の `users/<ユーザーの sub>/files/` に保存されます。ユーザーが削除するまで残ります。
+- チャットの添付などを置くファイル用バケットとは分けています。ファイル用バケットに付けるライフサイクルルール (自動削除) や、v5.6.0 の移行の対象にはなりません。
+- API は、Cognito で確認したユーザー本人の `users/<sub>/files/` だけを扱います。
+- AgentCore のランタイムのロールには、マイファイルへの権限がありません。ランタイムは依頼ごとに、マイファイル用のロールを、そのユーザーの `users/<sub>/files/*` だけを許すセッションポリシー付きで引き受けて使います。そのため、ランタイムで動くコードからも、他のユーザーのファイルには届きません。
+
+### 上限
+
+- 1 ファイルの上限は `myFilesMaxFileSizeMB` (MB、デフォルトは `1024`)、1 ユーザーの合計の上限は `myFilesMaxTotalSizeGB` (GB、デフォルトは `10`) で変えられます。
+- アップロードは 1 回の署名付き URL で行うため、`myFilesMaxFileSizeMB` は `5120` (5 GB) までです。
+- エージェントが保存するファイルも、同じ上限に数えます。
+- ファイルは S3 標準に保存され、容量に応じて料金がかかります。合計の上限は、ユーザー数と合わせて決めてください。
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+    myFilesMaxFileSizeMB: 5120,
+    myFilesMaxTotalSizeGB: 100,
+  },
+};
+```
+
+- エージェントが読み取れるのは 512 KB までのテキストファイルです。それ以外のファイルは、コード実行の環境にコピーして処理します。
+
+### 注意
+
+- マイファイルのバケットはスタックと一緒に削除されます (`autoDeleteObjects`)。スタックを削除すると、マイファイルのファイルも削除されます。
+- Cognito からユーザーを削除しても、そのユーザーの `users/<sub>/files/` は残ります。必要に応じて管理者が削除してください。
+- 閉域モードでは、追加の VPC エンドポイントは不要です。/etc/hosts で動作検証する場合は、マイファイルのバケット (`<バケット名>.s3.<region>.amazonaws.com`) も追加してください。
+
 ## Amazon Bedrock のモデルを変更する
 
 `parameter.ts` もしくは `cdk.json` の `modelRegion`, `modelIds`, `imageGenerationModelIds`, `videoGenerationModelIds`, `speechToSpeechModelIds` でモデルとモデルのリージョンを指定します。`modelIds` と `imageGenerationModelIds` と `videoGenerationModelIds` と `speechToSpeechModelIds` は指定したリージョンで利用できるモデルの中から利用したいモデルのリストで指定してください。AWS ドキュメントに、[モデルの一覧](https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html)と[リージョン別のモデルサポート一覧](https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html)があります。
