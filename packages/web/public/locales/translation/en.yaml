@@ -1209,7 +1209,7 @@ transcribe:
   max_speakers: Max Speakers
   max_speakers_help: Maximum number of speakers to recognize
   mic_input: Microphone Input
-  reconnect_failed: Transcription stopped because reconnection failed. Please start recording again
+  reconnect_failed: Transcription stopped because reconnection failed. Please start the transcription again
   reconnecting: Transcription connection was interrupted. Reconnecting automatically
   result_placeholder: Speech recognition results will be displayed here
   screen_audio: Screen Audio
@@ -1221,8 +1221,8 @@ transcribe:
   select_input_method: Please select from microphone input or file upload
   speaker_names: Speaker names (comma separated)
   speaker_recognition: Speaker recognition
-  start_recording: Start Recording
-  stop_recording: Stop Recording
+  start_recording: Start Transcription
+  stop_recording: Stop Transcription
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a files are available
   title: Speech Recognition
   voice_transcription: Voice Transcription

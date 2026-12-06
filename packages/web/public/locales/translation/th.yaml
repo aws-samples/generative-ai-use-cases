@@ -866,7 +866,7 @@ transcribe:
   max_speakers: จำนวนผู้พูดสูงสุด
   max_speakers_help: จำนวนผู้พูดสูงสุดในบทสนทนาที่ต้องการแยกแยะ
   mic_input: อินพุตไมโครโฟน
-  reconnect_failed: การถอดเสียงหยุดลงเนื่องจากการเชื่อมต่อใหม่ล้มเหลว กรุณาเริ่มบันทึกอีกครั้ง
+  reconnect_failed: การถอดเสียงหยุดลงเนื่องจากการเชื่อมต่อใหม่ล้มเหลว กรุณาเริ่มการถอดเสียงอีกครั้ง
   reconnecting: การเชื่อมต่อการถอดเสียงถูกขัดจังหวะ กำลังเชื่อมต่อใหม่โดยอัตโนมัติ
   result_placeholder: ข้อความที่แปลงจากเสียงของคุณ
   screen_audio: เสียงหน้าจอ
@@ -875,8 +875,8 @@ transcribe:
   select_input_method: โปรดเลือกจากอินพุตไมโครโฟนหรืออัปโหลดไฟล์
   speaker_names: ชื่อผู้พูด (คั่นด้วยเครื่องหมายจุลภาค)
   speaker_recognition: การแยกแยะผู้พูด
-  start_recording: เริ่มการบันทึก
-  stop_recording: หยุดการบันทึก
+  start_recording: เริ่มการถอดเสียง
+  stop_recording: หยุดการถอดเสียง
   supported_files: 'ไฟล์ mp3, mp4, wav, flac, ogg, amr, webm, m4a สามารถใช้ได้'
   title: แปลงเสียงพูดเป็นข้อความ
 translate:
