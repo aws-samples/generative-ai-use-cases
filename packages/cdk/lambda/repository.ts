@@ -554,7 +554,12 @@ export const setChatPinned = async (
 /** All the user's pinned chats, the most recently pinned first. */
 export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
   const res = await dynamoDbDocument.send(
-    new GetCommand({ TableName: TABLE_NAME, Key: pinsKey(_userId) })
+    // Read right after a pin or unpin, so the change must be in it
+    new GetCommand({
+      TableName: TABLE_NAME,
+      Key: pinsKey(_userId),
+      ConsistentRead: true,
+    })
   );
   const pins: Record<string, string> = res.Item?.chats ?? {};
   const createdDates = Object.keys(pins).sort(
@@ -571,7 +576,9 @@ export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
     while (keys && keys.length > 0) {
       const batch: BatchGetCommandOutput = await dynamoDbDocument.send(
         new BatchGetCommand({
-          RequestItems: { [TABLE_NAME]: { Keys: keys } },
+          RequestItems: {
+            [TABLE_NAME]: { Keys: keys, ConsistentRead: true },
+          },
         })
       );
       for (const item of batch.Responses?.[TABLE_NAME] ?? []) {

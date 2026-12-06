@@ -65,10 +65,14 @@ const ChatList: React.FC<Props> = (props) => {
   );
 
   // Pinned chats are listed on their own at the top, newest activity first
-  const searchedPinnedChats = useMemo(
-    () => sortChatsByActivity(pinnedChats.filter(matchesSearch)),
-    [pinnedChats, matchesSearch]
-  );
+  // The pinned list is fetched once, so a pinned chat that is also on a loaded
+  // page of the history takes the page's copy, which follows new messages
+  const searchedPinnedChats = useMemo(() => {
+    const loaded = new Map(chats.map((c) => [c.chatId, c]));
+    return sortChatsByActivity(
+      pinnedChats.map((c) => loaded.get(c.chatId) ?? c).filter(matchesSearch)
+    );
+  }, [chats, pinnedChats, matchesSearch]);
 
   const searchedChats = useMemo(() => {
     const pinnedIds = new Set(pinnedChats.map((c) => c.chatId));

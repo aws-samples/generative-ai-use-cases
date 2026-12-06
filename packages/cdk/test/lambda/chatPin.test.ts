@@ -113,6 +113,11 @@ describe('listPinnedChats', () => {
 
     expect(mockSend).toHaveBeenCalledTimes(2);
     expect(mockSend.mock.calls[0][0].input.Key).toEqual(PINS_KEY);
+    // Read right after a pin or unpin, so both reads are strongly consistent
+    expect(mockSend.mock.calls[0][0].input.ConsistentRead).toBe(true);
+    expect(
+      mockSend.mock.calls[1][0].input.RequestItems['test-table'].ConsistentRead
+    ).toBe(true);
     expect(
       mockSend.mock.calls[1][0].input.RequestItems['test-table'].Keys
     ).toEqual([

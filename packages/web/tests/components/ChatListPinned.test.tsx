@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import ChatList from '../../src/components/ChatList';
 
 vi.mock('react-i18next', () => ({
@@ -22,11 +22,15 @@ const chat = (id: string, title: string, pinned?: boolean) => ({
   ...(pinned ? { pinned } : {}),
 });
 
+const lists = vi.hoisted(() => ({
+  chats: [] as unknown[],
+  pinnedChats: [] as unknown[],
+}));
+
 vi.mock('../../src/hooks/useChatList', () => ({
   default: () => ({
-    // The paged history also has the pinned chat
-    chats: [chat('a', 'Pinned plan', true), chat('b', 'Daily notes')],
-    pinnedChats: [chat('a', 'Pinned plan', true)],
+    chats: lists.chats,
+    pinnedChats: lists.pinnedChats,
     setChatPinned: vi.fn(),
     loading: false,
     deleteChat: vi.fn(),
@@ -44,6 +48,30 @@ const renderList = (searchWords: string[] = []) =>
   );
 
 describe('ChatList pinned chats', () => {
+  beforeEach(() => {
+    // The paged history also has the pinned chat
+    lists.chats = [chat('a', 'Pinned plan', true), chat('b', 'Daily notes')];
+    lists.pinnedChats = [chat('a', 'Pinned plan', true)];
+  });
+
+  it('orders pinned chats by the activity on the loaded history', () => {
+    const older = `${Number(now) - 60_000}`;
+    const newer = `${Number(now) + 60_000}`;
+    const stale = (id: string, title: string) => ({
+      ...chat(id, title, true),
+      updatedDate: older,
+    });
+    // Both were fetched with old activity; 'b' has since received a message
+    lists.pinnedChats = [stale('a', 'First pin'), stale('b', 'Second pin')];
+    lists.chats = [
+      { ...stale('b', 'Second pin'), updatedDate: newer },
+      { ...stale('a', 'First pin'), updatedDate: now },
+    ];
+    renderList();
+    const titles = screen.getAllByText(/pin$/).map((e) => e.textContent);
+    expect(titles).toEqual(['Second pin', 'First pin']);
+  });
+
   it('lists pinned chats once, in their own section at the top', () => {
     renderList();
     const headings = screen.getAllByRole('heading').map((h) => h.textContent);
