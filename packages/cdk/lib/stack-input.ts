@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { logRetentionDays } from './utils/log-retention';
 
 // Base schema without refine
 const baseStackInputSchema = z.object({
@@ -240,6 +241,9 @@ const baseStackInputSchema = z.object({
   allowedIpV4AddressRanges: z.array(z.string()).nullish(),
   allowedIpV6AddressRanges: z.array(z.string()).nullish(),
   allowedCountryCodes: z.array(z.string()).nullish(),
+  // API Gateway access logs: who called which API and when
+  apiAccessLogEnabled: z.boolean().default(false),
+  apiAccessLogRetentionDays: logRetentionDays().default(365),
   // Custom Domain
   hostName: z.string().nullish(),
   domainName: z.string().nullish(),

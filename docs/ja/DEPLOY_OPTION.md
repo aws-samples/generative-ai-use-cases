@@ -1465,6 +1465,29 @@ const envs: Record<string, Partial<StackInput>> = {
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
 
+### API の呼び出しを記録する（API Gateway のアクセスログ）
+
+`apiAccessLogEnabled` に `true` を指定すると、GenU の API（API Gateway）への呼び出しを CloudWatch Logs に記録します（デフォルトは `false`）。`apiAccessLogRetentionDays` で保存期間（日数）を指定します（デフォルトは `365`）。指定できるのは CloudWatch Logs の保存期間の値（1、3、5、7、14、30、60、90、120、150、180、365、400、545、731、1096、1827、2192、2557、2922、3288、3653）です。
+
+1 回の呼び出しごとに、次の項目が JSON で 1 行記録されます: リクエスト ID、日時、ユーザー（Cognito の `sub`）、送信元 IP アドレス、User-Agent、HTTP メソッド、リソースのパス、パス、ステータスコード、レスポンスのサイズ、エラーメッセージ。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    apiAccessLogEnabled: true,
+    apiAccessLogRetentionDays: 365,
+  },
+};
+```
+
+> [!NOTE]
+> チャットなどの回答（ストリーミング）は API Gateway を通らず Lambda を直接呼ぶため、このログには残りません。モデルの呼び出しは[ユーザー別・ユースケース別に集計する](#ユーザー別ユースケース別に集計する)のタグでユーザーと結び付けられます。ログは GenU のスタックと一緒に作られ、スタックを削除すると削除されます。保存期間より長く残す必要がある場合は、S3 などへエクスポートしてください。
+>
+> `apiAccessLogEnabled` を `false` に戻してデプロイしても、API Gateway のステージのアクセスログの設定は残ります（ロググループは削除されます）。`aws apigateway update-stage --rest-api-id <API の ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings` で外してください。
+
 ### SAML 認証
 
 Google Workspace や Microsoft Entra ID (旧 Azure Active Directory) などの IdP が提供する SAML 認証機能と連携ができます。次に詳細な連携手順があります。こちらもご活用ください。
