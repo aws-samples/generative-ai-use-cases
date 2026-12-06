@@ -20,6 +20,55 @@ export type TraceItem =
 // model wrote before the call can run straight into it
 const OPEN_FENCE = /^(.*?)```([\w.:-]+)\s*$/;
 const CLOSE_FENCE = /^```\s*$/;
+// A tool call that starts while a block is open: on a line of its own, or
+// straight after the fence that closes the block (the trace has no line
+// break between a note and the next call)
+const OPEN_IN_BLOCK = /^(```)?```([\w.:-]+)\s*$/;
+
+// Code blocks the model writes in its notes, named after their language
+const CODE_LANGUAGES = new Set([
+  'bash',
+  'c',
+  'cpp',
+  'csharp',
+  'css',
+  'csv',
+  'diff',
+  'go',
+  'html',
+  'ini',
+  'java',
+  'javascript',
+  'js',
+  'json',
+  'json5',
+  'jsonc',
+  'jsx',
+  'markdown',
+  'md',
+  'mermaid',
+  'plaintext',
+  'py',
+  'python',
+  'ruby',
+  'rust',
+  'sh',
+  'shell',
+  'sql',
+  'text',
+  'toml',
+  'ts',
+  'tsx',
+  'txt',
+  'typescript',
+  'xml',
+  'yaml',
+  'yml',
+  'zsh',
+]);
+
+const isCodeLanguage = (name: string): boolean =>
+  CODE_LANGUAGES.has(name.toLowerCase());
 
 // A tool's input is JSON; a code block with anything else is an example the
 // model wrote in its notes, not a tool call
@@ -43,7 +92,7 @@ export const parseTrace = (trace: string): TraceItem[] => {
   const endStep = (closed: boolean) => {
     if (!step) return;
     const input = step.input.join('\n').trim();
-    if (looksLikeInput(input)) {
+    if (!isCodeLanguage(step.tool) && looksLikeInput(input)) {
       flushNote();
       items.push({ kind: 'step', tool: step.tool, input, closed });
     } else {
@@ -55,12 +104,19 @@ export const parseTrace = (trace: string): TraceItem[] => {
 
   for (const line of trace.split('\n')) {
     if (step) {
-      // The input is left as it is, even when it holds backticks
       if (CLOSE_FENCE.test(line)) {
         endStep(true);
-      } else {
-        step.input.push(line);
+        continue;
       }
+      // Another call starts: the block before it ends here, closed or not
+      const next = OPEN_IN_BLOCK.exec(line);
+      if (next) {
+        endStep(!!next[1]);
+        step = { tool: next[2], input: [] };
+        continue;
+      }
+      // The input is left as it is, even when it holds backticks
+      step.input.push(line);
       continue;
     }
     const open = OPEN_FENCE.exec(line);
@@ -101,6 +157,10 @@ const parseInput = (input: string): Record<string, unknown> | undefined => {
 const str = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
+// A string, or the first string of a list (such as several URLs)
+const strOrFirst = (value: unknown): string | undefined =>
+  Array.isArray(value) ? str(value.find((v) => str(v))) : str(value);
+
 const firstString = (input?: Record<string, unknown>): string | undefined => {
   if (!input) return undefined;
   for (const value of Object.values(input)) {
@@ -131,8 +191,16 @@ export const describeStep = (tool: string, input: string): StepDescription => {
     lower.includes('tavily-search')
   )
     return { key: 'web_search', detail: str(args?.query) ?? str(args?.q) };
-  if (lower === 'webfetch' || lower === 'fetch' || lower.includes('extract'))
-    return { key: 'read_page', detail: str(args?.url) ?? str(args?.urls) };
+  if (
+    lower === 'webfetch' ||
+    lower === 'fetch' ||
+    lower.includes('tavily_extract') ||
+    lower.includes('tavily-extract')
+  )
+    return {
+      key: 'read_page',
+      detail: strOrFirst(args?.url) ?? strOrFirst(args?.urls),
+    };
   if (
     lower.includes('code_interpreter') ||
     lower.includes('execute_code') ||

@@ -94,6 +94,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
     [chatContent?.trace]
   );
   const showSteps = hasSteps(traceItems);
+  const stepCount = countSteps(traceItems);
   const answering = useAnswerAfterSteps(
     chatContent?.trace,
     chatContent?.content
@@ -231,11 +232,12 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                   <summary className="text-sm" onClick={toggleOpenTrace}>
                     <div className="inline-flex max-w-full items-center gap-2 align-middle">
                       <span className="font-semibold">
-                        {t('trace_step.summary', {
-                          count: countSteps(traceItems),
-                        })}
+                        {stepCount > 0
+                          ? t('trace_step.summary', { count: stepCount })
+                          : // Only the tools were got ready so far
+                            t('trace_step.prepare_tools')}
                       </span>
-                      {props.loading && (
+                      {props.loading && !answering && (
                         <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 text-xs text-orange-800">
                           <span
                             aria-hidden="true"

@@ -29,6 +29,16 @@ describe('useAnswerAfterSteps', () => {
     expect(result.current).toBe(false);
   });
 
+  it('is true when the notes and the answer arrive at once', () => {
+    // The research agent sends its notes and its report together
+    const { result, rerender } = renderHook(
+      ({ trace, content }) => useAnswerAfterSteps(trace, content),
+      { initialProps: { trace: step, content: '' } }
+    );
+    rerender({ trace: step + 'Done looking.', content: 'The report.' });
+    expect(result.current).toBe(true);
+  });
+
   it('is false for a saved answer shown as it is', () => {
     const { result } = renderHook(() => useAnswerAfterSteps(step, 'Done.'));
     expect(result.current).toBe(false);

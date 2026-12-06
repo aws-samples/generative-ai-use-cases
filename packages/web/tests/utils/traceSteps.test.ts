@@ -95,6 +95,56 @@ describe('parseTrace', () => {
     ]);
   });
 
+  it('keeps a JSON example in the notes rather than reading it as a step', () => {
+    const items = parseTrace(
+      'The result looks like:\n```json\n{"id":1}\n```\nso I will search.```web_search\n{"query":"x"}\n```\n'
+    );
+    expect(items.filter((i) => i.kind === 'step')).toEqual([
+      {
+        kind: 'step',
+        tool: 'web_search',
+        input: '{"query":"x"}',
+        closed: true,
+      },
+    ]);
+    expect(items[0]).toEqual({
+      kind: 'note',
+      text: 'The result looks like:\n```json\n{"id":1}\n```\nso I will search.',
+    });
+  });
+
+  it('reads a tool call that runs straight on from the fence of a code block', () => {
+    // A note that ends with a code block, then the next call with no line
+    // break between them
+    const items = parseTrace(
+      'Plan:\n```json\n[{"step":1}]\n``````tavily_search\n{"query":"a"}\n```\n'
+    );
+    expect(items).toEqual([
+      { kind: 'note', text: 'Plan:\n```json\n[{"step":1}]\n```' },
+      {
+        kind: 'step',
+        tool: 'tavily_search',
+        input: '{"query":"a"}',
+        closed: true,
+      },
+    ]);
+  });
+
+  it('reads a tool call after a code block that was never closed', () => {
+    const items = parseTrace(
+      'For example:\n```python\nprint(1)\n```web_search\n{"query":"y"}\n```\n'
+    );
+    expect(items).toEqual([
+      { kind: 'note', text: 'For example:\n```python\nprint(1)' },
+      {
+        kind: 'step',
+        tool: 'web_search',
+        input: '{"query":"y"}',
+        closed: true,
+      },
+    ]);
+  });
+
   it('finds no steps in a trace without tool calls', () => {
     expect(hasSteps(parseTrace('Thinking about the question'))).toBe(false);
     expect(hasSteps(parseTrace(''))).toBe(false);
@@ -143,6 +193,19 @@ describe('describeStep', () => {
       key: 'read_aws_docs',
       detail: 'https://aws.amazon.com/s3/pricing/',
     });
+  });
+
+  it('shows the first page of a tool that reads several', () => {
+    expect(
+      describeStep(
+        'mcp__tavily-remote-mcp__tavily_extract',
+        '{"urls":["https://aws.amazon.com/s3/","https://aws.amazon.com/ec2/"]}'
+      )
+    ).toEqual({ key: 'read_page', detail: 'https://aws.amazon.com/s3/' });
+  });
+
+  it('does not read a tool as reading a page only because its name has extract', () => {
+    expect(describeStep('extract_text', '{"file":"a.pdf"}').key).toBe('other');
   });
 
   it('falls back to the tool name and its first text argument', () => {
