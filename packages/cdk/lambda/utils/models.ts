@@ -24,6 +24,7 @@ import {
   ConverseStreamOutput,
   ConversationRole,
   ContentBlock,
+  GuardrailConverseImageFormat,
   Message,
 } from '@aws-sdk/client-bedrock-runtime';
 import {
@@ -234,22 +235,44 @@ const BLANK_TEXT_PLACEHOLDER = {
 // one earlier reply with, say, a URL in it (shown to the user, since replies
 // are checked asynchronously) blocks every later message of the chat. With
 // guardContent in a request, Bedrock checks only what is in it, so all user
-// text goes in it and the replies stay out. Wrapping only the newest user text
-// is not enough: a user message that was blocked stays in the history, and it
-// would reach the model unchecked on the next turn.
-const guardUserText = (conversation: Message[]): Message[] =>
+// text and images go in it and the replies stay out. Wrapping only the newest
+// user text is not enough: a user message that was blocked stays in the
+// history, and it would reach the model unchecked on the next turn.
+// guardContent takes only PNG and JPEG images; GIF and WebP stay as they are,
+// as Bedrock can't check them (a guardrail with image filters rejects them).
+const GUARDABLE_IMAGE_FORMATS: string[] = Object.values(
+  GuardrailConverseImageFormat
+);
+
+const guardUserContent = (block: ContentBlock): ContentBlock => {
+  if (block.text !== undefined) {
+    return {
+      guardContent: { text: { text: block.text } },
+    } as ContentBlock.GuardContentMember;
+  }
+  if (
+    block.image?.format &&
+    GUARDABLE_IMAGE_FORMATS.includes(block.image.format)
+  ) {
+    return {
+      guardContent: {
+        image: {
+          format: block.image.format as GuardrailConverseImageFormat,
+          source: block.image.source,
+        },
+      },
+    } as ContentBlock.GuardContentMember;
+  }
+  return block;
+};
+
+const guardUserContents = (conversation: Message[]): Message[] =>
   conversation.map((message) =>
     message.role !== ConversationRole.USER
       ? message
       : {
           ...message,
-          content: (message.content ?? []).map((block) =>
-            block.text !== undefined
-              ? ({
-                  guardContent: { text: { text: block.text } },
-                } as ContentBlock.GuardContentMember)
-              : block
-          ),
+          content: (message.content ?? []).map(guardUserContent),
         }
   );
 
@@ -350,7 +373,7 @@ const createConverseCommandInput = (
 
   const guardrailConfig = createGuardrailConfig();
   const guardedConversation = guardrailConfig
-    ? guardUserText(conversation)
+    ? guardUserContents(conversation)
     : conversation;
 
   // Apply prompt caching

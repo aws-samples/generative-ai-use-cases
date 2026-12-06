@@ -326,6 +326,48 @@ describe('guardrail', () => {
     });
   });
 
+  // guardContent takes only PNG and JPEG; Bedrock can't check GIF or WebP
+  it('has Bedrock check the PNG and JPEG images of a user message', async () => {
+    process.env.GUARDRAIL_IDENTIFIER = 'abc123';
+    process.env.GUARDRAIL_VERSION = 'DRAFT';
+    const image = (name: string, mediaType: string) => ({
+      type: 'image' as const,
+      name,
+      source: { type: 'base64' as const, mediaType, data: 'YQ==' },
+    });
+    const input = await build([
+      { role: 'system', content: 'You are a helpful assistant.' },
+      {
+        role: 'user',
+        content: 'What is in these images?',
+        extraData: [
+          image('a.png', 'image/png'),
+          image('b.jpg', 'image/jpeg'),
+          image('c.gif', 'image/gif'),
+          image('d.webp', 'image/webp'),
+        ],
+      },
+    ]);
+    const content = input.messages?.[0].content;
+    expect(content?.map((block) => Object.keys(block)[0])).toEqual([
+      'guardContent',
+      'guardContent',
+      'image',
+      'image',
+      'guardContent',
+      'cachePoint',
+    ]);
+    expect(content?.[0]).toEqual({
+      guardContent: {
+        image: { format: 'png', source: { bytes: Buffer.from('a') } },
+      },
+    });
+    expect(content?.[1]).toMatchObject({
+      guardContent: { image: { format: 'jpeg' } },
+    });
+    expect(content?.[2]).toMatchObject({ image: { format: 'gif' } });
+  });
+
   it('sends plain text without a guardrail', async () => {
     const input = await build(chat);
     expect(input.guardrailConfig).toBeUndefined();
