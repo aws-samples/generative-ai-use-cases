@@ -13,6 +13,7 @@ import {
   PiUsersThree,
   PiWrench,
 } from 'react-icons/pi';
+import Markdown from './Markdown';
 import {
   TraceItem,
   detailLink,
@@ -148,9 +149,11 @@ type Props = {
   loading?: boolean;
   // Whether the answer itself is being written, after the steps
   answering?: boolean;
+  // Keeps the ids of the notes' Markdown apart from other messages
+  prefix?: string;
 };
 
-const TraceSteps: React.FC<Props> = ({ items, loading, answering }) => (
+const TraceSteps: React.FC<Props> = ({ items, loading, answering, prefix }) => (
   <ol className="relative mt-3">
     {items.map((item, idx) => {
       const last = idx === items.length - 1;
@@ -159,12 +162,18 @@ const TraceSteps: React.FC<Props> = ({ items, loading, answering }) => (
           <li key={idx} className="relative flex gap-3 pb-3">
             {!last && <Connector top="top-0" />}
             <span className="w-7 shrink-0" />
-            <div className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-1.5 text-sm italic leading-relaxed text-gray-600">
+            <div className="flex min-w-0 flex-1 items-start gap-2 rounded-lg bg-gray-50 px-3 py-1.5 text-gray-600">
               <PiChatCircleText
                 aria-hidden="true"
-                className="mt-1 size-3.5 shrink-0 text-gray-400"
+                className="mt-1.5 size-3.5 shrink-0 text-gray-400"
               />
-              <span className="whitespace-pre-wrap">{item.text}</span>
+              {/* Notes are written in Markdown, like the answer */}
+              <Markdown
+                className="prose-sm min-w-0 text-gray-600"
+                prefix={`${prefix ?? 'trace'}-note-${idx}`}
+                generating={!!loading && last}>
+                {item.text}
+              </Markdown>
             </div>
           </li>
         );

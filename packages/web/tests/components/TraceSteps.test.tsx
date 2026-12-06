@@ -8,6 +8,13 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+// The notes go through the Markdown renderer, tested on its own
+vi.mock('../../src/components/Markdown', () => ({
+  default: ({ children }: { children: string }) => (
+    <div data-testid="note-markdown">{children}</div>
+  ),
+}));
+
 import TraceSteps from '../../src/components/TraceSteps';
 import { TraceItem } from '../../src/utils/traceSteps';
 
@@ -83,8 +90,10 @@ describe('TraceSteps', () => {
     ).toHaveLength(2);
   });
 
-  it('shows the notes between the steps', () => {
+  it('shows the notes between the steps, as Markdown', () => {
     render(<TraceSteps items={items} />);
-    expect(screen.getByText('Check the official page.')).toBeTruthy();
+    expect(screen.getByTestId('note-markdown').textContent).toBe(
+      'Check the official page.'
+    );
   });
 });

@@ -251,6 +251,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                     </div>
                   </summary>
                   <TraceSteps
+                    prefix={`${props.idx}-trace`}
                     items={traceItems}
                     loading={props.loading}
                     answering={answering}
