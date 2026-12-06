@@ -17,6 +17,7 @@ import {
 } from 'novel';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { TableEscape } from './extensions/TableEscape';
+import { TableDragDrop } from './extensions/TableDragDrop';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
@@ -159,6 +160,7 @@ export const defaultExtensions = [
   TableHeader,
   TableCell,
   TableEscape,
+  TableDragDrop,
   TiptapUnderline,
   markdownExtension,
   HighlightExtension,
