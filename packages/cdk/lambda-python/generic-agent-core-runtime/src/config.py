@@ -161,3 +161,21 @@ def supports_prompt_cache(model_id: str) -> bool:
 def supports_tools_cache(model_id: str) -> bool:
     """Check if a model supports tools caching"""
     return "tools" in get_supported_cache_fields(model_id)
+
+
+def _clean_tag(value: str) -> str:
+    """Bedrock accepts a restricted character set; keep to the safe subset"""
+    return re.sub(r"[^A-Za-z0-9_-]", "", value)[:256]
+
+
+def get_request_metadata(user_sub: str | None, agent_id: str | None) -> dict[str, str]:
+    """Tags for the model calls of an agent, as the Lambda functions set them
+    (lambda/utils/requestMetadata.ts). They land in the model invocation logs,
+    so agent usage can be grouped by user and use case. The user is the
+    verified Cognito sub; the use case is the page the agent runs on."""
+    metadata = {"genu": "genu"}
+    user = _clean_tag(user_sub or "")
+    if user:
+        metadata["genu_user"] = user
+    metadata["genu_usecase"] = "agent-builder" if agent_id else "agent-core"
+    return metadata
