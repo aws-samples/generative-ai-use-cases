@@ -36,7 +36,6 @@ describe('API Gateway access logs', () => {
 
   it('go to a log group kept for the given days', () => {
     const template = templateOf({
-      apiAccessLogEnabled: true,
       apiAccessLogRetentionDays: 90,
     });
     const setting = stage(template).AccessLogSetting;

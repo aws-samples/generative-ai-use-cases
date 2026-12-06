@@ -1452,7 +1452,7 @@ npx -w packages/cdk cdk bootstrap --region us-east-1
 
 ### Record the API Calls (API Gateway Access Logs)
 
-Set `apiAccessLogEnabled` to `true` to record the calls to the GenU API (API Gateway) in CloudWatch Logs (default `false`). Set how many days to keep them with `apiAccessLogRetentionDays` (default `365`). It accepts the retention periods of CloudWatch Logs (1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653).
+Set `apiAccessLogRetentionDays` to the number of days to keep the logs to record the calls to the GenU API (API Gateway) in CloudWatch Logs (default: unset, off). It accepts the retention periods of CloudWatch Logs (1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653).
 
 Each call is recorded as one line of JSON with: the request ID, the time, the user (the Cognito `sub`), the source IP address, the User-Agent, the HTTP method, the resource path, the path, the status code, the response length and the error message.
 
@@ -1462,7 +1462,6 @@ Each call is recorded as one line of JSON with: the request ID, the time, the us
 // parameter.ts
 const envs: Record<string, Partial<StackInput>> = {
   dev: {
-    apiAccessLogEnabled: true,
     apiAccessLogRetentionDays: 365,
   },
 };
@@ -1471,7 +1470,7 @@ const envs: Record<string, Partial<StackInput>> = {
 > [!NOTE]
 > The streamed answers of the chat and other use cases call Lambda directly, not through API Gateway, so they are not in this log. Their model calls can be tied to the user with the tags in [Usage by User and Use Case](#usage-by-user-and-use-case). The log group is created with the GenU stack and deleted with it. To keep the logs longer than the retention period, export them to S3 or elsewhere.
 >
-> Setting `apiAccessLogEnabled` back to `false` and deploying deletes the log group, but leaves the access log setting on the API Gateway stage. Remove it with `aws apigateway update-stage --rest-api-id <API ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings`.
+> Unsetting `apiAccessLogRetentionDays` and deploying deletes the log group, but leaves the access log setting on the API Gateway stage. Remove it with `aws apigateway update-stage --rest-api-id <API ID> --stage-name api --patch-operations op=remove,path=/accessLogSettings`.
 
 ### SAML Authentication
 

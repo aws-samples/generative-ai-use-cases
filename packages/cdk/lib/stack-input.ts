@@ -241,9 +241,9 @@ const baseStackInputSchema = z.object({
   allowedIpV4AddressRanges: z.array(z.string()).nullish(),
   allowedIpV6AddressRanges: z.array(z.string()).nullish(),
   allowedCountryCodes: z.array(z.string()).nullish(),
-  // API Gateway access logs: who called which API and when
-  apiAccessLogEnabled: z.boolean().default(false),
-  apiAccessLogRetentionDays: logRetentionDays().default(365),
+  // API Gateway access logs (who called which API and when): days to keep
+  // them. Unset leaves the access logs off
+  apiAccessLogRetentionDays: logRetentionDays().nullish(),
   // Custom Domain
   hostName: z.string().nullish(),
   domainName: z.string().nullish(),
