@@ -55,10 +55,12 @@ chat:
   history_today: วันนี้
   history_yesterday: เมื่อวาน
   initialize: เริ่มต้นใหม่
+  more_actions: การดำเนินการเพิ่มเติม
   open_link: เปิดลิงก์
   pin: ปักหมุด
   pinned: ปักหมุดแล้ว
   prompt_examples: ตัวอย่าง prompt
+  rename: เปลี่ยนชื่อ
   save: บันทึก
   saved_system_prompts: System Prompts ที่บันทึกไว้
   search_by_title: ค้นหาตามชื่อเรื่อง

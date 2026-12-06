@@ -202,10 +202,12 @@ chat:
   history_today: Today
   history_yesterday: Yesterday
   initialize: Initialize
+  more_actions: More actions
   open_link: Open Link
   pin: Pin
   pinned: Pinned
   prompt_examples: Prompt Examples
+  rename: Rename
   save: Save
   saved_system_prompts: Saved System Prompts
   search_by_title: Search by title

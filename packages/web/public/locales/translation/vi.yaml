@@ -55,10 +55,12 @@ chat:
   history_today: Hôm nay
   history_yesterday: Hôm qua
   initialize: Khởi tạo
+  more_actions: Thao tác khác
   open_link: Mở liên kết
   pin: Ghim
   pinned: Đã ghim
   prompt_examples: Ví dụ prompt
+  rename: Đổi tên
   save: Lưu
   saved_system_prompts: System prompt đã lưu
   search_by_title: Tìm kiếm theo tiêu đề

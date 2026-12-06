@@ -8,16 +8,9 @@ import React, {
 } from 'react';
 import { BaseProps } from '../@types/common';
 import { Link } from 'react-router-dom';
-import {
-  PiCheck,
-  PiPencilLine,
-  PiPushPin,
-  PiPushPinFill,
-  PiPushPinSlash,
-  PiTrash,
-  PiX,
-} from 'react-icons/pi';
+import { PiCheck, PiPushPinFill, PiX } from 'react-icons/pi';
 import ButtonIcon from './ButtonIcon';
+import ChatListItemMenu from './ChatListItemMenu';
 import { Chat } from 'generative-ai-use-cases';
 import { decomposeId } from '../utils/ChatUtils';
 import { getUseCaseIcon } from '../utils/UseCaseIconMap';
@@ -180,29 +173,16 @@ const ChatListItem: React.FC<Props> = (props) => {
                 </div>
               )}
             {props.active && !editing && (
-              <>
-                {props.onPin && (
-                  <ButtonIcon
-                    title={props.chat.pinned ? t('chat.unpin') : t('chat.pin')}
-                    onClick={() => {
-                      props.onPin?.(props.chat, !props.chat.pinned);
-                    }}>
-                    {props.chat.pinned ? <PiPushPinSlash /> : <PiPushPin />}
-                  </ButtonIcon>
-                )}
-                <ButtonIcon
-                  onClick={() => {
-                    setEditing(true);
-                  }}>
-                  <PiPencilLine />
-                </ButtonIcon>
-                <ButtonIcon
-                  onClick={() => {
-                    setOpenDialog(true);
-                  }}>
-                  <PiTrash />
-                </ButtonIcon>
-              </>
+              <ChatListItemMenu
+                pinned={!!props.chat.pinned}
+                onPin={
+                  props.onPin
+                    ? () => props.onPin?.(props.chat, !props.chat.pinned)
+                    : undefined
+                }
+                onRename={() => setEditing(true)}
+                onDelete={() => setOpenDialog(true)}
+              />
             )}
             {editing && (
               <>

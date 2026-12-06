@@ -192,10 +192,12 @@ chat:
   history_today: 今日
   history_yesterday: 昨日
   initialize: 初期化
+  more_actions: その他の操作
   open_link: リンクを開く
   pin: ピン留めする
   pinned: ピン留め済み
   prompt_examples: プロンプト例
+  rename: 名前を変更
   save: 保存
   saved_system_prompts: 保存したシステムプロンプト
   search_by_title: 件名で検索
