@@ -188,8 +188,10 @@ pre {
   @apply my-4 overflow-x-auto;
 }
 
+/* The wrapper scrolls horizontally, so the table's own (prose) margins would
+   not collapse with the surrounding ones and leave a gap inside it */
 .ProseMirror table {
-  @apply w-full table-fixed border-collapse overflow-hidden;
+  @apply m-0 w-full table-fixed border-collapse overflow-hidden;
 }
 
 /* Column resizing: drag the right edge of a cell */
