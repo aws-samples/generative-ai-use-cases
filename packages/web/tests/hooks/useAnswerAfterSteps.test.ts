@@ -39,6 +39,21 @@ describe('useAnswerAfterSteps', () => {
     expect(result.current).toBe(true);
   });
 
+  it('measures from the shorter answer when a step takes a note out of it', () => {
+    const { result, rerender } = renderHook(
+      ({ trace, content }) => useAnswerAfterSteps(trace, content),
+      { initialProps: { trace: '', content: 'Let me check the docs.' } }
+    );
+    // The note moves to the trace with the call
+    rerender({ trace: 'Let me check the docs.\n' + step, content: '' });
+    expect(result.current).toBe(false);
+    rerender({
+      trace: 'Let me check the docs.\n' + step,
+      content: 'It is 42.',
+    });
+    expect(result.current).toBe(true);
+  });
+
   it('is false for a saved answer shown as it is', () => {
     const { result } = renderHook(() => useAnswerAfterSteps(step, 'Done.'));
     expect(result.current).toBe(false);

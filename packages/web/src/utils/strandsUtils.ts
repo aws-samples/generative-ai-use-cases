@@ -465,11 +465,23 @@ type ContentBlockType = 'text' | 'toolUse' | 'reasoning' | null;
 /**
  * Stateful stream processor for Strands events
  */
+export type StrandsProcessedEvent = {
+  text: string;
+  trace?: string;
+  metadata?: Metadata;
+  // Text already added to the answer that is a note before a tool call: it
+  // is moved from the end of the answer to the trace, ahead of `trace`
+  moveToTrace?: string;
+};
+
 export class StrandsStreamProcessor {
   private currentContentBlockType: ContentBlockType = null;
   private toolUseBuffer: string = '';
   private textBuffer: string = ''; // Text buffer for research agent
   private isResearchAgent: boolean = false; // Flag to identify research agent
+  // The text added to the answer since the latest tool call. When another
+  // call follows it, it was a note on the way, not the answer
+  private textSinceToolCall: string = '';
 
   /**
    * Set whether this is a research agent request
@@ -481,9 +493,15 @@ export class StrandsStreamProcessor {
   /**
    * Process a streaming event and return formatted content
    */
-  processEvent(
-    eventText: string
-  ): { text: string; trace?: string; metadata?: Metadata } | null {
+  processEvent(eventText: string): StrandsProcessedEvent | null {
+    const processed = this.processEventInner(eventText);
+    if (processed?.text && !this.isResearchAgent) {
+      this.textSinceToolCall += processed.text;
+    }
+    return processed;
+  }
+
+  private processEventInner(eventText: string): StrandsProcessedEvent | null {
     try {
       const parsedEvent = JSON.parse(eventText);
       const streamEvent = parsedEvent.event as StrandsStreamEvent;
@@ -512,10 +530,21 @@ export class StrandsStreamProcessor {
           this.currentContentBlockType = 'toolUse';
           this.toolUseBuffer = '';
           const fence = `\`\`\`${start.toolUse.name}\n`;
-          // What the research agent wrote before this call is a note on the
-          // way: put it in the trace now, so it stays before the call
-          const note = this.isResearchAgent ? this.takeNote() : '';
-          return { text: '', trace: note ? `${note}\n${fence}` : fence };
+          // What the agent wrote before this call is a note on the way: put
+          // it in the trace now, so it stays before the call. The research
+          // agent's text is still buffered; another agent's has been added to
+          // the answer, and is moved out of it
+          if (this.isResearchAgent) {
+            const note = this.takeNote();
+            return { text: '', trace: note ? `${note}\n${fence}` : fence };
+          }
+          const moveToTrace = this.textSinceToolCall;
+          this.textSinceToolCall = '';
+          return {
+            text: '',
+            trace: fence,
+            ...(moveToTrace.trim() && { moveToTrace }),
+          };
         }
       }
 
@@ -680,5 +709,6 @@ export class StrandsStreamProcessor {
     this.currentContentBlockType = null;
     this.toolUseBuffer = '';
     this.textBuffer = '';
+    this.textSinceToolCall = '';
   }
 }

@@ -24,6 +24,57 @@ const run = (events: object[]) => {
   return { trace, answer };
 };
 
+// What a Strands agent's processed events add up to: the answer, the trace,
+// and the text moved from the answer to the trace, as the chat applies them
+const runStrands = (events: object[]) => {
+  const processor = new StrandsStreamProcessor();
+  let trace = '';
+  let answer = '';
+  for (const event of events) {
+    const result = processor.processEvent(JSON.stringify({ event }));
+    if (result?.moveToTrace && answer.endsWith(result.moveToTrace)) {
+      answer = answer.slice(0, -result.moveToTrace.length);
+      trace += `${result.moveToTrace.trim()}\n`;
+    }
+    trace += result?.trace ?? '';
+    answer += result?.text ?? '';
+  }
+  return { trace, answer };
+};
+
+describe('StrandsStreamProcessor for a Strands agent', () => {
+  it('moves the text written before a tool call from the answer to the notes', () => {
+    const { trace, answer } = runStrands([
+      { messageStart: { role: 'assistant' } },
+      text('Let me check '),
+      text('the docs.'),
+      { contentBlockStop: {} },
+      ...toolCall('search_documentation', '{"search_phrase":"S3"}'),
+      { messageStart: { role: 'assistant' } },
+      text('S3 Vectors stores vectors.'),
+      { contentBlockStop: {} },
+    ]);
+
+    expect(parseTrace(trace)).toEqual([
+      { kind: 'note', text: 'Let me check the docs.' },
+      {
+        kind: 'step',
+        tool: 'search_documentation',
+        input: '{"search_phrase":"S3"}',
+        closed: true,
+      },
+    ]);
+    expect(answer).toBe('S3 Vectors stores vectors.\n');
+  });
+
+  it('moves nothing when the call comes first', () => {
+    const processor = new StrandsStreamProcessor();
+    const [start] = toolCall('time', '{}');
+    const result = processor.processEvent(JSON.stringify({ event: start }));
+    expect(result).toEqual({ text: '', trace: '```time\n' });
+  });
+});
+
 describe('StrandsStreamProcessor for the research agent', () => {
   it('keeps each note before the tool call that follows it', () => {
     const { trace, answer } = run([
