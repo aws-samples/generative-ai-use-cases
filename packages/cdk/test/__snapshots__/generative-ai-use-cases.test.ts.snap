@@ -13496,6 +13496,9 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "MODEL_REGION": "us-east-1",
             "QUERY_DECOMPOSITION_ENABLED": "false",
             "RERANKING_MODEL_ID": "",
+            "STATS_TABLE_NAME": {
+              "Ref": "DatabaseStatsTable9C709761",
+            },
             "USER_POOL_CLIENT_ID": {
               "Ref": "AuthUserPoolclientA74673A9",
             },
@@ -13632,6 +13635,18 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
                       },
                       "/*",
                     ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "dynamodb:UpdateItem",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DatabaseStatsTable9C709761",
+                    "Arn",
                   ],
                 },
               ],
@@ -26816,6 +26831,9 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "MODEL_REGION": "us-east-1",
             "QUERY_DECOMPOSITION_ENABLED": "false",
             "RERANKING_MODEL_ID": "",
+            "STATS_TABLE_NAME": {
+              "Ref": "DatabaseStatsTable9C709761",
+            },
             "USER_POOL_CLIENT_ID": {
               "Ref": "AuthUserPoolclientA74673A9",
             },
@@ -26922,6 +26940,18 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
                       },
                       "/*",
                     ],
+                  ],
+                },
+              ],
+            },
+            {
+              "Action": "dynamodb:UpdateItem",
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "DatabaseStatsTable9C709761",
+                    "Arn",
                   ],
                 },
               ],

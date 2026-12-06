@@ -28,7 +28,8 @@ export const useWriter = () => {
     );
 
     const stream = await predictStream({
-      id: '1',
+      // The use case, for the usage statistics and the usage tags
+      id: '/writer',
       messages,
       model: overrideModel || {
         type: 'bedrock',

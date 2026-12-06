@@ -1,5 +1,9 @@
 import { Handler, Context } from 'aws-lambda';
-import { PredictRequest } from 'generative-ai-use-cases';
+import {
+  PredictRequest,
+  StreamingChunk,
+  TokenUsage,
+} from 'generative-ai-use-cases';
 import { canAccessFile, fileBucketKey } from '@generative-ai-use-cases/common';
 import api from './utils/api';
 import { defaultModel } from './utils/models';
@@ -12,6 +16,7 @@ import {
   resolveAttachments,
 } from './utils/attachments';
 import { extractDocuments } from './utils/attachmentText';
+import { recordTokenUsage } from './repository';
 
 declare global {
   namespace awslambda {
@@ -24,6 +29,26 @@ declare global {
     ): Handler;
   }
 }
+
+// Use cases that do not save their messages, so their usage statistics are
+// recorded here from the stream. The others are counted when their messages
+// are saved (#1463).
+const USAGE_RECORDED_ON_STREAM = ['/writer'];
+
+/** The usage the model reports in the chunks of a stream, if any */
+export const usageInChunks = (chunks: string): TokenUsage | undefined => {
+  let usage: TokenUsage | undefined;
+  for (const line of chunks.split('\n')) {
+    if (!line) continue;
+    try {
+      const chunk = JSON.parse(line) as StreamingChunk;
+      usage = chunk.metadata?.usage ?? usage;
+    } catch {
+      // Not a JSON line: nothing to count
+    }
+  }
+  return usage;
+};
 
 /**
  * S3 references are read with this function's role: images and documents by
@@ -94,6 +119,9 @@ export const handler = awslambda.streamifyResponse(
       responseStream.end();
       return;
     }
+    const recordUsage =
+      !!userSub && USAGE_RECORDED_ON_STREAM.includes(event.id);
+    let usage: TokenUsage | undefined;
     for await (const token of api[model.type].invokeStream?.(
       model,
       messages,
@@ -102,7 +130,18 @@ export const handler = awslambda.streamifyResponse(
       bedrockRequestMetadata({ userSub, id: event.id })
     ) ?? []) {
       responseStream.write(token);
+      if (recordUsage) usage = usageInChunks(token) ?? usage;
     }
     responseStream.end();
+
+    if (recordUsage && usage) {
+      await recordTokenUsage({
+        userId: userSub!,
+        modelId: model.modelId,
+        usecase: event.id,
+        usage,
+        timestamp: Date.now(),
+      });
+    }
   }
 );

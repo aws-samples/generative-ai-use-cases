@@ -7,6 +7,7 @@ import {
   SystemContext,
   UpdateFeedbackRequest,
   ListChatsResponse,
+  TokenUsage,
   TokenUsageStats,
 } from 'generative-ai-use-cases';
 import * as crypto from 'crypto';
@@ -262,18 +263,26 @@ async function updateTokenUsage(message: RecordedMessage): Promise<void> {
     return;
   }
 
-  const timestamp = message.createdDate.split('#')[0];
-  const date = new Date(parseInt(timestamp));
-  const dateStr = date.toISOString().slice(0, 10); // YYYY-MM-DD
-  const userId = message.userId.replace('user#', '');
-  const modelId = message.llmType || 'unknown';
-  const usecase = message.usecase || 'unknown';
-  const usage = message.metadata?.usage || {
-    inputTokens: 0,
-    outputTokens: 0,
-    cacheReadInputTokens: 0,
-    cacheWriteInputTokens: 0,
-  };
+  await recordTokenUsage({
+    userId: message.userId.replace('user#', ''),
+    modelId: message.llmType || 'unknown',
+    usecase: message.usecase || 'unknown',
+    usage: message.metadata.usage,
+    timestamp: parseInt(message.createdDate.split('#')[0]),
+  });
+}
+
+// Add one model call to a user's daily usage statistics
+export async function recordTokenUsage(params: {
+  userId: string;
+  modelId: string;
+  usecase: string;
+  usage: TokenUsage;
+  // Epoch milliseconds of the call; its UTC date is the day it counts for
+  timestamp: number;
+}): Promise<void> {
+  const { userId, modelId, usecase, usage } = params;
+  const dateStr = new Date(params.timestamp).toISOString().slice(0, 10); // YYYY-MM-DD
 
   try {
     // Try to update with shallow nesting structure
