@@ -1357,7 +1357,7 @@ packages/web/src/assets/your-logo.svg
 
 ### Restore the Chat History (Point-in-Time Recovery)
 
-Set `chatHistoryPointInTimeRecoveryEnabled` to `true` to turn on point-in-time recovery (PITR) for the DynamoDB table of the chat history (chats, messages, saved system prompts and shared links) (default `false`). Chat history that was deleted or changed by mistake can be restored to any point in the last `chatHistoryPointInTimeRecoveryDays` days (1 to 35, default `35`).
+Set `chatHistoryPointInTimeRecoveryDays` to a number of days (1 to 35) to turn on point-in-time recovery (PITR) for the DynamoDB table of the chat history (chats, messages, saved system prompts and shared links) (default: unset, off). Chat history that was deleted or changed by mistake can be restored to any point in the last that many days.
 
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 
@@ -1365,14 +1365,13 @@ Set `chatHistoryPointInTimeRecoveryEnabled` to `true` to turn on point-in-time r
 // parameter.ts
 const envs: Record<string, Partial<StackInput>> = {
   dev: {
-    chatHistoryPointInTimeRecoveryEnabled: true,
     chatHistoryPointInTimeRecoveryDays: 35,
   },
 };
 ```
 
 > [!NOTE]
-> A restore creates a new table; it does not overwrite the original one. See [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). PITR is charged by the size of the table.
+> A restore creates a new table; it does not overwrite the original one. GenU does not switch to the restored table, so copy the items you need back to the original table. See [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). PITR is charged by the size of the table.
 
 ### Disable Self-Signup
 
