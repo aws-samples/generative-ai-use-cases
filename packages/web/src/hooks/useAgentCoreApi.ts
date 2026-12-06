@@ -352,6 +352,13 @@ const useAgentCoreApi = (id: string) => {
           );
         }
 
+        // The research agent's last text: the answer when it ended without
+        // a <final_report>, otherwise a note in the trace
+        const rest = processor.finish();
+        if (rest) {
+          addChunkToAssistantMessage(rest.text, rest.trace, req.model);
+        }
+
         await saveMessages();
       } catch (error) {
         // Stopped while the answer was coming: keep and save what was written
