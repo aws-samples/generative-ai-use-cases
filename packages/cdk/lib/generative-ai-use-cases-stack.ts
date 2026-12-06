@@ -196,7 +196,11 @@ export class GenerativeAiUseCasesStack extends Stack {
     });
 
     // Database
-    const database = new Database(this, 'Database');
+    const database = new Database(this, 'Database', {
+      pointInTimeRecoveryDays: params.chatHistoryPointInTimeRecoveryEnabled
+        ? params.chatHistoryPointInTimeRecoveryDays
+        : undefined,
+    });
 
     let useCaseBuilder: UseCaseBuilder | undefined;
     if (params.useCaseBuilderEnabled || params.agentBuilderEnabled) {
