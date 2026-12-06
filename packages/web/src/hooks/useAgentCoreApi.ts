@@ -223,6 +223,9 @@ const useAgentCoreApi = (id: string) => {
           ...(req.documentSearchEnabled !== undefined && {
             document_search_enabled: req.documentSearchEnabled,
           }),
+          ...(req.browserEnabled !== undefined && {
+            browser_enabled: req.browserEnabled,
+          }),
         };
 
         console.log(
