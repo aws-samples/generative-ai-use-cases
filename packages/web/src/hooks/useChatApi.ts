@@ -13,6 +13,9 @@ import {
   UpdateFeedbackResponse,
   UpdateTitleRequest,
   UpdateTitleResponse,
+  UpdateChatPinRequest,
+  UpdateChatPinResponse,
+  ListPinnedChatsResponse,
   WebTextRequest,
   WebTextResponse,
   CreateShareIdResponse,
@@ -100,6 +103,24 @@ const useChatApi = () => {
       };
       const res = await http.put<UpdateTitleResponse>(
         `chats/${chatId}/title`,
+        req
+      );
+      return res.data;
+    },
+    /**
+     * All the user's pinned chats (SWR). It is fetched once and then kept in
+     * step by the pin, rename and delete calls rather than on every focus.
+     */
+    listPinnedChats: () => {
+      return http.get<ListPinnedChatsResponse>('chats/pinned', {
+        revalidateIfStale: false,
+        revalidateOnFocus: false,
+      });
+    },
+    updateChatPin: async (chatId: string, pinned: boolean) => {
+      const req: UpdateChatPinRequest = { pinned };
+      const res = await http.put<UpdateChatPinResponse>(
+        `chats/${chatId}/pin`,
         req
       );
       return res.data;
