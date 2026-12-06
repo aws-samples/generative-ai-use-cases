@@ -1408,6 +1408,30 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### Change How Long a Sign-in Lasts
+
+Set `cognitoRefreshTokenValidityDays` to the number of days after signing in until the user has to sign in again (1 to 3650, default `null`). With `null`, Cognito's default of 30 days applies.
+
+While signed in, the app keeps renewing its ID token with the Cognito refresh token. This number of days is the refresh token's validity, counted from the sign-in (using the app does not extend it). A shorter period shortens how long someone who no longer should use GenU (for example after a transfer or leaving the company) can keep using it without signing in again.
+
+To stop a particular user right away, disable the user in Cognito and invalidate their refresh tokens with [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html). ID tokens already issued (valid for 1 day) may still work until they expire.
+
+A shorter period does not shorten the refresh tokens issued before the change: they stay valid until their original expiry (30 days by default). The new period applies from the next sign-in. To apply it to users who are already signed in, sign them out with AdminUserGlobalSignOut after the change.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> A shorter period makes users sign in again that often. For example, with `1` users are asked to sign in again 24 hours after signing in, even in the middle of their work. The same applies to the browser extension if it uses the same user pool client.
+
 ### Enable AWS WAF Restrictions
 
 #### IP Address Restrictions

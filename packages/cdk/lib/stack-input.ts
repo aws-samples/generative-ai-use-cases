@@ -11,6 +11,9 @@ const baseStackInputSchema = z.object({
   selfSignUpEnabled: z.boolean().default(true),
   allowedSignUpEmailDomains: z.array(z.string()).nullish(),
   samlAuthEnabled: z.boolean().default(false),
+  // How many days a sign-in lasts (the refresh token's validity). Unset keeps
+  // Cognito's default of 30 days.
+  cognitoRefreshTokenValidityDays: z.number().int().min(1).max(3650).nullish(),
   samlCognitoDomainName: z.string().nullish(),
   samlCognitoFederatedIdentityProviderName: z.string().nullish(),
   // Frontend
