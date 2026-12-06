@@ -511,7 +511,11 @@ export class StrandsStreamProcessor {
         } else if ('toolUse' in start && start.toolUse) {
           this.currentContentBlockType = 'toolUse';
           this.toolUseBuffer = '';
-          return { text: '', trace: `\`\`\`${start.toolUse.name}\n` };
+          const fence = `\`\`\`${start.toolUse.name}\n`;
+          // What the research agent wrote before this call is a note on the
+          // way: put it in the trace now, so it stays before the call
+          const note = this.isResearchAgent ? this.takeNote() : '';
+          return { text: '', trace: note ? `${note}\n${fence}` : fence };
         }
       }
 
@@ -656,6 +660,17 @@ export class StrandsStreamProcessor {
       console.error('Error processing Strands event:', error);
       return null;
     }
+  }
+
+  /**
+   * The research agent's buffered text, as a note for the trace. Text with a
+   * final report in it stays in the buffer, to be split when the block ends.
+   */
+  private takeNote(): string {
+    if (this.textBuffer.includes('<final_report>')) return '';
+    const note = this.textBuffer.trim();
+    this.textBuffer = '';
+    return note;
   }
 
   /**
