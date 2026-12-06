@@ -210,6 +210,7 @@ chat:
   share_conversation: 会話履歴のシェア
   sharing: シェア中
   show_system_prompt: システムプロンプトの表示
+  summarized_before: 会話がモデルの上限を超えたため、ここより前のやり取りは要約して送っています。
   system_prompt: システムプロンプト
   title: チャット
   unset_default_system_prompt: 新しいチャットをこのシステムプロンプトで始めるのをやめる

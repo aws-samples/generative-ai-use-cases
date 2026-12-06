@@ -14,6 +14,7 @@ import {
 import {
   ApiInterface,
   BedrockImageGenerationResponse,
+  Compaction,
   GenerateImageParams,
   GenerateVideoParams,
   Model,
@@ -26,6 +27,12 @@ import {
   BEDROCK_VIDEO_GEN_MODELS,
 } from './models';
 import { streamingChunk } from './streamingChunk';
+import {
+  applyCompaction,
+  compactionCount,
+  splitForSummary,
+  summaryRequest,
+} from '@generative-ai-use-cases/common';
 import { classifyStreamingError } from './streamingError';
 import { initBedrockRuntimeClient } from './bedrockClient';
 
@@ -95,6 +102,60 @@ const createBodyVideo = (model: Model, params: GenerateVideoParams) => {
   return modelConfig.createBodyVideo(params);
 };
 
+// How many times the older messages may be halved when they are too long to
+// summarize at once (up to 16 parts)
+const MAX_SUMMARY_SPLITS = 4;
+
+/**
+ * A summary of the messages that do not fit any more, made by the same model
+ * (a lighter one may not take that much input), or undefined when the
+ * conversation is too short to help or the summary fails.
+ */
+const summarizeOlderMessages = async (
+  model: Model,
+  messages: UnrecordedMessage[],
+  id: string,
+  requestMetadata?: Record<string, string>
+): Promise<Compaction | undefined> => {
+  const count = compactionCount(messages);
+  if (!count) return undefined;
+  const older = messages.filter((m) => m.role !== 'system').slice(0, count);
+
+  const summarize = async (
+    part: UnrecordedMessage[],
+    splits: number
+  ): Promise<string | undefined> => {
+    try {
+      const summary = await bedrockApi.invoke!(
+        model,
+        summaryRequest(part) as UnrecordedMessage[],
+        id,
+        requestMetadata
+      );
+      return summary.trim() || undefined;
+    } catch (e) {
+      // The older messages alone can be too long as well: summarize each
+      // half and put the summaries together
+      const halves = splitForSummary(part);
+      if (
+        halves &&
+        splits < MAX_SUMMARY_SPLITS &&
+        classifyStreamingError(e) === 'CONTEXT_TOO_LONG'
+      ) {
+        const first = await summarize(halves[0], splits + 1);
+        if (!first) return undefined;
+        const second = await summarize(halves[1], splits + 1);
+        return second ? `${first}\n\n${second}` : undefined;
+      }
+      console.error('Summarizing the older messages failed', e);
+      return undefined;
+    }
+  };
+
+  const summary = await summarize(older, 0);
+  return summary ? { summary, count } : undefined;
+};
+
 const bedrockApi: Omit<ApiInterface, 'invokeFlow'> = {
   invoke: async (model, messages, id, requestMetadata) => {
     const region = model.region || MODEL_REGION;
@@ -120,7 +181,8 @@ const bedrockApi: Omit<ApiInterface, 'invokeFlow'> = {
   ) {
     const region = model.region || MODEL_REGION;
     const client = await initBedrockRuntimeClient({ region });
-    try {
+
+    const streamOnce = async function* (messages: UnrecordedMessage[]) {
       const converseStreamCommandInput = createConverseStreamCommandInput(
         model,
         messages,
@@ -161,29 +223,62 @@ const bedrockApi: Omit<ApiInterface, 'invokeFlow'> = {
           // Metadata comes after the stopReason, so we need to keep loop
         }
       }
-    } catch (e) {
-      console.error(e);
-      if (
-        e instanceof ThrottlingException ||
-        e instanceof ServiceQuotaExceededException
-      ) {
-        yield streamingChunk({
-          text: '',
-          stopReason: 'error',
-          errorCode: 'THROTTLING',
-        });
-      } else if (e instanceof AccessDeniedException) {
-        yield streamingChunk({
-          text: '',
-          stopReason: 'error',
-          errorCode: 'ACCESS_DENIED',
-        });
-      } else {
-        yield streamingChunk({
-          text: '',
-          stopReason: 'error',
-          errorCode: classifyStreamingError(e),
-        });
+    };
+
+    let compacted = false;
+    for (;;) {
+      let answered = false;
+      try {
+        for await (const chunk of streamOnce(messages)) {
+          answered = true;
+          yield chunk;
+        }
+        return;
+      } catch (e) {
+        console.error(e);
+        // Too long for the model: summarize the older messages and send the
+        // request once more, rather than leave the chat stuck (#1688)
+        if (
+          !compacted &&
+          !answered &&
+          classifyStreamingError(e) === 'CONTEXT_TOO_LONG'
+        ) {
+          const compaction = await summarizeOlderMessages(
+            model,
+            messages,
+            id,
+            requestMetadata
+          );
+          if (compaction) {
+            compacted = true;
+            messages = applyCompaction(messages, compaction);
+            yield streamingChunk({ text: '', compaction });
+            continue;
+          }
+        }
+        if (
+          e instanceof ThrottlingException ||
+          e instanceof ServiceQuotaExceededException
+        ) {
+          yield streamingChunk({
+            text: '',
+            stopReason: 'error',
+            errorCode: 'THROTTLING',
+          });
+        } else if (e instanceof AccessDeniedException) {
+          yield streamingChunk({
+            text: '',
+            stopReason: 'error',
+            errorCode: 'ACCESS_DENIED',
+          });
+        } else {
+          yield streamingChunk({
+            text: '',
+            stopReason: 'error',
+            errorCode: classifyStreamingError(e),
+          });
+        }
+        return;
       }
     }
   },

@@ -81,6 +81,7 @@ chat:
   share_conversation: 대화 기록 공유
   sharing: 공유 중
   show_system_prompt: 시스템 프롬프트 표시
+  summarized_before: 대화가 모델의 한도를 넘어, 이 위의 대화는 요약하여 보내고 있습니다.
   system_prompt: 시스템 프롬프트
   title: 채팅
   unset_default_system_prompt: 새 채팅을 이 시스템 프롬프트로 시작하지 않기

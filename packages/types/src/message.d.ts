@@ -47,6 +47,16 @@ export type UnrecordedMessage = {
   extraData?: ExtraData[];
   llmType?: string;
   metadata?: Metadata;
+  // On an answer: the conversation was too long for the model, so the first
+  // messages were sent as a summary from this answer on
+  compaction?: Compaction;
+};
+
+// The first `count` messages of the conversation (system prompt not
+// counted), sent to the model as `summary` instead
+export type Compaction = {
+  summary: string;
+  count: number;
 };
 
 export type ExtraData = {
