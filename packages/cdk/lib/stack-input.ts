@@ -210,6 +210,8 @@ const baseStackInputSchema = z.object({
   mcpEnabled: z.boolean().default(false),
   // Guardrail
   guardrailEnabled: z.boolean().default(false),
+  // Apply the guardrail to the AgentCore agents (the generic and Agent Builder runtimes) too
+  agentCoreGuardrailEnabled: z.boolean().default(false),
   // Usecase builder
   useCaseBuilderEnabled: z.boolean().default(true),
   // Flows
@@ -335,6 +337,11 @@ export const stackInputSchema = baseStackInputSchema
       path: ['ragKnowledgeBaseStorageType'],
     }
   )
+  .refine((data) => !data.agentCoreGuardrailEnabled || data.guardrailEnabled, {
+    message:
+      'agentCoreGuardrailEnabled requires guardrailEnabled=true (it applies the guardrail that guardrailEnabled creates)',
+    path: ['agentCoreGuardrailEnabled'],
+  })
   .refine((data) => !(data.closedNetworkMode && data.researchAgentEnabled), {
     message:
       'researchAgentEnabled cannot be used with closedNetworkMode=true (the research agent runtime needs internet access)',

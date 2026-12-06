@@ -6,6 +6,8 @@ import os
 import re
 from typing import Any
 
+from strands.types.content import Message
+
 # Configure root logger
 logging.basicConfig(
     level=logging.INFO,
@@ -161,3 +163,38 @@ def supports_prompt_cache(model_id: str) -> bool:
 def supports_tools_cache(model_id: str) -> bool:
     """Check if a model supports tools caching"""
     return "tools" in get_supported_cache_fields(model_id)
+
+
+def get_guardrail_params() -> dict[str, str | bool]:
+    """BedrockModel settings for GenU's guardrail (agentCoreGuardrailEnabled), or none"""
+    identifier = os.environ.get("GUARDRAIL_IDENTIFIER")
+    version = os.environ.get("GUARDRAIL_VERSION")
+    if not identifier or not version:
+        return {}
+    return {
+        "guardrail_id": identifier,
+        "guardrail_version": version,
+        # Same as the chat: checked alongside the stream, so answers are not held back
+        "guardrail_stream_processing_mode": "async",
+        # Each request carries the whole conversation. Check the newest message here
+        # and the earlier user texts with guard_user_texts, not the answers: one
+        # earlier answer with, say, a URL in it would block every later message.
+        "guardrail_latest_message": True,
+    }
+
+
+def guard_user_texts(messages: list[Message]) -> list[Message]:
+    """The history with the user texts marked for the guardrail (guardContent).
+
+    A blocked message stays in the history the client sends back, so without this
+    it would reach the model unchecked with the next message.
+    """
+    return [
+        {
+            **message,
+            "content": [{"guardContent": {"text": {"text": block["text"]}}} if "text" in block else block for block in message["content"]],
+        }
+        if message["role"] == "user"
+        else message
+        for message in messages
+    ]
