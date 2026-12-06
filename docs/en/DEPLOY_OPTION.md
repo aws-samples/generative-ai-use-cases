@@ -1500,7 +1500,7 @@ The default guardrail applies sensitive information filters that have proven eff
 
 #### Applying the guardrail to the AgentCore agents
 
-`guardrailEnabled` alone does not apply the guardrail to the AgentCore agents (the AgentCore use case and Agent Builder). To apply it to them as well, also set `agentCoreGuardrailEnabled` to `true`. It is not applied to the research agent.
+`guardrailEnabled` alone does not apply the guardrail to the AgentCore agents (the AgentCore use case and Agent Builder). To apply it to them as well, also set `agentCoreGuardrailEnabled` to `true`. It is not applied to the research agent. As in the chat, every user message of the conversation is checked each time, and the agent's answers are not checked as input. A conversation with a blocked user message stays blocked.
 
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 

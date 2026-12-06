@@ -1,6 +1,6 @@
 """The agents use GenU's guardrail only when agentCoreGuardrailEnabled passes it in."""
 
-from src.config import get_guardrail_params
+from src.config import get_guardrail_params, guard_user_texts
 
 
 def test_no_guardrail_by_default(monkeypatch):
@@ -24,3 +24,15 @@ def test_guardrail_params_for_bedrock_model(monkeypatch):
         "guardrail_stream_processing_mode": "async",
         "guardrail_latest_message": True,
     }
+
+
+def test_guard_user_texts_checks_the_users_texts_not_the_answers():
+    image = {"image": {"format": "png", "source": {"bytes": b"x"}}}
+    messages = [
+        {"role": "user", "content": [{"text": "my email is taro@example.com"}, image]},
+        {"role": "assistant", "content": [{"text": "https://example.com"}]},
+    ]
+    assert guard_user_texts(messages) == [
+        {"role": "user", "content": [{"guardContent": {"text": {"text": "my email is taro@example.com"}}}, image]},
+        {"role": "assistant", "content": [{"text": "https://example.com"}]},
+    ]

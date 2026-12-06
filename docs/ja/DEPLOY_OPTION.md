@@ -1515,7 +1515,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### AgentCore のエージェントにも適用する
 
-`guardrailEnabled` だけでは、AgentCore のエージェント（AgentCore ユースケースと Agent Builder）にはガードレールは適用されません。エージェントにも適用するには、あわせて `agentCoreGuardrailEnabled` を `true` にします。リサーチエージェントには適用されません。
+`guardrailEnabled` だけでは、AgentCore のエージェント（AgentCore ユースケースと Agent Builder）にはガードレールは適用されません。エージェントにも適用するには、あわせて `agentCoreGuardrailEnabled` を `true` にします。リサーチエージェントには適用されません。チャットと同じく、ユーザーの発言は過去の分も含めて毎回判定し、エージェントの回答は入力としては判定しません。ブロックされた発言を含む会話は、そのあともブロックされます。
 
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 

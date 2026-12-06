@@ -1360,7 +1360,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 #### AgentCore 에이전트에도 적용하기
 
-`guardrailEnabled`만으로는 AgentCore 에이전트(AgentCore 사용 사례와 Agent Builder)에 가드레일이 적용되지 않습니다. 에이전트에도 적용하려면 `agentCoreGuardrailEnabled`도 `true`로 설정합니다. 리서치 에이전트에는 적용되지 않습니다.
+`guardrailEnabled`만으로는 AgentCore 에이전트(AgentCore 사용 사례와 Agent Builder)에 가드레일이 적용되지 않습니다. 에이전트에도 적용하려면 `agentCoreGuardrailEnabled`도 `true`로 설정합니다. 리서치 에이전트에는 적용되지 않습니다. 채팅과 마찬가지로 사용자 메시지는 이전 메시지를 포함해 매번 확인하며, 에이전트의 답변은 입력으로 확인하지 않습니다. 차단된 메시지가 포함된 대화는 이후에도 차단됩니다.
 
 **[parameter.ts](/packages/cdk/parameter.ts) 편집**
 
