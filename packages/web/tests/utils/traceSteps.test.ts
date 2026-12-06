@@ -130,6 +130,17 @@ describe('parseTrace', () => {
     ]);
   });
 
+  it('reads a tool named like a language in another case as a step', () => {
+    // The research agent's Bash tool, next to a bash example in its notes
+    const items = parseTrace(
+      '```Bash\n{"command":"ls"}\n```\nFor example:\n```bash\nls\n```\n'
+    );
+    expect(items).toEqual([
+      { kind: 'step', tool: 'Bash', input: '{"command":"ls"}', closed: true },
+      { kind: 'note', text: 'For example:\n```bash\nls\n```' },
+    ]);
+  });
+
   it('reads a tool call after a code block that was never closed', () => {
     const items = parseTrace(
       'For example:\n```python\nprint(1)\n```web_search\n{"query":"y"}\n```\n'

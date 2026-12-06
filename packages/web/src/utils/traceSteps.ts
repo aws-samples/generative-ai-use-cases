@@ -25,7 +25,9 @@ const CLOSE_FENCE = /^```\s*$/;
 // break between a note and the next call)
 const OPEN_IN_BLOCK = /^(```)?```([\w.:-]+)\s*$/;
 
-// Code blocks the model writes in its notes, named after their language
+// Code blocks the model writes in its notes, named after their language in
+// lower case. Matched as written: a tool can have the same name in another
+// case, such as the Bash tool of the research agent
 const CODE_LANGUAGES = new Set([
   'bash',
   'c',
@@ -67,8 +69,7 @@ const CODE_LANGUAGES = new Set([
   'zsh',
 ]);
 
-const isCodeLanguage = (name: string): boolean =>
-  CODE_LANGUAGES.has(name.toLowerCase());
+const isCodeLanguage = (name: string): boolean => CODE_LANGUAGES.has(name);
 
 // A tool's input is JSON; a code block with anything else is an example the
 // model wrote in its notes, not a tool call
@@ -202,6 +203,7 @@ export const describeStep = (tool: string, input: string): StepDescription => {
       detail: strOrFirst(args?.url) ?? strOrFirst(args?.urls),
     };
   if (
+    lower === 'bash' ||
     lower.includes('code_interpreter') ||
     lower.includes('execute_code') ||
     lower.includes('execute_command')
