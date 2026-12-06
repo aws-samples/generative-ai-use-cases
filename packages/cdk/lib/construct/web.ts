@@ -6,6 +6,10 @@ import {
 } from '@aws-solutions-constructs/aws-cloudfront-s3';
 import {
   CfnDistribution,
+  Function as CloudFrontFunction,
+  FunctionCode,
+  FunctionEventType,
+  FunctionRuntime,
   ResponseHeadersPolicy,
   HeadersFrameOption,
   HeadersReferrerPolicy,
@@ -23,6 +27,7 @@ import {
   ModelConfiguration,
 } from 'generative-ai-use-cases';
 import { ComputeType } from 'aws-cdk-lib/aws-codebuild';
+import { spaRoutingFunctionCode } from '../utils/spa-routing';
 
 export interface WebProps {
   readonly apiEndpointUrl: string;
@@ -145,6 +150,17 @@ export class Web extends Construct {
         }
       );
 
+      // Pages of the app are served index.html by a function rather than by
+      // error responses, which also turned a 403 from WAF into a 200 (#1198)
+      const spaRoutingFunction = new CloudFrontFunction(
+        this,
+        'SpaRoutingFunction',
+        {
+          code: FunctionCode.fromInline(spaRoutingFunctionCode),
+          runtime: FunctionRuntime.JS_2_0,
+        }
+      );
+
       const cloudFrontToS3Props: CloudFrontToS3Props = {
         insertHttpSecurityHeaders: false,
         loggingBucketProps: commonBucketProps,
@@ -154,19 +170,13 @@ export class Web extends Construct {
         cloudFrontDistributionProps: {
           defaultBehavior: {
             responseHeadersPolicy: responseHeadersPolicy,
+            functionAssociations: [
+              {
+                function: spaRoutingFunction,
+                eventType: FunctionEventType.VIEWER_REQUEST,
+              },
+            ],
           },
-          errorResponses: [
-            {
-              httpStatus: 403,
-              responseHttpStatus: 200,
-              responsePagePath: '/index.html',
-            },
-            {
-              httpStatus: 404,
-              responseHttpStatus: 200,
-              responsePagePath: '/index.html',
-            },
-          ],
         },
       };
 
