@@ -3,7 +3,10 @@ name = "generic-agent-core-runtime"
 version = "0.0.1"
 requires-python = ">=3.12"
 dependencies = [
-  "strands-agents>=1.0",
+  # 1.46 added MemoryManager (memory across conversations)
+  "strands-agents>=1.46",
+  # 1.21 added the AgentCore Memory stores for MemoryManager
+  "bedrock-agentcore>=1.21",
   "strands-agents-tools[agent_core_code_interpreter,agent_core_browser]",
   # 1.43.127 added InvokeWebSearch (the web search tool)
   "boto3>=1.43.127",
