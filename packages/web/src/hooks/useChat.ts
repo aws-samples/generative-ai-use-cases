@@ -60,7 +60,13 @@ const useChatState = create<{
   restore: (id: string, messages: RecordedMessage[], chat: Chat) => void;
   updateSystemContext: (id: string, systemContext: string) => void;
   getCurrentSystemContext: (id: string) => string;
-  pushMessage: (id: string, role: Role, content: string) => void;
+  pushMessage: (
+    id: string,
+    role: Role,
+    content: string,
+    // Who wrote it, for an answer from an Agent Builder agent
+    agent?: Pick<UnrecordedMessage, 'agentName' | 'agentId'>
+  ) => void;
   popMessage: (id: string) => ShownMessage | undefined;
   post: (
     id: string,
@@ -933,13 +939,22 @@ const useChatState = create<{
 
       return '';
     },
-    pushMessage: (id: string, role: Role, content: string) => {
+    pushMessage: (
+      id: string,
+      role: Role,
+      content: string,
+      agent?: Pick<UnrecordedMessage, 'agentName' | 'agentId'>
+    ) => {
       set((state) => {
         return {
           chats: produce(state.chats, (draft) => {
             draft[id].messages.push({
               role,
               content,
+              ...(agent?.agentName && {
+                agentName: agent.agentName,
+                agentId: agent.agentId,
+              }),
             });
           }),
         };
@@ -1202,8 +1217,11 @@ const useChat = (id: string, chatId?: string) => {
     getCurrentSystemContext: () => {
       return getCurrentSystemContext(id);
     },
-    pushMessage: (role: Role, content: string) =>
-      pushMessage(id, role, content),
+    pushMessage: (
+      role: Role,
+      content: string,
+      agent?: Pick<UnrecordedMessage, 'agentName' | 'agentId'>
+    ) => pushMessage(id, role, content, agent),
     popMessage: () => popMessage(id),
     rawMessages: chats[id]?.messages ?? [],
     messages: filteredMessages,
