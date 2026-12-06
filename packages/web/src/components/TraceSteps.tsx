@@ -167,13 +167,16 @@ const TraceSteps: React.FC<Props> = ({ items, loading, answering, prefix }) => (
                 aria-hidden="true"
                 className="mt-1.5 size-3.5 shrink-0 text-gray-400"
               />
-              {/* Notes are written in Markdown, like the answer */}
-              <Markdown
-                className="prose-sm min-w-0 text-gray-600"
-                prefix={`${prefix ?? 'trace'}-note-${idx}`}
-                generating={!!loading && last}>
-                {item.text}
-              </Markdown>
+              {/* Notes are written in Markdown, like the answer. The wrapper
+                  keeps a wide code block inside the note, scrolling sideways */}
+              <div className="min-w-0 flex-1">
+                <Markdown
+                  className="prose-sm text-gray-600"
+                  prefix={`${prefix ?? 'trace'}-note-${idx}`}
+                  generating={!!loading && last}>
+                  {item.text}
+                </Markdown>
+              </div>
             </div>
           </li>
         );
