@@ -22,10 +22,28 @@ describe('fileLimitForModel', () => {
     'global.anthropic.claude-opus-5-5',
     'global.anthropic.claude-sonnet-4-6',
     'global.anthropic.claude-haiku-4-5-20251001-v1:0',
-    'us.amazon.nova-pro-v1:0',
-    'global.amazon.nova-2-lite-v1:0',
   ])('keeps the larger PDF limit for %s', (modelId) => {
     expect(fileLimitForModel(base, modelId, undefined)).toBe(base);
+  });
+
+  // Accepted an 18.74 MB PDF and rejected an 18.76 MB one: 25 MB as base64 (#1922)
+  it.each([
+    'us.amazon.nova-pro-v1:0',
+    'us.amazon.nova-lite-v1:0',
+    'global.amazon.nova-2-lite-v1:0',
+  ])('keeps the Nova PDF limit under 25 MB of base64 for %s', (modelId) => {
+    const { maxPdfFileSizeMB } = fileLimitForModel(base, modelId, undefined);
+    expect(maxPdfFileSizeMB).toBe(18.7);
+    expect(Math.ceil(((maxPdfFileSizeMB ?? 0) * 1e6) / 3) * 4).toBeLessThan(
+      25e6
+    );
+  });
+
+  it('keeps a base without a larger PDF limit unchanged for Nova', () => {
+    const withoutPdfLimit = { ...base, maxPdfFileSizeMB: undefined };
+    expect(
+      fileLimitForModel(withoutPdfLimit, 'us.amazon.nova-pro-v1:0', undefined)
+    ).toBe(withoutPdfLimit);
   });
 
   // Rejected a 6 MB PDF: "The maximum document size is 4.5 MB."
@@ -60,5 +78,13 @@ describe('fileLimitForModel', () => {
     expect(
       fileLimitForModel(base, 'global.anthropic.claude-opus-5-5', 20)
     ).toBe(base);
+  });
+
+  it('never raises the image count above the base limit', () => {
+    const fiveImages = { ...base, maxImageFileCount: 5 };
+    expect(
+      fileLimitForModel(fiveImages, 'us.meta.llama4-scout-17b-instruct-v1:0', 8)
+        .maxImageFileCount
+    ).toBe(5);
   });
 });
