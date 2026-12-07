@@ -736,22 +736,39 @@ transcribe:
   direct_input_instruction: 请在下方"转录文本"区域中直接输入会议记录的源文本
   direct_input_placeholder: 请在此处输入会议记录的源文本...
   file_upload: 文件上传
+  job_delete: 删除
+  job_delete_error: 删除失败
+  job_expires: '保留至 {{date}}'
+  job_list: 任务列表
+  job_no_jobs: 没有转录任务
+  job_result_error: 获取转录结果失败
+  job_show_result: 显示结果
+  job_status_COMPLETED: 已完成
+  job_status_FAILED: 失败
+  job_status_IN_PROGRESS: 处理中
+  job_status_QUEUED: 排队中
   max_speakers: 最大发言人数
   max_speakers_help: 要识别的最大发言人数
   mic_input: 麦克风输入
   reconnect_failed: 由于重新连接失败，转录已停止。请重新开始转录
   reconnecting: 转录连接已中断，正在自动重新连接
   result_placeholder: 语音识别结果将显示在这里
+  retention_notice: 转录结束后将删除音频。结果保留 7 天。
   screen_audio: 屏幕音频
   screen_audio_error: 屏幕音频错误：
   screen_audio_notice: 'Windows 的情况:选择「整个屏幕」选项卡，并启用「共享系统音频」。<br/>Mac 的情况:选择「Chrome Tab」，并启用「Also share tab audio」。<br/>Chrome 和 Edge 可以使用。Firefox 无法使用。'
   select_input_method: 请选择麦克风输入或文件上传
+  selected_files: '已选择 {{count}} 个文件'
   speaker_names: 发言人姓名（逗号分隔）
   speaker_recognition: 说话人识别
+  start_bulk: '开始转录（{{count}} 个）'
   start_recording: 开始转录
   stop_recording: 停止转录
   supported_files: 支持mp3、mp4、wav、flac、ogg、amr、webm、m4a文件
   title: 语音识别
+  upload_error: 上传失败
+  upload_uploading: 上传中
+  upload_waiting: 等待中
 translate:
   additional_context: 附加上下文
   additional_context_placeholder: 您可以输入希望额外考虑的点（如随意程度等）

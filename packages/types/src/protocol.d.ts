@@ -215,10 +215,30 @@ export type StartTranscriptionRequest = {
   // Candidates for automatic language identification (used when languageCode
   // is not set); the user's setting
   languageOptions?: string[];
+  // Name shown in the job list
+  fileName?: string;
 };
 
 export type StartTranscriptionResponse = {
   jobName: string;
+};
+
+// A transcription job as listed to its owner. It holds no transcript text.
+export type TranscribeJob = {
+  jobName: string;
+  fileName: string;
+  // Transcribe job status: QUEUED, IN_PROGRESS, COMPLETED or FAILED
+  status: string;
+  languageCode?: string;
+  speakerLabel: boolean;
+  // Epoch milliseconds
+  createdAt: number;
+  // Epoch seconds after which the job and its result are gone
+  expiresAt: number;
+};
+
+export type ListTranscribeJobsResponse = {
+  jobs: TranscribeJob[];
 };
 
 // Voice input in the chat: a short recording transcribed in one request

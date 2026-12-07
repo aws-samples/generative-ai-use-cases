@@ -1,5 +1,7 @@
 // The handlers read these at load time.
 process.env.BUCKET_NAME = 'file-bucket';
+process.env.AUDIO_BUCKET_NAME = 'audio-bucket';
+process.env.TRANSCRIPT_BUCKET_NAME = 'transcript-bucket';
 process.env.AWS_REGION = 'us-east-1';
 process.env.MODEL_REGION = 'us-east-1';
 process.env.INDEX_ID = 'index';
@@ -20,6 +22,7 @@ import { router as transcribeRouter } from '../../../lambda/api/routes/transcrib
 import { router as videoRouter } from '../../../lambda/api/routes/video';
 import * as repository from '../../../lambda/repository';
 import * as videoRepository from '../../../lambda/repositoryVideoJob';
+import * as minutesRepository from '../../../lambda/meetingMinutes/repository';
 import api from '../../../lambda/utils/api';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
@@ -34,6 +37,7 @@ jest.mock('../../../lambda/utils/request', () => ({
   callerRetrievalFilters: async () => [],
 }));
 jest.mock('../../../lambda/repositoryVideoJob');
+jest.mock('../../../lambda/meetingMinutes/repository');
 jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 jest.mock('@aws-sdk/s3-request-presigner', () => ({
   getSignedUrl: jest.fn(),
@@ -104,6 +108,16 @@ const bedrock = api.bedrock as unknown as Record<string, jest.Mock>;
 // The test app gives alice the sub `sub-alice`, the owner segment of her keys
 const ALICE_FILE = 'users/sub-alice/attachments/u1/a.png';
 const ALICE_FILE_URL = `https://file-bucket.s3.us-east-1.amazonaws.com/${ALICE_FILE}`;
+// Audio is stored under the caller's sub in the audio bucket
+const ALICE_AUDIO = 'sub-alice/u1/audio.mp3';
+const TRANSCRIBE_JOB = {
+  jobName: 'job-1',
+  fileName: 'a.mp3',
+  status: 'IN_PROGRESS',
+  speakerLabel: false,
+  createdAt: 1_700_000_000_000,
+  expiresAt: 1_700_604_800,
+};
 const SIGNED_URL = 'https://file-bucket.s3.amazonaws.com/k?X-Amz-Signature=s';
 const INTERNAL_ERROR = JSON.stringify({ message: 'Internal Server Error' });
 const model = { type: 'bedrock', modelId: 'm' };
@@ -431,13 +445,85 @@ const cases: Case[] = [
     mount: transcribe,
     method: 'POST',
     path: '/transcribe/start',
-    body: { audioUrl: `s3://file-bucket/${ALICE_FILE}`, speakerLabel: false },
-    setup: () =>
+    body: {
+      audioUrl: `s3://audio-bucket/${ALICE_AUDIO}`,
+      speakerLabel: false,
+      fileName: 'minutes.mp3',
+    },
+    setup: () => {
+      mock(minutesRepository.listTranscribeJobs).mockResolvedValue([]);
       mockTranscribeSend.mockResolvedValue({
-        TranscriptionJob: { TranscriptionJobName: 'test-uuid' },
-      }),
+        TranscriptionJob: {
+          TranscriptionJobName: 'test-uuid',
+          TranscriptionJobStatus: 'IN_PROGRESS',
+        },
+      });
+    },
     status: 200,
     responseBody: JSON.stringify({ jobName: 'test-uuid' }),
+    calls: [
+      [
+        minutesRepository.createTranscribeJob,
+        [
+          {
+            userId: 'sub-alice',
+            jobName: 'test-uuid',
+            fileName: 'minutes.mp3',
+            status: 'IN_PROGRESS',
+            speakerLabel: false,
+          },
+        ],
+      ],
+    ],
+  },
+  {
+    name: 'GET /transcribe/jobs',
+    mount: transcribe,
+    method: 'GET',
+    path: '/transcribe/jobs',
+    setup: () =>
+      mock(minutesRepository.listTranscribeJobs).mockResolvedValue([
+        { ...TRANSCRIBE_JOB, status: 'COMPLETED' },
+      ]),
+    status: 200,
+    responseBody: JSON.stringify({
+      jobs: [{ ...TRANSCRIBE_JOB, status: 'COMPLETED' }],
+    }),
+    calls: [[minutesRepository.listTranscribeJobs, ['sub-alice']]],
+  },
+  {
+    name: 'DELETE /transcribe/jobs/:jobName',
+    mount: transcribe,
+    method: 'DELETE',
+    path: '/transcribe/jobs/job-1',
+    setup: () => {
+      mock(minutesRepository.findTranscribeJob).mockResolvedValue({
+        ...TRANSCRIBE_JOB,
+        status: 'COMPLETED',
+      });
+      mockTranscribeSend.mockResolvedValue({
+        TranscriptionJob: {
+          Media: { MediaFileUri: `s3://audio-bucket/${ALICE_AUDIO}` },
+        },
+      });
+      mockS3Send.mockResolvedValue({});
+    },
+    status: 204,
+    responseBody: '',
+    calls: [
+      [minutesRepository.findTranscribeJob, ['sub-alice', 'job-1']],
+      [minutesRepository.deleteTranscribeJob, ['sub-alice', 'job-1']],
+    ],
+  },
+  {
+    name: 'DELETE /transcribe/jobs/:jobName of a job with no record',
+    mount: transcribe,
+    method: 'DELETE',
+    path: '/transcribe/jobs/job-of-another',
+    setup: () =>
+      mock(minutesRepository.findTranscribeJob).mockResolvedValue(null),
+    status: 404,
+    responseBody: JSON.stringify({ message: 'Transcription job not found' }),
   },
   {
     name: 'POST /transcribe/url',
@@ -508,6 +594,21 @@ describe('API routes that call AWS services', () => {
     expect(mockS3Send.mock.calls[0][0].input).toEqual({
       Bucket: 'file-bucket',
       Key: ALICE_FILE,
+    });
+  });
+
+  test('POST /transcribe/url signs an audio key in the audio bucket', async () => {
+    const app = createTestApp(...transcribe);
+    await callApi(app, {
+      method: 'POST',
+      path: '/transcribe/url',
+      user: 'alice',
+      // Only the extension reaches the key
+      body: { filename: 'r\u00e9union 1.MP3', mediaFormat: 'mp3' },
+    });
+    expect(mock(getSignedUrl).mock.calls[0][1].input).toEqual({
+      Bucket: 'audio-bucket',
+      Key: 'sub-alice/test-uuid/audio.mp3',
     });
   });
 

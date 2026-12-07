@@ -7,37 +7,44 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+import { PiTrash, PiX } from 'react-icons/pi';
+import { TranscribeJob, Transcript } from 'generative-ai-use-cases';
 import useUserSetting from '../../hooks/useUserSetting';
 import useTranscribeLanguageLabels, {
   TranscribeAutoDetectLanguage,
 } from '../../hooks/useTranscribeLanguageLabels';
 import Button from '../Button';
 import ButtonCopy from '../ButtonCopy';
+import ButtonIcon from '../ButtonIcon';
 import ButtonSendToUseCase from '../ButtonSendToUseCase';
 import Select from '../Select';
 import Switch from '../Switch';
 import RangeSlider from '../RangeSlider';
 import ExpandableField from '../ExpandableField';
 import Textarea from '../Textarea';
-import useTranscribe from '../../hooks/useTranscribe';
+import useTranscribeJobs from '../../hooks/useTranscribeJobs';
 
 interface MeetingMinutesFileProps {
   /** Callback when transcript text changes */
   onTranscriptChange?: (text: string) => void;
 }
 
+const isFinished = (job: TranscribeJob) =>
+  job.status === 'COMPLETED' || job.status === 'FAILED';
+
 const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
   onTranscriptChange,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Transcription hook
-  const { loading, transcriptData, file, setFile, transcribe, clear } =
-    useTranscribe();
+  // Transcription jobs, and uploading several files at once
+  const { jobs, pending, addFiles, dismissPending, loadResult, deleteJob } =
+    useTranscribeJobs();
 
   // Internal state management
-  const [fileTranscriptText, setFileTranscriptText] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [languageCode, setLanguageCode] = useState('auto');
   // Default to automatic language identification; the candidates are the
   // user's choice on the Settings page, shown under the selector.
@@ -46,6 +53,12 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
   const [speakerLabel, setSpeakerLabel] = useState(false);
   const [maxSpeakers, setMaxSpeakers] = useState(4);
   const [speakers, setSpeakers] = useState('');
+  // The job whose transcript is shown, and its transcript before names apply
+  const [selectedJobName, setSelectedJobName] = useState<string | null>(null);
+  const [selectedTranscripts, setSelectedTranscripts] = useState<
+    Transcript[] | null
+  >(null);
+  const [loadingJobName, setLoadingJobName] = useState<string | null>(null);
 
   // Language options
   const languageOptions = useMemo(
@@ -68,62 +81,89 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
     );
   }, [speakers]);
 
+  // Transcript text of the selected job, with speaker names applied
+  const fileTranscriptText = useMemo(() => {
+    if (!selectedTranscripts) return '';
+    return selectedTranscripts
+      .map((transcript) => {
+        const label = transcript.speakerLabel
+          ? `${speakerMapping[transcript.speakerLabel] || transcript.speakerLabel}: `
+          : '';
+        return `${label}${transcript.transcript}`;
+      })
+      .join('\n');
+  }, [selectedTranscripts, speakerMapping]);
+
+  useEffect(() => {
+    onTranscriptChange?.(fileTranscriptText);
+  }, [fileTranscriptText, onTranscriptChange]);
+
+  const hasTranscriptText = fileTranscriptText.trim() !== '';
+
   // Handle file change
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files[0]) {
-      setFile(files[0]);
-    }
+    setFiles(Array.from(e.target.files ?? []));
   };
 
-  // Process transcript data when available
-  useEffect(() => {
-    if (transcriptData && transcriptData.transcripts) {
-      const fileText = transcriptData.transcripts
-        .map((transcript) => {
-          const speakerLabel = transcript.speakerLabel
-            ? `${speakerMapping[transcript.speakerLabel] || transcript.speakerLabel}: `
-            : '';
-          return `${speakerLabel}${transcript.transcript}`;
-        })
-        .join('\n');
-
-      setFileTranscriptText(fileText);
-      onTranscriptChange?.(fileText);
-    }
-  }, [transcriptData, speakerMapping, onTranscriptChange]);
-
-  // Text existence check
-  const hasTranscriptText = useMemo(() => {
-    return fileTranscriptText.trim() !== '';
-  }, [fileTranscriptText]);
-
-  // Execution states
-  const disabledExec = useMemo(() => {
-    return !file || loading;
-  }, [file, loading]);
-
-  const disableClearExec = useMemo(() => {
-    const hasData = file || hasTranscriptText;
-    return !hasData || loading;
-  }, [file, hasTranscriptText, loading]);
-
-  // Execute transcription
+  // Start one job per selected file
   const onClickExec = useCallback(() => {
-    if (loading) return;
-    const langCode = languageCode === 'auto' ? undefined : languageCode;
-    transcribe(speakerLabel, maxSpeakers, langCode);
-  }, [loading, languageCode, speakerLabel, maxSpeakers, transcribe]);
-
-  // Clear function
-  const onClickClear = useCallback(() => {
-    setFileTranscriptText('');
+    if (files.length === 0) return;
+    const targets = files;
+    setFiles([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    clear();
-    onTranscriptChange?.('');
-  }, [clear, onTranscriptChange]);
+    addFiles(targets, {
+      speakerLabel,
+      maxSpeakers,
+      languageCode: languageCode === 'auto' ? undefined : languageCode,
+    });
+  }, [files, addFiles, speakerLabel, maxSpeakers, languageCode]);
+
+  const onClickShowResult = useCallback(
+    async (job: TranscribeJob) => {
+      setLoadingJobName(job.jobName);
+      try {
+        const result = await loadResult(job.jobName);
+        setSelectedJobName(job.jobName);
+        setSelectedTranscripts(result.transcripts ?? []);
+      } catch (error) {
+        console.error(error);
+        toast.error(t('transcribe.job_result_error'));
+      } finally {
+        setLoadingJobName(null);
+      }
+    },
+    [loadResult, t]
+  );
+
+  const onClickDelete = useCallback(
+    async (job: TranscribeJob) => {
+      try {
+        await deleteJob(job.jobName);
+        if (job.jobName === selectedJobName) {
+          setSelectedJobName(null);
+          setSelectedTranscripts(null);
+        }
+      } catch (error) {
+        console.error(error);
+        toast.error(t('transcribe.job_delete_error'));
+      }
+    },
+    [deleteJob, selectedJobName, t]
+  );
+
+  // Clear function
+  const onClickClear = useCallback(() => {
+    setFiles([]);
+    setSelectedJobName(null);
+    setSelectedTranscripts(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
+  const disableClearExec = files.length === 0 && !selectedTranscripts;
 
   return (
     <div>
@@ -138,10 +178,14 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
             aria-describedby="file_input_help"
             id="file_input"
             type="file"
+            multiple
             accept=".mp3, .mp4, .wav, .flac, .ogg, .amr, .webm, .m4a"
             ref={fileInputRef}></input>
           <p className="ml-0.5 mt-1 text-xs text-gray-500" id="file_input_help">
             {t('transcribe.supported_files')}
+          </p>
+          <p className="ml-0.5 mt-1 text-xs text-gray-500">
+            {t('transcribe.retention_notice')}
           </p>
         </div>
       </div>
@@ -210,13 +254,102 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
       </ExpandableField>
 
       {/* Action Buttons */}
-      <div className="flex justify-end gap-3">
+      <div className="flex items-center justify-end gap-3">
+        {files.length > 0 && (
+          <span className="text-sm text-gray-500">
+            {t('transcribe.selected_files', { count: files.length })}
+          </span>
+        )}
         <Button outlined disabled={disableClearExec} onClick={onClickClear}>
           {t('common.clear')}
         </Button>
-        <Button disabled={disabledExec} onClick={onClickExec}>
-          {t('meetingMinutes.speech_recognition')}
+        <Button disabled={files.length === 0} onClick={onClickExec}>
+          {files.length > 1
+            ? t('transcribe.start_bulk', { count: files.length })
+            : t('meetingMinutes.speech_recognition')}
         </Button>
+      </div>
+
+      {/* Files being uploaded */}
+      {pending.length > 0 && (
+        <ul className="mt-4 flex flex-col gap-1 text-sm">
+          {pending.map((item) => (
+            <li
+              key={item.id}
+              className="border-aws-font-color/20 flex items-center justify-between gap-2 rounded border px-2 py-1">
+              <span className="truncate">{item.fileName}</span>
+              <span className="flex shrink-0 items-center gap-1">
+                <span
+                  className={
+                    item.state === 'error' ? 'text-red-600' : 'text-gray-500'
+                  }>
+                  {t(`transcribe.upload_${item.state}`)}
+                </span>
+                {item.state === 'error' && (
+                  <ButtonIcon
+                    title={t('common.clear')}
+                    onClick={() => dismissPending(item.id)}>
+                    <PiX />
+                  </ButtonIcon>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Job list */}
+      <div className="mt-6">
+        <div className="mb-2 font-bold">{t('transcribe.job_list')}</div>
+        {jobs.length === 0 ? (
+          <p className="text-sm text-gray-500">{t('transcribe.job_no_jobs')}</p>
+        ) : (
+          <ul className="flex flex-col gap-1 text-sm">
+            {jobs.map((job) => (
+              <li
+                key={job.jobName}
+                className={`flex items-center justify-between gap-2 rounded border px-2 py-1 ${
+                  job.jobName === selectedJobName
+                    ? 'border-aws-sky'
+                    : 'border-aws-font-color/20'
+                }`}>
+                <div className="min-w-0">
+                  <div className="truncate">{job.fileName}</div>
+                  <div className="text-xs text-gray-500">
+                    {t('transcribe.job_expires', {
+                      date: new Date(job.expiresAt * 1000).toLocaleDateString(
+                        i18n.resolvedLanguage
+                      ),
+                    })}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={
+                      job.status === 'FAILED' ? 'text-red-600' : 'text-gray-500'
+                    }>
+                    {t(`transcribe.job_status_${job.status}`, job.status)}
+                  </span>
+                  {job.status === 'COMPLETED' && (
+                    <Button
+                      outlined
+                      loading={loadingJobName === job.jobName}
+                      onClick={() => onClickShowResult(job)}>
+                      {t('transcribe.job_show_result')}
+                    </Button>
+                  )}
+                  <ButtonIcon
+                    title={t('transcribe.job_delete')}
+                    // A running job would write its result after the delete
+                    disabled={!isFinished(job)}
+                    onClick={() => onClickDelete(job)}>
+                    <PiTrash />
+                  </ButtonIcon>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {/* Transcript Panel */}
@@ -239,9 +372,6 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
           className="min-h-96 w-full resize-none rounded border border-black/30 p-1.5 outline-none"
           readOnly
         />
-        {loading && (
-          <div className="border-aws-sky size-5 animate-spin rounded-full border-4 border-t-transparent"></div>
-        )}
       </div>
     </div>
   );

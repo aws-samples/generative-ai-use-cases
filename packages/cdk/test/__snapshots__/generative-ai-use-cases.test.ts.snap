@@ -15058,6 +15058,10 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Value": "genu",
           },
         ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true,
+        },
       },
       "Type": "AWS::DynamoDB::Table",
       "UpdateReplacePolicy": "Delete",
@@ -16105,6 +16109,15 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
           ],
         },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 1,
+              "Id": "ExpireTranscribeAudio",
+              "Status": "Enabled",
+            },
+          ],
+        },
         "PublicAccessBlockConfiguration": {
           "BlockPublicAcls": true,
           "BlockPublicPolicy": true,
@@ -16283,6 +16296,15 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
               "ServerSideEncryptionByDefault": {
                 "SSEAlgorithm": "AES256",
               },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 7,
+              "Id": "ExpireTranscript",
+              "Status": "Enabled",
             },
           ],
         },
@@ -29325,6 +29347,10 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Value": "genu",
           },
         ],
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true,
+        },
       },
       "Type": "AWS::DynamoDB::Table",
       "UpdateReplacePolicy": "Delete",
@@ -30318,6 +30344,15 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
           ],
         },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 1,
+              "Id": "ExpireTranscribeAudio",
+              "Status": "Enabled",
+            },
+          ],
+        },
         "PublicAccessBlockConfiguration": {
           "BlockPublicAcls": true,
           "BlockPublicPolicy": true,
@@ -30496,6 +30531,15 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
               "ServerSideEncryptionByDefault": {
                 "SSEAlgorithm": "AES256",
               },
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 7,
+              "Id": "ExpireTranscript",
+              "Status": "Enabled",
             },
           ],
         },

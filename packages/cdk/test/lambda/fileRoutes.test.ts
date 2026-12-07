@@ -12,6 +12,7 @@ import {
   findUserIdAndChatId,
   listMessages,
 } from '../../lambda/repository';
+import { listTranscribeJobs } from '../../lambda/meetingMinutes/repository';
 import { callerRetrievalFilters } from '../../lambda/utils/request';
 import { InvokeParams, invokeHandler } from './api/testApp';
 
@@ -19,6 +20,7 @@ import { InvokeParams, invokeHandler } from './api/testApp';
 // themselves are covered by the table in fileAccess.test.ts.
 
 jest.mock('../../lambda/repository');
+jest.mock('../../lambda/meetingMinutes/repository');
 jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 jest.mock('../../lambda/utils/request', () => ({
   ...jest.requireActual('../../lambda/utils/request'),
@@ -250,7 +252,9 @@ describe('routes that take a file of the caller', () => {
     expect((await post(ALICE_FILE)).statusCode).toBe(200);
   });
 
-  test('POST /transcribe/start takes only the caller own upload', async () => {
+  test('POST /transcribe/start takes only the caller own audio upload', async () => {
+    const AUDIO_BUCKET = 'audio-bucket';
+    const ALICE_AUDIO = 'alice/u1/audio.mp3';
     const start = (audioUrl: string) =>
       invokeHandler(
         startTranscriptionHandler,
@@ -259,16 +263,26 @@ describe('routes that take a file of the caller', () => {
           body: { audioUrl, speakerLabel: false, maxSpeakers: 1 },
         })
       );
-    expect((await start(s3Url(BOB_FILE))).statusCode).toBe(403);
+    mocked(listTranscribeJobs).mockResolvedValue([]);
+
+    expect(
+      (await start(s3Url('bob/u2/audio.mp3', AUDIO_BUCKET))).statusCode
+    ).toBe(403);
     expect((await start(s3Url('docs/a.pdf', 'kb'))).statusCode).toBe(403);
+    // The caller's own chat attachment is not transcription audio
+    expect((await start(s3Url(ALICE_FILE))).statusCode).toBe(403);
+    // Audio in the file bucket under the caller's sub is refused too
+    expect((await start(s3Url(ALICE_AUDIO, BUCKET))).statusCode).toBe(403);
     expect(mockTranscribeSend).not.toHaveBeenCalled();
 
     mockTranscribeSend.mockResolvedValueOnce({
       TranscriptionJob: { TranscriptionJobName: 'job' },
     });
-    expect((await start(s3Url(ALICE_FILE))).statusCode).toBe(200);
+    expect((await start(s3Url(ALICE_AUDIO, AUDIO_BUCKET))).statusCode).toBe(
+      200
+    );
     expect(mockTranscribeSend.mock.calls[0][0].input.Media.MediaFileUri).toBe(
-      `s3://${BUCKET}/${ALICE_FILE}`
+      `s3://${AUDIO_BUCKET}/${ALICE_AUDIO}`
     );
   });
 });

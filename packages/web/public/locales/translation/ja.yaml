@@ -1035,22 +1035,39 @@ transcribe:
   direct_input_instruction: 下の「文字起こし」エリアに議事録の元となるテキストを直接入力してください。
   direct_input_placeholder: ここに議事録の元となるテキストを入力してください...
   file_upload: ファイルアップロード
+  job_delete: 削除
+  job_delete_error: 削除に失敗しました
+  job_expires: '{{date}} まで保持'
+  job_list: ジョブ一覧
+  job_no_jobs: 文字起こしジョブはありません
+  job_result_error: 文字起こし結果の取得に失敗しました
+  job_show_result: 結果を表示
+  job_status_COMPLETED: 完了
+  job_status_FAILED: 失敗
+  job_status_IN_PROGRESS: 処理中
+  job_status_QUEUED: 待機中
   max_speakers: Max Speakers
   max_speakers_help: 認識する話者の最大数
   mic_input: マイク入力
   reconnect_failed: 文字起こしの再接続に失敗したため、停止しました。もう一度文字起こしを開始してください
   reconnecting: 文字起こしの接続が切断されたため、自動的に再接続しています
   result_placeholder: 音声認識結果がここに表示されます
+  retention_notice: 音声は文字起こしの終了後に削除されます。結果は 7 日間保持されます。
   screen_audio: スクリーン音声
   screen_audio_error: スクリーン音声エラー
   screen_audio_notice: 'Windows の場合:「画面全体」タブより、「システム音声も共有する」を ON にしてください。Mac の場合:「Chrome Tab」から、「Also share tab audio」を ON にしてください。Chrome と Edge は動作します。Firefox は動作しません。'
   select_input_method: マイク入力 or ファイルアップロードから選択してください
+  selected_files: '{{count}} 件のファイルを選択中'
   speaker_names: 話し手の名前（カンマ区切り）
   speaker_recognition: 話者認識
+  start_bulk: '文字起こしを開始（{{count}} 件）'
   start_recording: 文字起こしを開始する
   stop_recording: 文字起こしを停止する
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a ファイルが利用可能です
   title: 音声認識
+  upload_error: アップロードに失敗しました
+  upload_uploading: アップロード中
+  upload_waiting: 待機中
   voice_transcription: 音声文字起こし
 translate:
   additional_context: 追加コンテキスト

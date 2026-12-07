@@ -755,22 +755,39 @@ transcribe:
     아래 "전사" 영역에 회의록의 소스 텍스트를 직접 입력해주세요.
   direct_input_placeholder: 여기에 회의록의 소스 텍스트를 입력해주세요...
   file_upload: 파일 업로드
+  job_delete: 삭제
+  job_delete_error: 삭제에 실패했습니다
+  job_expires: '{{date}}까지 보관'
+  job_list: 작업 목록
+  job_no_jobs: 음성 인식 작업이 없습니다
+  job_result_error: 음성 인식 결과를 가져오지 못했습니다
+  job_show_result: 결과 표시
+  job_status_COMPLETED: 완료
+  job_status_FAILED: 실패
+  job_status_IN_PROGRESS: 처리 중
+  job_status_QUEUED: 대기 중
   max_speakers: 최대 화자 수
   max_speakers_help: 인식할 화자의 최대 수
   mic_input: 마이크 입력
   reconnect_failed: 재연결에 실패하여 전사가 중지되었습니다. 다시 전사를 시작해 주세요
   reconnecting: 전사 연결이 끊어져 자동으로 다시 연결하고 있습니다
   result_placeholder: 음성 인식 결과가 여기에 표시됩니다
+  retention_notice: 음성 인식이 끝나면 오디오는 삭제됩니다. 결과는 7일 동안 보관됩니다.
   screen_audio: 화면 오디오
   screen_audio_error: 화면 오디오 오류
   screen_audio_notice: 'Windows의 경우: "전체 화면" 탭을 선택하고 "시스템 오디오도 공유"를 켜주세요.<br/>Mac의 경우: "Chrome 탭"을 선택하고 "Also share tab audio"를 켜주세요.<br/>Chrome과 Edge가 작동합니다. Firefox는 작동하지 않습니다.'
   select_input_method: 마이크 입력 또는 파일 업로드를 선택해주세요
+  selected_files: '{{count}}개 파일 선택됨'
   speaker_names: 화자 이름 (쉼표로 구분)
   speaker_recognition: 화자 인식
+  start_bulk: '음성 인식 시작 ({{count}}개)'
   start_recording: 전사 시작
   stop_recording: 전사 중지
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a 파일을 사용할 수 있습니다
   title: 음성 인식
+  upload_error: 업로드에 실패했습니다
+  upload_uploading: 업로드 중
+  upload_waiting: 대기 중
 translate:
   additional_context: 추가 맥락
   additional_context_placeholder: >-

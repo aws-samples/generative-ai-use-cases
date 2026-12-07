@@ -5,6 +5,7 @@ import {
   GetTranscriptionResponse,
   UploadAudioRequest,
   GetFileUploadSignedUrlResponse,
+  ListTranscribeJobsResponse,
 } from 'generative-ai-use-cases';
 import useHttp from './useHttp';
 import axios from 'axios';
@@ -29,6 +30,28 @@ const useTranscribeApi = () => {
           },
         }
       );
+    },
+    // Jobs of the user. Re-fetched while any job is still running.
+    listJobs: () => {
+      return http.get<ListTranscribeJobsResponse>('transcribe/jobs', {
+        refreshInterval: (data?: ListTranscribeJobsResponse) =>
+          data?.jobs.some(
+            (job) => job.status !== 'COMPLETED' && job.status !== 'FAILED'
+          )
+            ? 3000
+            : 0,
+      });
+    },
+    getJobResult: async (
+      jobName: string
+    ): Promise<GetTranscriptionResponse> => {
+      const res = await http.api.get<GetTranscriptionResponse>(
+        `transcribe/result/${jobName}`
+      );
+      return res.data;
+    },
+    deleteJob: async (jobName: string): Promise<void> => {
+      await http.delete(`transcribe/jobs/${jobName}`);
     },
     startTranscription: async (
       req: StartTranscriptionRequest

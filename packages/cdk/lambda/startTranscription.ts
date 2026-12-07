@@ -8,12 +8,19 @@ import {
 } from '@aws-sdk/client-transcribe';
 import { StartTranscriptionRequest } from 'generative-ai-use-cases';
 import {
-  canAccessFile,
-  fileBucketKey,
+  isOwnedTranscribeAudioKey,
+  sanitizeFileName,
   sanitizeTranscribeLanguageOptions,
+  transcribeAudioKeyFromUrl,
 } from '@generative-ai-use-cases/common';
+import { createTranscribeJob } from './meetingMinutes/repository';
+import {
+  MAX_IN_FLIGHT_JOBS,
+  isFinished,
+  listTranscribeJobsRefreshed,
+} from './meetingMinutes/transcribeJobs';
 
-const BUCKET_NAME = process.env.BUCKET_NAME!;
+const AUDIO_BUCKET_NAME = process.env.AUDIO_BUCKET_NAME!;
 
 export const handler = async (
   request: Request,
@@ -30,13 +37,19 @@ export const handler = async (
     req.languageOptions
   ) as LanguageCode[];
 
-  // The audio must be one the caller uploaded.
-  const key = fileBucketKey(audioUrl ?? '', BUCKET_NAME);
-  if (
-    key === null ||
-    !canAccessFile({ caller: requireUserSub(request), key })
-  ) {
+  // The audio must be one the caller uploaded for transcription.
+  const key = transcribeAudioKeyFromUrl(audioUrl ?? '', AUDIO_BUCKET_NAME);
+  if (key === null || !isOwnedTranscribeAudioKey(userId, key)) {
     return sendJson(response, 403, { message: 'Forbidden' });
+  }
+
+  const inFlight = (await listTranscribeJobsRefreshed(userId)).filter(
+    (job) => !isFinished(job.status)
+  );
+  if (inFlight.length >= MAX_IN_FLIGHT_JOBS) {
+    return sendJson(response, 429, {
+      message: 'Too many transcription jobs are running',
+    });
   }
 
   const uuid = uuidv4();
@@ -45,7 +58,7 @@ export const handler = async (
     IdentifyLanguage: !languageCode, // Enable auto-detection when no language specified
     LanguageCode: languageCode ? (languageCode as LanguageCode) : undefined, // Use specified language when provided
     LanguageOptions: !languageCode ? languageOptions : undefined, // Language candidates for auto-detection only
-    Media: { MediaFileUri: `s3://${BUCKET_NAME}/${key}` },
+    Media: { MediaFileUri: `s3://${AUDIO_BUCKET_NAME}/${key}` },
     TranscriptionJobName: uuid,
     Settings: {
       ShowSpeakerLabels: speakerLabel,
@@ -60,6 +73,17 @@ export const handler = async (
     ],
   });
   const res = await client.send(command);
+
+  await createTranscribeJob({
+    userId,
+    jobName: uuid,
+    fileName: sanitizeFileName(
+      typeof req.fileName === 'string' ? req.fileName : key
+    ),
+    status: res.TranscriptionJob?.TranscriptionJobStatus ?? 'IN_PROGRESS',
+    languageCode,
+    speakerLabel: !!speakerLabel,
+  });
 
   return sendJson(response, 200, {
     jobName: res.TranscriptionJob!.TranscriptionJobName,

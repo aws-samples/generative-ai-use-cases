@@ -1,4 +1,4 @@
-import { RemovalPolicy } from 'aws-cdk-lib';
+import { Duration, RemovalPolicy } from 'aws-cdk-lib';
 import { UserPool } from 'aws-cdk-lib/aws-cognito';
 import { IdentityPool } from 'aws-cdk-lib/aws-cognito-identitypool';
 import { Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
@@ -33,6 +33,11 @@ export class Transcribe extends Construct {
       autoDeleteObjects: true,
       enforceSSL: true,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      // Audio uploaded for transcription. The job deletes it when it ends; this
+      // removes what that misses.
+      lifecycleRules: [
+        { id: 'ExpireTranscribeAudio', expiration: Duration.days(1) },
+      ],
     });
     audioBucket.addCorsRule({
       allowedOrigins: ['*'],
@@ -48,6 +53,11 @@ export class Transcribe extends Construct {
       autoDeleteObjects: true,
       enforceSSL: true,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      // Matches the expiry of the job records in the main table, which are the
+      // only way to reach a result again.
+      lifecycleRules: [
+        { id: 'ExpireTranscript', expiration: Duration.days(7) },
+      ],
     });
 
     this.audioBucket = audioBucket;

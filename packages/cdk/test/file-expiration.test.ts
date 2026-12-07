@@ -46,16 +46,19 @@ const find = (rules: Record<string, Rule[]>, pattern: RegExp) => {
 };
 
 describe('fileExpirationDays (#1213)', () => {
-  test('deletes nothing unless it is set', () => {
+  test('deletes nothing unless it is set, except transcription data', () => {
     const rules = lifecycleRules();
-    for (const pattern of [
-      /APIFileBucket/,
-      /TranscribeAudioBucket/,
-      /TranscribeTranscriptBucket/,
-      /VideoTmpBucketStack.*\/Bucket/,
-    ]) {
+    for (const pattern of [/APIFileBucket/, /VideoTmpBucketStack.*\/Bucket/]) {
       expect(find(rules, pattern)).toEqual([]);
     }
+    // Audio is deleted after a day and transcripts after a week, as the job
+    // list does: the job records are the only way to reach a result again.
+    expect(find(rules, /TranscribeAudioBucket/)).toEqual([
+      { Id: 'ExpireTranscribeAudio', ExpirationInDays: 1, Status: 'Enabled' },
+    ]);
+    expect(find(rules, /TranscribeTranscriptBucket/)).toEqual([
+      { Id: 'ExpireTranscript', ExpirationInDays: 7, Status: 'Enabled' },
+    ]);
   });
 
   test("expires the users' files, and only those, in the file bucket", () => {
@@ -71,14 +74,19 @@ describe('fileExpirationDays (#1213)', () => {
 
   test('expires the transcription and generated video buckets as a whole', () => {
     const rules = lifecycleRules(30);
+    expect(find(rules, /VideoTmpBucketStack.*\/Bucket/)).toEqual([
+      { Id: 'ExpireFiles', ExpirationInDays: 30, Status: 'Enabled' },
+    ]);
+    // The fixed transcription rules stay; the earliest rule wins
     for (const pattern of [
       /TranscribeAudioBucket/,
       /TranscribeTranscriptBucket/,
-      /VideoTmpBucketStack.*\/Bucket/,
     ]) {
-      expect(find(rules, pattern)).toEqual([
-        { Id: 'ExpireFiles', ExpirationInDays: 30, Status: 'Enabled' },
-      ]);
+      expect(find(rules, pattern)).toContainEqual({
+        Id: 'ExpireFiles',
+        ExpirationInDays: 30,
+        Status: 'Enabled',
+      });
     }
   });
 

@@ -1,0 +1,50 @@
+import { Request, Response } from 'express';
+import {
+  TranscribeClient,
+  GetTranscriptionJobCommand,
+} from '@aws-sdk/client-transcribe';
+import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { requireUserSub, sendJson, sendText } from './utils/http';
+import {
+  deleteTranscribeJob,
+  findTranscribeJob,
+} from './meetingMinutes/repository';
+import { deleteJobAudio } from './meetingMinutes/transcribeJobs';
+
+// Deletes a job record and its output. Only a job with a record under the
+// caller's sub can be deleted, so a job name from another user finds nothing.
+export const handler = async (
+  request: Request,
+  response: Response
+): Promise<void> => {
+  const userId = requireUserSub(request);
+  const jobName = request.params.jobName;
+
+  const job = await findTranscribeJob(userId, jobName);
+  if (!job) {
+    return sendJson(response, 404, { message: 'Transcription job not found' });
+  }
+
+  // Audio the job did not clean up is still in the bucket; read where it is
+  let mediaFileUri: string | undefined;
+  try {
+    const res = await new TranscribeClient({}).send(
+      new GetTranscriptionJobCommand({ TranscriptionJobName: jobName })
+    );
+    mediaFileUri = res.TranscriptionJob?.Media?.MediaFileUri;
+  } catch (error) {
+    console.warn(`Failed to read transcription job ${jobName}:`, error);
+  }
+  await deleteJobAudio(userId, mediaFileUri);
+
+  // Transcribe writes the result to `<job name>.json` in the output bucket
+  await new S3Client({}).send(
+    new DeleteObjectCommand({
+      Bucket: process.env.TRANSCRIPT_BUCKET_NAME,
+      Key: `${jobName}.json`,
+    })
+  );
+  await deleteTranscribeJob(userId, jobName);
+
+  return sendText(response, 204);
+};

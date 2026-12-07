@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-transcribe';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { GetTranscriptionResponse, Transcript } from 'generative-ai-use-cases';
+import { isFinished, settleJob } from './meetingMinutes/transcribeJobs';
 
 function parseS3Url(s3Url: string) {
   const url = new URL(s3Url);
@@ -52,6 +53,15 @@ export const handler = async (
     );
     const output = JSON.parse(await s3Result.Body!.transformToString());
 
+    // Record the result and drop the audio now that the job has ended
+    await settleJob({
+      userId,
+      jobName,
+      status: res.TranscriptionJob.TranscriptionJobStatus,
+      languageCode: output.results.language_code,
+      mediaFileUri: res.TranscriptionJob.Media?.MediaFileUri,
+    });
+
     // Format the transcription
     const rawTranscripts: Transcript[] = output.results.audio_segments.map(
       (item: { transcript: string; speaker_label?: string }) => ({
@@ -92,8 +102,17 @@ export const handler = async (
 
     return sendJson(response, 200, transcription);
   } else {
+    const status = res.TranscriptionJob?.TranscriptionJobStatus;
+    if (status && isFinished(status)) {
+      await settleJob({
+        userId,
+        jobName,
+        status,
+        mediaFileUri: res.TranscriptionJob?.Media?.MediaFileUri,
+      });
+    }
     return sendJson(response, 200, {
-      status: res.TranscriptionJob?.TranscriptionJobStatus,
+      status,
     });
   }
 };
