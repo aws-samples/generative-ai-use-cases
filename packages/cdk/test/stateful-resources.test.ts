@@ -32,6 +32,13 @@ const REPLACEMENT_PROPERTIES: Record<string, string[]> = {
   ],
   // Type and the vector or managed configuration inside it replace the
   // knowledge base, and a managed one keeps the vectors itself
+  // The generation decides the capacity floor, and changing it replaces the
+  // group
+  'AWS::OpenSearchServerless::CollectionGroup': [
+    'Name',
+    'Generation',
+    'StandbyReplicas',
+  ],
   'AWS::Bedrock::KnowledgeBase': [
     'StorageConfiguration',
     'KnowledgeBaseConfiguration',
@@ -114,6 +121,15 @@ describe('stateful resources', () => {
       statefulResources({
         ...stackInput,
         ragKnowledgeBaseStorageType: 's3vectors',
+      })
+    ).toMatchSnapshot();
+  });
+
+  test('NextGen OpenSearch Serverless knowledge base', () => {
+    expect(
+      statefulResources({
+        ...stackInput,
+        ragKnowledgeBaseOpenSearchGeneration: 'nextgen',
       })
     ).toMatchSnapshot();
   });

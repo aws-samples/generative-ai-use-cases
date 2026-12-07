@@ -168,10 +168,19 @@ const envs: Record<string, Partial<StackInput>> = {
     ragKnowledgeBaseAdvancedParsingModelId:
       'global.anthropic.claude-sonnet-4-6',
     ragKnowledgeBaseBinaryVector: false,
+    ragKnowledgeBaseOpenSearchGeneration: 'classic', // 'classic' or 'nextgen'
     embeddingModelId: 'amazon.titan-embed-text-v2:0',
   },
 };
 ```
+
+`ragKnowledgeBaseOpenSearchGeneration` は自動作成される OpenSearch Serverless の世代を指定します (`ragKnowledgeBaseStorageType: 'opensearch'` のときのみ有効)。
+
+- `classic` (デフォルト): 従来の OpenSearch Serverless。アイドル時にも最小 OCU (インデックス 1 / 検索 1) の課金が続く。
+- `nextgen`: [次世代の OpenSearch Serverless](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-collection-groups.html)。Collection Group (最小 OCU 0) を作成し、10 分間リクエストがないと OCU が 0 になる (ストレージは課金される)。アイドル後の最初のリクエストは、容量の起動で数十秒待つことがある。Standby Replicas は常に有効になり、`ragKnowledgeBaseStandbyReplicas` の値は使われない。`ragKnowledgeBaseBinaryVector: true` とは併用できない。
+
+> [!WARNING]
+> `classic` と `nextgen` の切り替えでは Collection が作り直され、Knowledge Base も新しく作成されます (Knowledge Base ID が変わり、文書の再埋め込みが走ります)。切り替え後は Knowledge Base の同期を実行してください。
 
 `ragKnowledgeBaseStandbyReplicas` は自動作成される OpenSearch Serverless の冗長化に関する値です。
 
@@ -295,6 +304,7 @@ chunkingConfiguration: {
 - `ragKnowledgeBaseAdvancedParsing`
 - `ragKnowledgeBaseAdvancedParsingModelId`
 - `ragKnowledgeBaseBinaryVector`
+- `ragKnowledgeBaseOpenSearchGeneration`
 
 変更を反映する場合は、以下の手順で既存の Knowledge Base 関連のリソースを削除してから再作成を行います。
 

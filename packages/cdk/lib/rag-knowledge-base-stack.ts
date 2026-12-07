@@ -81,6 +81,9 @@ Operating Activity	$ 46,327	$ 46,752
 Investing Activity	(58,154)	(37,601)
 Financial Activity	6,291	9,718`;
 
+// Upper limit of the OCUs of the NextGen collection group (indexing and search each)
+const NEXTGEN_MAX_OCU = 16;
+
 const EMBEDDING_MODELS = Object.keys(MODEL_VECTOR_MAPPING);
 
 interface OpenSearchServerlessIndexProps {
@@ -91,6 +94,9 @@ interface OpenSearchServerlessIndexProps {
   readonly textField: string;
   readonly vectorDimension: string;
   readonly ragKnowledgeBaseBinaryVector: boolean;
+  // Endpoint of the collection, e.g. https://<id>.aoss.<region>.on.aws for NextGen
+  readonly collectionEndpoint: string;
+  readonly generation: 'classic' | 'nextgen';
 }
 
 class OpenSearchServerlessIndex extends Construct {
@@ -191,6 +197,7 @@ export class RagKnowledgeBaseStack extends Stack {
       ragKnowledgeBaseAdvancedParsing,
       ragKnowledgeBaseAdvancedParsingModelId,
       ragKnowledgeBaseBinaryVector,
+      ragKnowledgeBaseOpenSearchGeneration,
       crossAccountBedrockRoleArn,
       tagKey,
       tagValue,
@@ -253,15 +260,44 @@ export class RagKnowledgeBaseStack extends Stack {
     let ossIndex: OpenSearchServerlessIndex | undefined;
 
     if (useOpenSearch) {
+      const useNextGen = ragKnowledgeBaseOpenSearchGeneration === 'nextgen';
+
+      // NextGen is a property of the collection group, not of the collection.
+      // Both minimum capacities are 0 so that the group scales to zero when
+      // idle. A NextGen group requires standby replicas to be enabled.
+      let collectionGroup: oss.CfnCollectionGroup | undefined;
+      if (useNextGen) {
+        collectionGroup = new oss.CfnCollectionGroup(this, 'CollectionGroup', {
+          name: collectionName,
+          description: 'GenU NextGen Collection Group',
+          generation: 'NEXTGEN',
+          standbyReplicas: 'ENABLED',
+          capacityLimits: {
+            minIndexingCapacityInOcu: 0,
+            maxIndexingCapacityInOcu: NEXTGEN_MAX_OCU,
+            minSearchCapacityInOcu: 0,
+            maxSearchCapacityInOcu: NEXTGEN_MAX_OCU,
+          },
+        });
+      }
+
       collection = new oss.CfnCollection(this, 'Collection', {
         name: collectionName,
         description: 'GenU Collection',
         type: 'VECTORSEARCH',
-        standbyReplicas: ragKnowledgeBaseStandbyReplicas
-          ? 'ENABLED'
-          : 'DISABLED',
+        // The standby replicas of a collection in a group follow the group
+        ...(useNextGen
+          ? { collectionGroupName: collectionName }
+          : {
+              standbyReplicas: ragKnowledgeBaseStandbyReplicas
+                ? 'ENABLED'
+                : 'DISABLED',
+            }),
         // Do not specify tags here to avoid CloudFormation replacement errors
       });
+      if (collectionGroup) {
+        collection.addDependency(collectionGroup);
+      }
 
       ossIndex = new OpenSearchServerlessIndex(this, 'OssIndex', {
         collectionId: collection.ref,
@@ -271,6 +307,8 @@ export class RagKnowledgeBaseStack extends Stack {
         metadataField,
         vectorDimension: MODEL_VECTOR_MAPPING[embeddingModelId],
         ragKnowledgeBaseBinaryVector,
+        collectionEndpoint: collection.attrCollectionEndpoint,
+        generation: useNextGen ? 'nextgen' : 'classic',
       });
 
       ossIndex.customResourceHandler.addToRolePolicy(

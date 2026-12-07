@@ -30,6 +30,83 @@ const updateStatus = async (event, status, reason, physicalResourceId) => {
   console.log(await res.text());
 };
 
+// NextGen collections reject `engine` (faiss is fixed) and `mode`, so the
+// method only carries the algorithm name and the space type.
+const createIndex = async (client, props, isNextGen) => {
+  // parse number/boolean props
+  const vectorDimension = Number(props.vectorDimension);
+  const ragKnowledgeBaseBinaryVector =
+    props.ragKnowledgeBaseBinaryVector.toLowerCase() === 'true';
+
+  // A new collection may reject requests until its data access policy is
+  // propagated (403), so retry for about a minute.
+  const create = () =>
+    client.indices.create({
+      index: props.vectorIndexName,
+      body: {
+        mappings: {
+          properties: {
+            [props.metadataField]: {
+              type: 'text',
+              index: false,
+            },
+            [props.textField]: {
+              type: 'text',
+              analyzer: 'custom_kuromoji_analyzer',
+            },
+            [props.vectorField]: {
+              type: 'knn_vector',
+              dimension: vectorDimension,
+              ...(ragKnowledgeBaseBinaryVector ? { data_type: 'binary' } : {}),
+              method: {
+                ...(isNextGen ? {} : { engine: 'faiss' }),
+                space_type: ragKnowledgeBaseBinaryVector ? 'hamming' : 'l2',
+                name: 'hnsw',
+                parameters: {},
+              },
+            },
+          },
+        },
+        settings: {
+          index: {
+            knn: true,
+            analysis: {
+              analyzer: {
+                custom_kuromoji_analyzer: {
+                  type: 'custom',
+                  tokenizer: 'kuromoji_tokenizer',
+                  filter: [
+                    'kuromoji_baseform',
+                    'kuromoji_part_of_speech',
+                    'kuromoji_stemmer',
+                    'lowercase',
+                    'ja_stop',
+                  ],
+                  char_filter: [
+                    'kuromoji_iteration_mark',
+                    'icu_normalizer',
+                    'html_strip',
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await create();
+      return;
+    } catch (e) {
+      if (e?.statusCode !== 403 || attempt >= 6) throw e;
+      console.log(`index creation got 403, retry ${attempt}`);
+      await sleep(15 * 1000);
+    }
+  }
+};
+
 exports.handler = async (event, context) => {
   // For recording failures
   console.log(event);
@@ -37,6 +114,7 @@ exports.handler = async (event, context) => {
   const props = event.ResourceProperties;
   const collectionId = props.collectionId;
   const region = process.env.AWS_DEFAULT_REGION;
+  const isNextGen = props.generation === 'nextgen';
   const client = new Client({
     ...AwsSigv4Signer({
       region,
@@ -46,71 +124,15 @@ exports.handler = async (event, context) => {
         return credentialsProvider();
       },
     }),
-    node: `https://${collectionId}.${region}.aoss.amazonaws.com`,
+    node:
+      props.collectionEndpoint ||
+      `https://${collectionId}.${region}.aoss.amazonaws.com`,
   });
 
   try {
     switch (event.RequestType) {
       case 'Create':
-        // parse number/boolean props
-        const vectorDimension = Number(props.vectorDimension);
-        const ragKnowledgeBaseBinaryVector =
-          props.ragKnowledgeBaseBinaryVector.toLowerCase() === 'true';
-        await client.indices.create({
-          index: props.vectorIndexName,
-          body: {
-            mappings: {
-              properties: {
-                [props.metadataField]: {
-                  type: 'text',
-                  index: false,
-                },
-                [props.textField]: {
-                  type: 'text',
-                  analyzer: 'custom_kuromoji_analyzer',
-                },
-                [props.vectorField]: {
-                  type: 'knn_vector',
-                  dimension: vectorDimension,
-                  ...(ragKnowledgeBaseBinaryVector
-                    ? { data_type: 'binary' }
-                    : {}),
-                  method: {
-                    engine: 'faiss',
-                    space_type: ragKnowledgeBaseBinaryVector ? 'hamming' : 'l2',
-                    name: 'hnsw',
-                    parameters: {},
-                  },
-                },
-              },
-            },
-            settings: {
-              index: {
-                knn: true,
-                analysis: {
-                  analyzer: {
-                    custom_kuromoji_analyzer: {
-                      type: 'custom',
-                      tokenizer: 'kuromoji_tokenizer',
-                      filter: [
-                        'kuromoji_baseform',
-                        'kuromoji_part_of_speech',
-                        'kuromoji_stemmer',
-                        'lowercase',
-                        'ja_stop',
-                      ],
-                      char_filter: [
-                        'kuromoji_iteration_mark',
-                        'icu_normalizer',
-                        'html_strip',
-                      ],
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
+        await createIndex(client, props, isNextGen);
         await sleep(60 * 1000); // sleep 60s to confirm the creation
         await updateStatus(
           event,
@@ -120,6 +142,19 @@ exports.handler = async (event, context) => {
         );
         break;
       case 'Update':
+        // The collection was replaced (e.g. classic -> NextGen): its index is
+        // new and must be created. Otherwise there is nothing to update.
+        if (event.OldResourceProperties?.collectionId !== collectionId) {
+          await createIndex(client, props, isNextGen);
+          await sleep(60 * 1000);
+          await updateStatus(
+            event,
+            'SUCCESS',
+            'Successfully created in the new collection',
+            props.vectorIndexName
+          );
+          break;
+        }
         await updateStatus(
           event,
           'SUCCESS',

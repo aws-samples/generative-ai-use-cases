@@ -172,6 +172,14 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+`ragKnowledgeBaseOpenSearchGeneration` selects the generation of the automatically created OpenSearch Serverless (used only with `ragKnowledgeBaseStorageType: 'opensearch'`).
+
+- `classic` (default): the existing OpenSearch Serverless. The minimum OCUs (1 indexing / 1 search) are billed even when idle.
+- `nextgen`: [next generation of OpenSearch Serverless](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-collection-groups.html). A collection group with a minimum of 0 OCU is created, and OCUs drop to 0 after 10 minutes without requests (storage is still billed). The first request after idle can wait tens of seconds for capacity. Standby replicas are always enabled and `ragKnowledgeBaseStandbyReplicas` is ignored. It cannot be combined with `ragKnowledgeBaseBinaryVector: true`.
+
+> [!WARNING]
+> Switching between `classic` and `nextgen` replaces the collection and creates a new knowledge base (the knowledge base ID changes and all documents are embedded again). Run a knowledge base sync after switching.
+
 `ragKnowledgeBaseStandbyReplicas` relates to the redundancy of automatically created OpenSearch Serverless:
 
 - `false`: Suitable for development and testing purposes. Runs in a single AZ, reducing OCU costs by half.

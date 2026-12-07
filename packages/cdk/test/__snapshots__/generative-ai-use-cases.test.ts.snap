@@ -4179,9 +4179,16 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 2`] = `
             "Arn",
           ],
         },
+        "collectionEndpoint": {
+          "Fn::GetAtt": [
+            "Collection",
+            "CollectionEndpoint",
+          ],
+        },
         "collectionId": {
           "Ref": "Collection",
         },
+        "generation": "classic",
         "metadataField": "AMAZON_BEDROCK_METADATA",
         "ragKnowledgeBaseBinaryVector": false,
         "textField": "AMAZON_BEDROCK_TEXT_CHUNK",
@@ -17755,9 +17762,16 @@ exports[`GenerativeAiUseCases matches the snapshot 2`] = `
             "Arn",
           ],
         },
+        "collectionEndpoint": {
+          "Fn::GetAtt": [
+            "Collection",
+            "CollectionEndpoint",
+          ],
+        },
         "collectionId": {
           "Ref": "Collection",
         },
+        "generation": "classic",
         "metadataField": "AMAZON_BEDROCK_METADATA",
         "ragKnowledgeBaseBinaryVector": false,
         "textField": "AMAZON_BEDROCK_TEXT_CHUNK",

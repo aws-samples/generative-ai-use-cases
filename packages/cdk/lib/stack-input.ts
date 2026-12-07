@@ -150,6 +150,13 @@ const baseStackInputSchema = z.object({
     .string()
     .default('global.anthropic.claude-sonnet-4-6'),
   ragKnowledgeBaseBinaryVector: z.boolean().default(false),
+  // Generation of the OpenSearch Serverless collection created for the
+  // knowledge base (used only with ragKnowledgeBaseStorageType=opensearch).
+  // 'nextgen' creates the collection in a NextGen collection group whose
+  // minimum capacity is 0 OCU, so it scales to zero when idle.
+  ragKnowledgeBaseOpenSearchGeneration: z
+    .enum(['classic', 'nextgen'])
+    .default('classic'),
   queryDecompositionEnabled: z.boolean().default(false),
   rerankingModelId: z.string().nullish(),
   // Agent
@@ -333,6 +340,26 @@ export const stackInputSchema = baseStackInputSchema
       message:
         'ragKnowledgeBaseAdvancedParsing, ragKnowledgeBaseBinaryVector and ragKnowledgeBaseStandbyReplicas cannot be used with ragKnowledgeBaseStorageType=managed (a managed knowledge base parses documents and keeps the vectors itself)',
       path: ['ragKnowledgeBaseStorageType'],
+    }
+  )
+  .refine(
+    (data) =>
+      data.ragKnowledgeBaseOpenSearchGeneration !== 'nextgen' ||
+      data.ragKnowledgeBaseStorageType === 'opensearch',
+    {
+      message:
+        'ragKnowledgeBaseOpenSearchGeneration=nextgen can only be used with ragKnowledgeBaseStorageType=opensearch',
+      path: ['ragKnowledgeBaseOpenSearchGeneration'],
+    }
+  )
+  .refine(
+    (data) =>
+      data.ragKnowledgeBaseOpenSearchGeneration !== 'nextgen' ||
+      !data.ragKnowledgeBaseBinaryVector,
+    {
+      message:
+        'ragKnowledgeBaseBinaryVector cannot be used with ragKnowledgeBaseOpenSearchGeneration=nextgen (binary vectors are not verified on NextGen collections)',
+      path: ['ragKnowledgeBaseOpenSearchGeneration'],
     }
   )
   .refine((data) => !(data.closedNetworkMode && data.researchAgentEnabled), {
