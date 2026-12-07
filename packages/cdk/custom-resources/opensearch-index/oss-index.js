@@ -107,6 +107,27 @@ const createIndex = async (client, props, isNextGen) => {
   }
 };
 
+// A NextGen collection starts with no search capacity, and Bedrock rejects
+// the knowledge base ("storage configuration provided is invalid") while the
+// search capacity is still starting. A search wakes it up, and it stays up
+// for 10 minutes without requests, which covers the knowledge base creation.
+const warmUpSearch = async (client, props) => {
+  for (let attempt = 1; attempt <= 20; attempt++) {
+    try {
+      await client.search({
+        index: props.vectorIndexName,
+        body: { size: 0, query: { match_all: {} } },
+      });
+      console.log(`search capacity is up after ${attempt} attempt(s)`);
+      return;
+    } catch (e) {
+      console.log(`search is not ready yet: ${e.message}`);
+      await sleep(15 * 1000);
+    }
+  }
+  throw new Error('Search on the new index did not succeed');
+};
+
 exports.handler = async (event, context) => {
   // For recording failures
   console.log(event);
@@ -134,6 +155,7 @@ exports.handler = async (event, context) => {
       case 'Create':
         await createIndex(client, props, isNextGen);
         await sleep(60 * 1000); // sleep 60s to confirm the creation
+        if (isNextGen) await warmUpSearch(client, props);
         await updateStatus(
           event,
           'SUCCESS',
@@ -147,6 +169,7 @@ exports.handler = async (event, context) => {
         if (event.OldResourceProperties?.collectionId !== collectionId) {
           await createIndex(client, props, isNextGen);
           await sleep(60 * 1000);
+          if (isNextGen) await warmUpSearch(client, props);
           await updateStatus(
             event,
             'SUCCESS',
