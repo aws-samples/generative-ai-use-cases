@@ -17,6 +17,7 @@ vi.mock('../../src/utils/AudioUtils', () => ({
 
 import useTranscribeJobs, {
   MAX_CONCURRENT_UPLOADS,
+  MAX_RUNNING_JOBS,
 } from '../../src/hooks/useTranscribeJobs';
 
 const options = { speakerLabel: false, maxSpeakers: 4 };
@@ -25,6 +26,7 @@ const mutate = vi.fn();
 const file = (name: string) => new File(['x'], name, { type: 'audio/mpeg' });
 
 beforeEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
   mutate.mockResolvedValue(undefined);
   api.listJobs.mockReturnValue({ data: { jobs: [] }, mutate });
@@ -101,6 +103,61 @@ describe('useTranscribeJobs addFiles', () => {
 
     expect(api.startTranscription).toHaveBeenCalledTimes(8);
     expect(peak).toBe(MAX_CONCURRENT_UPLOADS);
+  });
+
+  it('holds a file back, without uploading it, while 10 jobs are running', async () => {
+    const running = Array.from({ length: MAX_RUNNING_JOBS }, (_, i) => ({
+      jobName: `j${i}`,
+      fileName: `${i}.mp3`,
+      status: 'IN_PROGRESS',
+    }));
+    // The list keeps reporting 10 running jobs until a slot is made free
+    let slotFree = false;
+    api.listJobs.mockImplementation(() => ({
+      data: { jobs: slotFree ? running.slice(1) : running },
+      mutate,
+    }));
+    // SWR re-renders the hook when it re-fetches, which is how a waiting file
+    // sees the new list
+    let rerender: () => void = () => {};
+    mutate.mockImplementation(async () => {
+      slotFree = true;
+      rerender();
+    });
+    const rendered = renderHook(() => useTranscribeJobs());
+    rerender = rendered.rerender;
+    const { result } = rendered;
+
+    // Only setTimeout is faked: React's async `act` waits on setImmediate,
+    // and faking that too would make `act` never finish
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    let done: Promise<void> | undefined;
+    act(() => {
+      done = result.current.addFiles([file('late.mp3')], options);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100);
+    });
+
+    // Nothing was uploaded or started while the slots were full
+    expect(api.getSignedUrl).not.toHaveBeenCalled();
+    expect(result.current.pending).toEqual([
+      expect.objectContaining({ fileName: 'late.mp3', state: 'waiting' }),
+    ]);
+
+    // The waiting file re-fetches the list, which now shows a free slot. A
+    // render started inside `act` is applied when that `act` ends, so the
+    // wait is split in two: waiting for `done` in the same `act` as the
+    // re-fetch would never finish
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3100);
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3100);
+      await done;
+    });
+    vi.useRealTimers();
+    expect(api.startTranscription).toHaveBeenCalledTimes(1);
   });
 
   it('keeps going when one file fails and shows the failure', async () => {

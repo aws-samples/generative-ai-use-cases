@@ -13,7 +13,10 @@ import {
   sanitizeTranscribeLanguageOptions,
   transcribeAudioKeyFromUrl,
 } from '@generative-ai-use-cases/common';
-import { createTranscribeJob } from './meetingMinutes/repository';
+import {
+  createTranscribeJob,
+  deleteTranscribeJob,
+} from './meetingMinutes/repository';
 import {
   MAX_IN_FLIGHT_JOBS,
   isFinished,
@@ -54,6 +57,21 @@ export const handler = async (
 
   const uuid = uuidv4();
 
+  // The record comes first. If it were written after the job started and the
+  // write failed, the job would run without being listed, counted or
+  // deletable, and the user's retry would start a second one. The count above
+  // is read before this write, so it is a soft limit under parallel starts.
+  await createTranscribeJob({
+    userId,
+    jobName: uuid,
+    fileName: sanitizeFileName(
+      typeof req.fileName === 'string' ? req.fileName : key
+    ),
+    status: 'QUEUED',
+    languageCode,
+    speakerLabel: !!speakerLabel,
+  });
+
   const command = new StartTranscriptionJobCommand({
     IdentifyLanguage: !languageCode, // Enable auto-detection when no language specified
     LanguageCode: languageCode ? (languageCode as LanguageCode) : undefined, // Use specified language when provided
@@ -72,18 +90,19 @@ export const handler = async (
       },
     ],
   });
-  const res = await client.send(command);
-
-  await createTranscribeJob({
-    userId,
-    jobName: uuid,
-    fileName: sanitizeFileName(
-      typeof req.fileName === 'string' ? req.fileName : key
-    ),
-    status: res.TranscriptionJob?.TranscriptionJobStatus ?? 'IN_PROGRESS',
-    languageCode,
-    speakerLabel: !!speakerLabel,
-  });
+  let res;
+  try {
+    res = await client.send(command);
+  } catch (error) {
+    // The job did not start, so the record would list a job that never runs
+    await deleteTranscribeJob(userId, uuid).catch((deleteError) =>
+      console.warn(
+        'Failed to remove the record of a job that did not start:',
+        deleteError
+      )
+    );
+    throw error;
+  }
 
   return sendJson(response, 200, {
     jobName: res.TranscriptionJob!.TranscriptionJobName,

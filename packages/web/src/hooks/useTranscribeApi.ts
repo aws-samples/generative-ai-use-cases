@@ -38,7 +38,7 @@ const useTranscribeApi = () => {
           data?.jobs.some(
             (job) => job.status !== 'COMPLETED' && job.status !== 'FAILED'
           )
-            ? 3000
+            ? 5000
             : 0,
       });
     },

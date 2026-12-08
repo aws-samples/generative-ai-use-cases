@@ -280,6 +280,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
               <span className="truncate">{item.fileName}</span>
               <span className="flex shrink-0 items-center gap-1">
                 <span
+                  title={item.message}
                   className={
                     item.state === 'error' ? 'text-red-600' : 'text-gray-500'
                   }>

@@ -7,6 +7,7 @@ process.env.AWS_REGION = 'us-east-1';
 import { handler as startHandler } from '../../lambda/startTranscription';
 import { handler as resultHandler } from '../../lambda/getTranscription';
 import { handler as listHandler } from '../../lambda/listTranscribeJobs';
+import { handler as deleteHandler } from '../../lambda/deleteTranscribeJob';
 import * as repository from '../../lambda/meetingMinutes/repository';
 import { InvokeParams, invokeHandler } from './api/testApp';
 
@@ -114,6 +115,28 @@ describe('startTranscription', () => {
     expect((await start({ audioUrl: AUDIO_URI })).statusCode).toBe(200);
   });
 
+  test('records the job before it starts, so a failed record never leaves a running job', async () => {
+    mocked.createTranscribeJob.mockRejectedValue(new Error('ddb down'));
+
+    const res = await start({ audioUrl: AUDIO_URI });
+
+    expect(res.statusCode).toBe(500);
+    expect(mockTranscribeSend).not.toHaveBeenCalled();
+  });
+
+  test('removes the record when Transcribe does not start the job', async () => {
+    mockTranscribeSend.mockRejectedValue(new Error('throttled'));
+
+    const res = await start({ audioUrl: AUDIO_URI });
+
+    expect(res.statusCode).toBe(500);
+    expect(mocked.createTranscribeJob).toHaveBeenCalledTimes(1);
+    expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith(
+      'alice',
+      'test-job'
+    );
+  });
+
   test('names the job after the upload, or after the key without a name', async () => {
     mockTranscribeSend.mockResolvedValue({
       TranscriptionJob: { TranscriptionJobName: 'test-job' },
@@ -218,6 +241,18 @@ describe('getTranscription', () => {
     expect(deleted()).toEqual([]);
   });
 
+  test('answers 404 when the result file has expired', async () => {
+    mockTranscribeSend.mockResolvedValue({ TranscriptionJob: completedJob });
+    mockS3Send.mockRejectedValue(
+      Object.assign(new Error('gone'), { name: 'NoSuchKey' })
+    );
+
+    const res = await result();
+
+    expect(res.statusCode).toBe(404);
+    expect(mocked.updateTranscribeJobStatus).not.toHaveBeenCalled();
+  });
+
   test('leaves a running job alone', async () => {
     mockTranscribeSend.mockResolvedValue({
       TranscriptionJob: {
@@ -230,6 +265,79 @@ describe('getTranscription', () => {
 
     expect(mocked.updateTranscribeJobStatus).not.toHaveBeenCalled();
     expect(mockS3Send).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteTranscribeJob', () => {
+  const remove = () =>
+    invokeHandler(
+      deleteHandler,
+      event({ method: 'DELETE', path: { jobName: 'job-1' } })
+    );
+  const finishedJob = { ...job, status: 'COMPLETED' };
+
+  test('deletes the result, the remaining audio and the record', async () => {
+    mocked.findTranscribeJob.mockResolvedValue(finishedJob);
+    mockTranscribeSend.mockResolvedValue({
+      TranscriptionJob: {
+        TranscriptionJobStatus: 'COMPLETED',
+        Media: { MediaFileUri: AUDIO_URI },
+      },
+    });
+    mockS3Send.mockResolvedValue({});
+
+    const res = await remove();
+
+    expect(res.statusCode).toBe(204);
+    expect(deleted()).toEqual([
+      `audio-bucket/${AUDIO_KEY}`,
+      'transcript-bucket/job-1.json',
+    ]);
+    expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith('alice', 'job-1');
+  });
+
+  test('changes nothing while Transcribe says the job is running', async () => {
+    // The stored status is stale: it says COMPLETED
+    mocked.findTranscribeJob.mockResolvedValue(finishedJob);
+    mockTranscribeSend.mockResolvedValue({
+      TranscriptionJob: {
+        TranscriptionJobStatus: 'IN_PROGRESS',
+        Media: { MediaFileUri: AUDIO_URI },
+      },
+    });
+
+    const res = await remove();
+
+    expect(res.statusCode).toBe(409);
+    expect(mockS3Send).not.toHaveBeenCalled();
+    expect(mocked.deleteTranscribeJob).not.toHaveBeenCalled();
+  });
+
+  test('changes nothing when the state of the job cannot be read', async () => {
+    mocked.findTranscribeJob.mockResolvedValue(finishedJob);
+    mockTranscribeSend.mockRejectedValue(
+      Object.assign(new Error('slow down'), { name: 'LimitExceededException' })
+    );
+
+    const res = await remove();
+
+    expect(res.statusCode).toBe(503);
+    expect(mockS3Send).not.toHaveBeenCalled();
+    expect(mocked.deleteTranscribeJob).not.toHaveBeenCalled();
+  });
+
+  test('goes on when Transcribe no longer knows the job', async () => {
+    mocked.findTranscribeJob.mockResolvedValue(finishedJob);
+    mockTranscribeSend.mockRejectedValue(
+      Object.assign(new Error('no job'), { name: 'NotFoundException' })
+    );
+    mockS3Send.mockResolvedValue({});
+
+    const res = await remove();
+
+    expect(res.statusCode).toBe(204);
+    expect(deleted()).toEqual(['transcript-bucket/job-1.json']);
+    expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith('alice', 'job-1');
   });
 });
 

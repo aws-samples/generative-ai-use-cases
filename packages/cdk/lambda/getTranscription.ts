@@ -45,12 +45,23 @@ export const handler = async (
     const { bucket, key } = parseS3Url(
       res.TranscriptionJob.Transcript!.TranscriptFileUri!
     );
-    const s3Result = await s3Client.send(
-      new GetObjectCommand({
-        Bucket: bucket,
-        Key: key,
-      })
-    );
+    let s3Result;
+    try {
+      s3Result = await s3Client.send(
+        new GetObjectCommand({
+          Bucket: bucket,
+          Key: key,
+        })
+      );
+    } catch (error) {
+      // The result expired or was deleted. The job still exists in Transcribe
+      if ((error as { name?: string }).name === 'NoSuchKey') {
+        return sendJson(response, 404, {
+          message: 'The transcription result is no longer available',
+        });
+      }
+      throw error;
+    }
     const output = JSON.parse(await s3Result.Body!.transformToString());
 
     // Record the result and drop the audio now that the job has ended

@@ -1,10 +1,21 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GetTranscriptionResponse } from 'generative-ai-use-cases';
 import useTranscribeApi from './useTranscribeApi';
 import { getTranscribeLanguageOptions } from '../utils/AudioUtils';
 
 // Files uploaded and started at the same time
 export const MAX_CONCURRENT_UPLOADS = 3;
+
+// Jobs a user may have running at once. The API refuses more than this
+// (`MAX_IN_FLIGHT_JOBS` in the API handler), so a larger selection waits for a
+// free slot here instead of failing file by file.
+export const MAX_RUNNING_JOBS = 10;
+
+// How often a waiting file looks for a free slot
+const SLOT_POLL_MS = 3000;
+
+const isRunning = (status: string) =>
+  status !== 'COMPLETED' && status !== 'FAILED';
 
 export type TranscribeOptions = {
   speakerLabel: boolean;
@@ -27,6 +38,20 @@ const useTranscribeJobs = () => {
   const { data, mutate } = api.listJobs();
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const nextId = useRef(0);
+  // The latest count of running jobs, read by files waiting for a slot
+  const runningRef = useRef(0);
+  runningRef.current = (data?.jobs ?? []).filter((job) =>
+    isRunning(job.status)
+  ).length;
+  // Files that started uploading and have no entry in the list yet
+  const startingRef = useRef(0);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const updatePending = useCallback(
     (id: string, patch: Partial<PendingUpload>) =>
@@ -79,7 +104,19 @@ const useTranscribeJobs = () => {
       const queue = [...items];
       const worker = async () => {
         for (let item = queue.shift(); item; item = queue.shift()) {
+          // Wait for a free slot before uploading, so a refused file does not
+          // leave its audio in the bucket
+          while (
+            mountedRef.current &&
+            runningRef.current + startingRef.current >= MAX_RUNNING_JOBS
+          ) {
+            await new Promise((resolve) => setTimeout(resolve, SLOT_POLL_MS));
+            await mutate();
+          }
+          if (!mountedRef.current) return;
+
           updatePending(item.id, { state: 'uploading' });
+          startingRef.current++;
           try {
             await startOne(item.file, options);
             setPending((current) => current.filter((p) => p.id !== item.id));
@@ -89,6 +126,8 @@ const useTranscribeJobs = () => {
               state: 'error',
               message: error instanceof Error ? error.message : String(error),
             });
+          } finally {
+            startingRef.current--;
           }
         }
       };

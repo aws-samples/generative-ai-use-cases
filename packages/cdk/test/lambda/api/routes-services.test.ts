@@ -469,7 +469,7 @@ const cases: Case[] = [
             userId: 'sub-alice',
             jobName: 'test-uuid',
             fileName: 'minutes.mp3',
-            status: 'IN_PROGRESS',
+            status: 'QUEUED',
             speakerLabel: false,
           },
         ],
@@ -618,6 +618,30 @@ describe('API routes that call AWS services', () => {
       Bucket: 'file-bucket',
       Key: ALICE_FILE,
     });
+  });
+
+  test('DELETE /transcribe/jobs/:jobName deletes the result and the audio', async () => {
+    mock(minutesRepository.findTranscribeJob).mockResolvedValue({
+      ...TRANSCRIBE_JOB,
+      status: 'COMPLETED',
+    });
+    mockTranscribeSend.mockResolvedValue({
+      TranscriptionJob: {
+        TranscriptionJobStatus: 'COMPLETED',
+        Media: { MediaFileUri: `s3://audio-bucket/${ALICE_AUDIO}` },
+      },
+    });
+    mockS3Send.mockResolvedValue({});
+    const app = createTestApp(...transcribe);
+    await callApi(app, {
+      method: 'DELETE',
+      path: '/transcribe/jobs/job-1',
+      user: 'alice',
+    });
+    expect(mockS3Send.mock.calls.map(([c]) => c.input)).toEqual([
+      { Bucket: 'audio-bucket', Key: ALICE_AUDIO },
+      { Bucket: 'transcript-bucket', Key: 'job-1.json' },
+    ]);
   });
 
   test('POST /transcribe/url signs an audio key in the audio bucket', async () => {

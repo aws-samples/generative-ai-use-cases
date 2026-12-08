@@ -1560,7 +1560,8 @@ EventBridge rules are used for scheduling, and Step Functions for process contro
 
 Set `fileExpirationDays` to delete the files users add or generate from S3 after that many days (an S3 lifecycle rule). Without it, files are kept, as before.
 
-- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, audio for transcription, generated videos and files returned by agents. Also the transcription buckets and the temporary bucket of video generation
+- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, generated videos and files returned by agents. Also the transcription buckets and the temporary bucket of video generation
+- Transcription data is also deleted when this parameter is not set: audio for transcription is deleted when its job ends and, at the latest, after 1 day, and transcription results and the job list entries on the meeting minutes page after 7 days. A smaller `fileExpirationDays` shortens this. If it is under 7, a result disappears before its entry in the job list, and opening it reports an error
 - Days are counted from when a file was stored, not from when a chat last used it
 - An expired file no longer opens from earlier chats. Sending again in such a chat fails with an error that an attachment cannot be read; attach the file again in a new chat
 - Files stored outside `users/` by earlier versions are not covered. See the migration item in the [release notes](./RELEASE_NOTES.md)

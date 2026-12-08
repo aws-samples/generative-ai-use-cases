@@ -42,9 +42,17 @@ export const handler = async (
       });
     }
   } catch (error) {
-    // The job name comes from the request, so it is an argument, not part of
-    // the format string
-    console.warn('Failed to read transcription job %s:', jobName, error);
+    // Only a job Transcribe no longer knows can go on. Any other failure (a
+    // throttle, a network error) leaves its state unknown, and deleting the
+    // record of a job that may still be running would orphan its result.
+    // The job name is an argument, not part of the format string.
+    const name = (error as { name?: string }).name;
+    if (name !== 'NotFoundException' && name !== 'BadRequestException') {
+      console.warn('Failed to read transcription job %s:', jobName, error);
+      return sendJson(response, 503, {
+        message: 'The state of the transcription job could not be read',
+      });
+    }
   }
   await deleteJobAudio(userId, mediaFileUri);
 
