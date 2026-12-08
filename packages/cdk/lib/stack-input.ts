@@ -150,10 +150,7 @@ const baseStackInputSchema = z.object({
     .string()
     .default('global.anthropic.claude-sonnet-4-6'),
   ragKnowledgeBaseBinaryVector: z.boolean().default(false),
-  // Generation of the OpenSearch Serverless collection created for the
-  // knowledge base (used only with ragKnowledgeBaseStorageType=opensearch).
-  // 'nextgen' creates the collection in a NextGen collection group whose
-  // minimum capacity is 0 OCU, so it scales to zero when idle.
+  // Used only with ragKnowledgeBaseStorageType=opensearch
   ragKnowledgeBaseOpenSearchGeneration: z
     .enum(['classic', 'nextgen'])
     .default('classic'),

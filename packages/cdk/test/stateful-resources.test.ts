@@ -30,15 +30,13 @@ const REPLACEMENT_PROPERTIES: Record<string, string[]> = {
     'CollectionGroupName',
     'Tags',
   ],
-  // Type and the vector or managed configuration inside it replace the
-  // knowledge base, and a managed one keeps the vectors itself
-  // The generation decides the capacity floor, and changing it replaces the
-  // group
   'AWS::OpenSearchServerless::CollectionGroup': [
     'Name',
     'Generation',
     'StandbyReplicas',
   ],
+  // Type and the vector or managed configuration inside it replace the
+  // knowledge base, and a managed one keeps the vectors itself
   'AWS::Bedrock::KnowledgeBase': [
     'StorageConfiguration',
     'KnowledgeBaseConfiguration',

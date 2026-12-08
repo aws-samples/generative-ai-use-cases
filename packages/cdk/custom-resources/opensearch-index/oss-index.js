@@ -30,16 +30,14 @@ const updateStatus = async (event, status, reason, physicalResourceId) => {
   console.log(await res.text());
 };
 
-// NextGen collections reject `engine` (faiss is fixed) and `mode`, so the
-// method only carries the algorithm name and the space type.
+// NextGen rejects `engine` and `mode`
 const createIndex = async (client, props, isNextGen) => {
   // parse number/boolean props
   const vectorDimension = Number(props.vectorDimension);
   const ragKnowledgeBaseBinaryVector =
     props.ragKnowledgeBaseBinaryVector.toLowerCase() === 'true';
 
-  // A new collection may reject requests until its data access policy is
-  // propagated (403), so retry for about a minute.
+  // Retry 403 until the data access policy takes effect
   const create = () =>
     client.indices.create({
       index: props.vectorIndexName,
@@ -107,10 +105,7 @@ const createIndex = async (client, props, isNextGen) => {
   }
 };
 
-// A NextGen collection starts with no search capacity, and Bedrock rejects
-// the knowledge base ("storage configuration provided is invalid") while the
-// search capacity is still starting. A search wakes it up, and it stays up
-// for 10 minutes without requests, which covers the knowledge base creation.
+// Bedrock rejects the knowledge base while NextGen search capacity is at zero
 const warmUpSearch = async (client, props) => {
   for (let attempt = 1; attempt <= 20; attempt++) {
     try {
@@ -164,8 +159,7 @@ exports.handler = async (event, context) => {
         );
         break;
       case 'Update':
-        // The collection was replaced (e.g. classic -> NextGen): its index is
-        // new and must be created. Otherwise there is nothing to update.
+        // A replaced collection needs a new index
         if (event.OldResourceProperties?.collectionId !== collectionId) {
           await createIndex(client, props, isNextGen);
           await sleep(60 * 1000);

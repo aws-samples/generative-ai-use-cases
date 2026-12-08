@@ -167,6 +167,7 @@ const envs: Record<string, Partial<StackInput>> = {
     ragKnowledgeBaseAdvancedParsing: false,
     ragKnowledgeBaseAdvancedParsingModelId:
       'global.anthropic.claude-sonnet-4-6',
+    ragKnowledgeBaseOpenSearchGeneration: 'classic', // 'classic' or 'nextgen'
     embeddingModelId: 'amazon.titan-embed-text-v2:0',
   },
 };
@@ -290,6 +291,7 @@ For [Knowledge Base chunking strategy](./DEPLOY_OPTION.md#changing-chunking-stra
 - `ragKnowledgeBaseStandbyReplicas`
 - `ragKnowledgeBaseAdvancedParsing`
 - `ragKnowledgeBaseAdvancedParsingModelId`
+- `ragKnowledgeBaseOpenSearchGeneration`
 
 To apply changes, follow these steps to delete and recreate the existing Knowledge Base-related resources:
 

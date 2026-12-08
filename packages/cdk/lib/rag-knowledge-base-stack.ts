@@ -81,7 +81,7 @@ Operating Activity	$ 46,327	$ 46,752
 Investing Activity	(58,154)	(37,601)
 Financial Activity	6,291	9,718`;
 
-// Upper limit of the OCUs of the NextGen collection group (indexing and search each)
+// Max OCUs of the NextGen collection group (indexing and search each)
 const NEXTGEN_MAX_OCU = 16;
 
 const EMBEDDING_MODELS = Object.keys(MODEL_VECTOR_MAPPING);
@@ -94,7 +94,6 @@ interface OpenSearchServerlessIndexProps {
   readonly textField: string;
   readonly vectorDimension: string;
   readonly ragKnowledgeBaseBinaryVector: boolean;
-  // Endpoint of the collection, e.g. https://<id>.aoss.<region>.on.aws for NextGen
   readonly collectionEndpoint: string;
   readonly generation: 'classic' | 'nextgen';
 }
@@ -262,9 +261,7 @@ export class RagKnowledgeBaseStack extends Stack {
     if (useOpenSearch) {
       const useNextGen = ragKnowledgeBaseOpenSearchGeneration === 'nextgen';
 
-      // NextGen is a property of the collection group, not of the collection.
-      // Both minimum capacities are 0 so that the group scales to zero when
-      // idle. A NextGen group requires standby replicas to be enabled.
+      // NextGen is set on the group. Min 0 OCU lets it scale to zero.
       let collectionGroup: oss.CfnCollectionGroup | undefined;
       if (useNextGen) {
         collectionGroup = new oss.CfnCollectionGroup(this, 'CollectionGroup', {
@@ -285,7 +282,6 @@ export class RagKnowledgeBaseStack extends Stack {
         name: collectionName,
         description: 'GenU Collection',
         type: 'VECTORSEARCH',
-        // The standby replicas of a collection in a group follow the group
         ...(useNextGen
           ? { collectionGroupName: collectionName }
           : {
