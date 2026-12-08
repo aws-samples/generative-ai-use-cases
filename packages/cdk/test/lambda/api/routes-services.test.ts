@@ -516,6 +516,29 @@ const cases: Case[] = [
     ],
   },
   {
+    // The stored status can be stale, so Transcribe's own status decides
+    name: 'DELETE /transcribe/jobs/:jobName of a job that is still running',
+    mount: transcribe,
+    method: 'DELETE',
+    path: '/transcribe/jobs/job-1',
+    setup: () => {
+      mock(minutesRepository.findTranscribeJob).mockResolvedValue({
+        ...TRANSCRIBE_JOB,
+        status: 'COMPLETED',
+      });
+      mockTranscribeSend.mockResolvedValue({
+        TranscriptionJob: {
+          TranscriptionJobStatus: 'IN_PROGRESS',
+          Media: { MediaFileUri: `s3://audio-bucket/${ALICE_AUDIO}` },
+        },
+      });
+    },
+    status: 409,
+    responseBody: JSON.stringify({
+      message: 'The transcription job is still running',
+    }),
+  },
+  {
     name: 'DELETE /transcribe/jobs/:jobName of a job with no record',
     mount: transcribe,
     method: 'DELETE',

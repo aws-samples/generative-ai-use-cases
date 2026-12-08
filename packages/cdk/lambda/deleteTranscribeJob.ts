@@ -9,7 +9,7 @@ import {
   deleteTranscribeJob,
   findTranscribeJob,
 } from './meetingMinutes/repository';
-import { deleteJobAudio } from './meetingMinutes/transcribeJobs';
+import { deleteJobAudio, isFinished } from './meetingMinutes/transcribeJobs';
 
 // Deletes a job record and its output. Only a job with a record under the
 // caller's sub can be deleted, so a job name from another user finds nothing.
@@ -32,6 +32,15 @@ export const handler = async (
       new GetTranscriptionJobCommand({ TranscriptionJobName: jobName })
     );
     mediaFileUri = res.TranscriptionJob?.Media?.MediaFileUri;
+    // A running job would write its result after the delete, and nothing
+    // would remove it. Transcribe's own status is the one to trust: the
+    // stored one is only as fresh as the last list.
+    const status = res.TranscriptionJob?.TranscriptionJobStatus;
+    if (status && !isFinished(status)) {
+      return sendJson(response, 409, {
+        message: 'The transcription job is still running',
+      });
+    }
   } catch (error) {
     console.warn(`Failed to read transcription job ${jobName}:`, error);
   }
