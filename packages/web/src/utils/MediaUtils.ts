@@ -65,6 +65,14 @@ export const getFileTypeFromMimeType = (mimeType: SupportedMimeType) => {
   return 'file';
 };
 
+// Bedrock takes at most 5 documents in a request. For Claude 4 and later and
+// Amazon Nova it does not count PDFs among them; other models (Llama, Mistral,
+// DeepSeek, Writer) reject a sixth PDF with "more than 5 documents" (#1921).
+const PDF_UNCOUNTED_MODEL = /\banthropic\.claude-(?!3-)|\bamazon\.nova-/;
+
+export const countsPdfsAsDocuments = (modelId: string) =>
+  !PDF_UNCOUNTED_MODEL.test(modelId);
+
 // Validate if MIME type and extension are compatible
 export const validateMimeTypeAndExtension = (
   mimeType: SupportedMimeType,
