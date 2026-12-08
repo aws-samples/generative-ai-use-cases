@@ -272,7 +272,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
 
       {/* Files being uploaded */}
       {pending.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-1 text-sm">
+        <ul className="mt-4 flex max-h-40 flex-col gap-1 overflow-y-auto text-sm">
           {pending.map((item) => (
             <li
               key={item.id}
@@ -299,12 +299,17 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
       )}
 
       {/* Job list */}
-      <div className="mt-6">
-        <div className="mb-2 font-bold">{t('transcribe.job_list')}</div>
+      <ExpandableField
+        label={`${t('transcribe.job_list')} (${jobs.length})`}
+        className="mt-6"
+        notItem={true}
+        defaultOpened={true}>
         {jobs.length === 0 ? (
           <p className="text-sm text-gray-500">{t('transcribe.job_no_jobs')}</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
+          // The list scrolls inside a fixed height, so many jobs do not push
+          // the transcript off the screen
+          <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm">
             {jobs.map((job) => (
               <li
                 key={job.jobName}
@@ -350,7 +355,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
             ))}
           </ul>
         )}
-      </div>
+      </ExpandableField>
 
       {/* Transcript Panel */}
       <div className="mt-6">
