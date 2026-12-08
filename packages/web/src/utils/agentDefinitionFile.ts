@@ -2,7 +2,10 @@ import { AgentContent, AgentSkillContent } from 'generative-ai-use-cases';
 import {
   AGENT_SKILL_DESCRIPTION_MAX_LENGTH,
   AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH,
+  isValidAgentSkillAttributes,
   isValidAgentSkillName,
+  pickAgentSkillAttributes,
+  sameAgentSkillAttributes,
 } from '@generative-ai-use-cases/common';
 
 /**
@@ -41,10 +44,11 @@ export const toPortableAgent = (
   webSearchEnabled: !!agent.webSearchEnabled,
   documentSearchEnabled: !!agent.documentSearchEnabled,
   ...(skills.length > 0 && {
-    skills: skills.map(({ name, description, instructions }) => ({
+    skills: skills.map(({ name, description, instructions, ...rest }) => ({
       name,
       description,
       instructions,
+      ...pickAgentSkillAttributes(rest),
     })),
   }),
 });
@@ -72,7 +76,9 @@ const toSkill = (value: unknown): AgentSkillContent | null => {
   ) {
     return null;
   }
-  return { name, description: d, instructions: i };
+  const attributes = pickAgentSkillAttributes(raw);
+  if (!isValidAgentSkillAttributes(attributes)) return null;
+  return { name, description: d, instructions: i, ...attributes };
 };
 
 const readSkills = (value: unknown): AgentSkillContent[] | undefined => {
@@ -174,7 +180,8 @@ export type SkillImportStep =
 
 const sameContent = (a: AgentSkillContent, b: AgentSkillContent) =>
   a.description.trim() === b.description.trim() &&
-  a.instructions.trim() === b.instructions.trim();
+  a.instructions.trim() === b.instructions.trim() &&
+  sameAgentSkillAttributes(a, b);
 
 /**
  * Whether a skill of the user may hold an imported skill: the same name, or

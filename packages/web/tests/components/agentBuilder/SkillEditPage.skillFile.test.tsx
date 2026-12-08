@@ -35,7 +35,10 @@ const SKILL_MD = [
   '---',
   'name: pdf-processing',
   'description: Use when working with PDF files.',
+  'license: MIT',
   'allowed-tools: Bash Read',
+  'metadata:',
+  '  author: sales-team',
   '---',
   '',
   '# PDF processing',
@@ -101,7 +104,31 @@ describe('SkillEditPage with SKILL.md', () => {
       name: 'pdf-processing',
       description: 'Use when working with PDF files.',
       instructions: '# PDF processing',
+      license: 'MIT',
+      metadata: { author: 'sales-team' },
     });
+  });
+
+  it('shows the other fields of the file and saves without them once removed', async () => {
+    renderPage();
+    await chooseFile(SKILL_MD);
+    await waitFor(() =>
+      expect(screen.getByText('agent_builder.skill_attributes')).toBeTruthy()
+    );
+    expect(screen.getByText('MIT')).toBeTruthy();
+    expect(screen.getByText('sales-team')).toBeTruthy();
+    expect(screen.queryByText(/allowed-tools/)).toBeNull();
+
+    fireEvent.click(screen.getByText('agent_builder.skill_attributes_remove'));
+    expect(screen.queryByText('agent_builder.skill_attributes')).toBeNull();
+    fireEvent.click(screen.getByText('common.create'));
+    await waitFor(() =>
+      expect(api.createSkill).toHaveBeenCalledWith({
+        name: 'pdf-processing',
+        description: 'Use when working with PDF files.',
+        instructions: '# PDF processing',
+      })
+    );
   });
 
   it('shows an error and keeps the form for a file that is not a SKILL.md', async () => {
@@ -127,6 +154,8 @@ describe('SkillEditPage with SKILL.md', () => {
     fireEvent.click(screen.getByText('agent_builder.skill_export'));
     const text = await saved!.text();
     expect(text).toContain('name: pdf-processing');
+    expect(text).toContain('license: MIT');
+    expect(text).toContain('  author: sales-team');
     expect(text).not.toContain('allowed-tools');
     expect(text.endsWith('# PDF processing\n')).toBe(true);
   });

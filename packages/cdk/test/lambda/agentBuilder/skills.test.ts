@@ -75,12 +75,18 @@ const update = (input: {
     }
     return undefined;
   }
-  for (const assignment of input.UpdateExpression.replace(/^set /, '').split(
-    ','
-  )) {
+  const [setPart, removePart] = input.UpdateExpression.replace(
+    /^set /,
+    ''
+  ).split(' remove ');
+  for (const assignment of setPart.split(',')) {
     const [left, right] = assignment.split('=').map((s) => s.trim());
     const attribute = input.ExpressionAttributeNames?.[left] ?? left;
     item[attribute] = input.ExpressionAttributeValues[right];
+  }
+  for (const name of removePart?.split(',') ?? []) {
+    const attribute = input.ExpressionAttributeNames?.[name.trim()] ?? name;
+    delete item[attribute];
   }
   return item;
 };
@@ -190,11 +196,52 @@ describe('skills', () => {
       { ...skill('report'), instructions: 'a'.repeat(50001) },
     ],
     ['an empty description', skill('report', '   ')],
+    [
+      'a compatibility over 500 characters',
+      { ...skill('report'), compatibility: 'a'.repeat(501) },
+    ],
+    [
+      'metadata with a value that is not a string',
+      { ...skill('report'), metadata: { version: 2 } },
+    ],
+    [
+      'metadata with over 50 entries',
+      {
+        ...skill('report'),
+        metadata: Object.fromEntries(
+          Array.from({ length: 51 }, (_, i) => [`k${i}`, 'v'])
+        ),
+      },
+    ],
   ])('rejects %s', async (_, request) => {
     const result = await handleCreateSkill('alice', request);
 
     expect(result.statusCode).toBe(400);
     expect(table).toEqual([]);
+  });
+
+  it('keeps license, compatibility and metadata, and removes them when an update leaves them out', async () => {
+    const attributes = {
+      license: 'MIT',
+      compatibility: 'Needs Python',
+      metadata: { author: 'sales' },
+    };
+    const created = await skillService.createSkill('alice', {
+      ...skill('pdf'),
+      ...attributes,
+    });
+    expect(created).toMatchObject(attributes);
+    expect(await skillService.getSkill('alice', created.skillId)).toMatchObject(
+      attributes
+    );
+
+    const updated = await skillService.updateSkill('alice', created.skillId, {
+      ...skill('pdf'),
+      license: 'Apache-2.0',
+    });
+    expect(updated.license).toBe('Apache-2.0');
+    expect(updated).not.toHaveProperty('compatibility');
+    expect(updated).not.toHaveProperty('metadata');
   });
 
   it('lists skills without their instructions', async () => {

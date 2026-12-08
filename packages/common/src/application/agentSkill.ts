@@ -19,3 +19,98 @@ export const isValidAgentSkillName = (name: string): boolean =>
 export const totalAgentSkillDescriptionLength = (
   skills: { description: string }[]
 ): number => skills.reduce((total, s) => total + s.description.length, 0);
+
+// Optional SKILL.md fields that a GenU skill keeps, so that a skill exported
+// from GenU carries what was imported. GenU does not act on them: they are
+// not sent to the agent. allowed-tools is not kept, since a file must not
+// widen what the agent may do.
+//
+// compatibility is limited by the Agent Skills specification; the others are
+// limits of GenU (the specification asks for a short license).
+export const AGENT_SKILL_LICENSE_MAX_LENGTH = 500;
+export const AGENT_SKILL_COMPATIBILITY_MAX_LENGTH = 500;
+export const AGENT_SKILL_METADATA_MAX_ENTRIES = 50;
+export const AGENT_SKILL_METADATA_KEY_MAX_LENGTH = 100;
+export const AGENT_SKILL_METADATA_VALUE_MAX_LENGTH = 1000;
+
+export type AgentSkillAttributes = {
+  license?: string;
+  compatibility?: string;
+  metadata?: Record<string, string>;
+};
+
+const text = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
+// YAML reads `version: 1.0` as a number; the specification wants strings
+const metadataValue = (value: unknown): string | undefined =>
+  typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : typeof value === 'string'
+      ? value
+      : undefined;
+
+/**
+ * The optional fields of a skill, from a SKILL.md frontmatter, a request or
+ * an agent file. Empty and malformed fields are left out; the limits are
+ * checked by isValidAgentSkillAttributes.
+ */
+export const pickAgentSkillAttributes = (
+  value: unknown
+): AgentSkillAttributes => {
+  const source = (value ?? {}) as Record<string, unknown>;
+  const license = text(source.license);
+  const compatibility = text(source.compatibility);
+  const metadata =
+    source.metadata && typeof source.metadata === 'object'
+      ? Object.fromEntries(
+          Object.entries(source.metadata as Record<string, unknown>).flatMap(
+            ([key, v]) => {
+              const s = metadataValue(v);
+              return key.trim() && s !== undefined ? [[key.trim(), s]] : [];
+            }
+          )
+        )
+      : {};
+  return {
+    ...(license && { license }),
+    ...(compatibility && { compatibility }),
+    ...(Object.keys(metadata).length > 0 && { metadata }),
+  };
+};
+
+export const isValidAgentSkillAttributes = ({
+  license,
+  compatibility,
+  metadata,
+}: AgentSkillAttributes): boolean => {
+  const entries = Object.entries(metadata ?? {});
+  return (
+    (license?.length ?? 0) <= AGENT_SKILL_LICENSE_MAX_LENGTH &&
+    (compatibility?.length ?? 0) <= AGENT_SKILL_COMPATIBILITY_MAX_LENGTH &&
+    entries.length <= AGENT_SKILL_METADATA_MAX_ENTRIES &&
+    entries.every(
+      ([key, value]) =>
+        key.length <= AGENT_SKILL_METADATA_KEY_MAX_LENGTH &&
+        value.length <= AGENT_SKILL_METADATA_VALUE_MAX_LENGTH
+    )
+  );
+};
+
+/** Whether two skills have the same optional fields */
+export const sameAgentSkillAttributes = (
+  a: AgentSkillAttributes,
+  b: AgentSkillAttributes
+): boolean => {
+  const key = (x: AgentSkillAttributes) => {
+    const { license, compatibility, metadata } = pickAgentSkillAttributes(x);
+    return JSON.stringify([
+      license ?? null,
+      compatibility ?? null,
+      Object.entries(metadata ?? {}).sort(([k1], [k2]) =>
+        k1 < k2 ? -1 : k1 > k2 ? 1 : 0
+      ),
+    ]);
+  };
+  return key(a) === key(b);
+};

@@ -233,6 +233,32 @@ describe('skills in the file', () => {
     expect(fromPortableAgent(file).skills).toEqual([skill('weekly-report')]);
   });
 
+  it('carries license, compatibility and metadata both ways', () => {
+    const full = {
+      ...skill('pdf'),
+      license: 'MIT',
+      compatibility: 'Needs Python',
+      metadata: { author: 'sales' },
+    };
+    const file = JSON.parse(JSON.stringify(toPortableAgent(complete, [full])));
+    expect(file.skills).toEqual([full]);
+    expect(fromPortableAgent(file).skills).toEqual([full]);
+  });
+
+  it('drops a skill whose optional fields are over the limits', () => {
+    const read = fromPortableAgent({
+      name: 'A',
+      skills: [
+        { ...skill('long-license'), license: 'x'.repeat(501) },
+        { ...skill('ok'), metadata: { author: 'a', nested: { x: 1 } } },
+      ],
+    });
+    // An object in the metadata is not a string: it is left out, not refused
+    expect(read.skills).toEqual([
+      { ...skill('ok'), metadata: { author: 'a' } },
+    ]);
+  });
+
   it('tells a file without skills apart from one with none', () => {
     expect(fromPortableAgent({ name: 'A' })).not.toHaveProperty('skills');
     expect(fromPortableAgent({ name: 'A', skills: [] }).skills).toEqual([]);
@@ -290,6 +316,25 @@ describe('skills in the file', () => {
           [...contents, { ...skill('changed', 'New way.'), name: 'changed-3' }]
         )
       ).toEqual([{ kind: 'reuse', skillId: 's4', name: 'changed-3' }]);
+    });
+
+    it('takes a skill with other metadata for different content', () => {
+      expect(
+        planSkillImport(
+          [{ ...skill('same'), metadata: { version: '2' } }],
+          mine,
+          contents
+        )
+      ).toEqual([
+        {
+          kind: 'create',
+          skill: {
+            ...skill('same'),
+            metadata: { version: '2' },
+            name: 'same-2',
+          },
+        },
+      ]);
     });
 
     it('does not take a skill of another name for a copy', () => {

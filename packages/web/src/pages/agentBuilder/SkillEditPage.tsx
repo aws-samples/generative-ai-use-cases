@@ -16,7 +16,11 @@ import {
   AGENT_SKILL_DESCRIPTION_MAX_LENGTH,
   AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH,
   AGENT_SKILL_NAME_MAX_LENGTH,
+  AgentSkillAttributes,
+  isValidAgentSkillAttributes,
   isValidAgentSkillName,
+  pickAgentSkillAttributes,
+  sameAgentSkillAttributes,
 } from '@generative-ai-use-cases/common';
 import Button from '../../components/Button';
 import InputText from '../../components/InputText';
@@ -38,7 +42,13 @@ const errorMessage = (err: unknown): string | undefined => {
   return data?.error;
 };
 
-type SkillForm = { name: string; description: string; instructions: string };
+// The optional SKILL.md fields come from an imported file or the saved skill;
+// they are shown, kept and can be removed, but not edited here
+type SkillForm = {
+  name: string;
+  description: string;
+  instructions: string;
+} & AgentSkillAttributes;
 const EMPTY: SkillForm = { name: '', description: '', instructions: '' };
 
 // The fields in order, with their limits and texts
@@ -47,6 +57,21 @@ const FIELDS = [
   { key: 'description', max: AGENT_SKILL_DESCRIPTION_MAX_LENGTH, rows: 3 },
   { key: 'instructions', max: AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH, rows: 16 },
 ] as const;
+
+// The optional fields as they read in SKILL.md
+const attributeRows = ({
+  license,
+  compatibility,
+  metadata,
+}: AgentSkillAttributes): [string, string][] => [
+  ...(license ? [['license', license] as [string, string]] : []),
+  ...(compatibility
+    ? [['compatibility', compatibility] as [string, string]]
+    : []),
+  ...Object.entries(metadata ?? {}).map(
+    ([key, value]) => [`metadata.${key}`, value] as [string, string]
+  ),
+];
 
 const SkillEditPage: React.FC = () => {
   const { t } = useTranslation();
@@ -66,13 +91,21 @@ const SkillEditPage: React.FC = () => {
   useEffect(() => {
     if (skill) {
       const { name, description, instructions } = skill;
-      setForm({ name, description, instructions });
+      setForm({
+        name,
+        description,
+        instructions,
+        ...pickAgentSkillAttributes(skill),
+      });
     }
   }, [skill]);
 
   const nameIsValid = isValidAgentSkillName(form.name);
+  const attributes = pickAgentSkillAttributes(form);
+  const attributesAreValid = isValidAgentSkillAttributes(attributes);
   const isValid =
     nameIsValid &&
+    attributesAreValid &&
     FIELDS.every(({ key, max }) => {
       const length = form[key].trim().length;
       return length > 0 && length <= max;
@@ -80,7 +113,8 @@ const SkillEditPage: React.FC = () => {
 
   const saved = skill ?? EMPTY;
   const guard = useLeaveGuard(
-    FIELDS.some(({ key }) => form[key] !== saved[key])
+    FIELDS.some(({ key }) => form[key] !== saved[key]) ||
+      !sameAgentSkillAttributes(form, saved)
   );
 
   // Opened from an agent being edited: go back to it, where its draft waits
@@ -251,6 +285,44 @@ const SkillEditPage: React.FC = () => {
                 </div>
               );
             })}
+            {Object.keys(attributes).length > 0 && (
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">
+                    {t('agent_builder.skill_attributes')}
+                  </p>
+                  <Button
+                    outlined
+                    onClick={() =>
+                      setForm(({ name, description, instructions }) => ({
+                        name,
+                        description,
+                        instructions,
+                      }))
+                    }>
+                    {t('agent_builder.skill_attributes_remove')}
+                  </Button>
+                </div>
+                <dl className="mt-2 space-y-1 rounded border bg-gray-50 p-3 text-xs">
+                  {attributeRows(attributes).map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="inline pr-1 text-gray-500 after:content-[':']">
+                        {label}
+                      </dt>
+                      <dd className="inline break-all">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p
+                  className={`text-xs ${attributesAreValid ? 'text-gray-500' : 'text-red-600'}`}>
+                  {t(
+                    attributesAreValid
+                      ? 'agent_builder.skill_attributes_hint'
+                      : 'agent_builder.skill_attributes_too_long'
+                  )}
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3">

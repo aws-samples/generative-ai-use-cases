@@ -7,7 +7,10 @@ import {
   ListAgentSkillsResponse,
   ListSkillsOfAgentResponse,
 } from 'generative-ai-use-cases';
-import { AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH } from '@generative-ai-use-cases/common';
+import {
+  AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH,
+  pickAgentSkillAttributes,
+} from '@generative-ai-use-cases/common';
 import * as skillRepository from '../repositories/skill-repository';
 import * as agentRepository from '../repositories/agent-repository';
 import {
@@ -21,8 +24,16 @@ const toSkill = (skill: AgentSkillInTable): AgentSkill => ({
   name: skill.name,
   description: skill.description,
   instructions: skill.instructions,
+  ...pickAgentSkillAttributes(skill),
   createdAt: skill.createdAt,
   updatedAt: skill.updatedAt,
+});
+
+const toContent = (skill: AgentSkillInTable): AgentSkillContent => ({
+  name: skill.name,
+  description: skill.description,
+  instructions: skill.instructions,
+  ...pickAgentSkillAttributes(skill),
 });
 
 const totalLimitMessage = `The descriptions of the skills of an agent must be ${AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH.toLocaleString('en-US')} characters or less in total`;
@@ -160,11 +171,7 @@ export async function listSkillContents(
     ...new Set(skillIds),
   ]);
   return {
-    skills: skills.map(({ name, description, instructions }) => ({
-      name,
-      description,
-      instructions,
-    })),
+    skills: skills.map(toContent),
   };
 }
 
@@ -185,10 +192,6 @@ export async function listSkillsOfAgent(
     agent.skillIds || []
   );
   return {
-    skills: skills.map(({ name, description, instructions }) => ({
-      name,
-      description,
-      instructions,
-    })),
+    skills: skills.map(toContent),
   };
 }

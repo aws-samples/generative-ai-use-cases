@@ -166,6 +166,10 @@ agent_builder:
   server_name_placeholder: e.g., github-mcp-server
   share_publicly: Share publicly
   showing_results: Showing {{start}}-{{end}} of {{total}} results
+  skill_attributes: Other fields of the SKILL.md
+  skill_attributes_hint: Kept so that an exported SKILL.md has them again. They are not sent to the agent.
+  skill_attributes_remove: Remove
+  skill_attributes_too_long: 'These fields are too long to save (license and compatibility up to 500 characters, metadata up to 50 entries). Remove them, or shorten them in the file and import it again.'
   skill_character_count: '{{length}} / {{max}}'
   skill_delete_failed: Failed to delete the skill
   skill_deleted: This skill was deleted

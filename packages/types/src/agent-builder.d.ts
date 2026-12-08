@@ -206,7 +206,17 @@ export type AgentSkillContent = {
   name: string;
   description: string;
   instructions: string;
+  // Optional SKILL.md fields, kept for export but not sent to the agent
+  license?: string;
+  compatibility?: string;
+  metadata?: Record<string, string>;
 };
+
+// What the runtime receives of a skill
+export type AgentSkillInstructions = Pick<
+  AgentSkillContent,
+  'name' | 'description' | 'instructions'
+>;
 
 export type AgentSkillInTable = AgentSkillContent & {
   id: string; // skill#{userId}

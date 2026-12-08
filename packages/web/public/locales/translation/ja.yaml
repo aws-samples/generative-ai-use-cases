@@ -157,6 +157,10 @@ agent_builder:
   server_name_placeholder: 例：github-mcp-server
   share_publicly: 公開で共有
   showing_results: '{{total}}件中 {{start}}-{{end}}件を表示'
+  skill_attributes: SKILL.md のほかの項目
+  skill_attributes_hint: 書き出した SKILL.md にもう一度入れるために残します。エージェントには渡しません。
+  skill_attributes_remove: 外す
+  skill_attributes_too_long: この項目は長すぎて保存できません（license と compatibility は 500 文字まで、metadata は 50 項目まで）。外すか、ファイルで短くしてから読み込み直してください。
   skill_character_count: '{{length}} / {{max}}'
   skill_delete_failed: スキルを削除できませんでした
   skill_deleted: このスキルは削除されました

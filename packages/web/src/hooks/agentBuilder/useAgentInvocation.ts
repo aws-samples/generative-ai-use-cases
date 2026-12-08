@@ -1,5 +1,8 @@
 import { useCallback } from 'react';
-import { AgentConfiguration, AgentSkillContent } from 'generative-ai-use-cases';
+import {
+  AgentConfiguration,
+  AgentSkillInstructions,
+} from 'generative-ai-use-cases';
 import { useAgentCore } from '../useAgentCore';
 
 export type InvokeAgentParams = {
@@ -11,7 +14,7 @@ export type InvokeAgentParams = {
   // The model to run on, which the user can change from the agent's own
   modelId?: string;
   // The agent's skills, loaded by the caller
-  skills?: AgentSkillContent[];
+  skills?: AgentSkillInstructions[];
 };
 
 /**

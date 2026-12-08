@@ -23,17 +23,22 @@ describe('SKILL.md', () => {
     expect(fromSkillFile(toSkillFile(skill))).toEqual(skill);
   });
 
-  test('reads a SKILL.md written elsewhere, leaving out fields a GenU skill has no place for', () => {
+  test('reads a SKILL.md written elsewhere, keeping license, compatibility and metadata but not allowed-tools', () => {
     const text = [
-      '﻿---',
+      '\uFEFF---',
       'name: pdf-processing',
       'description: >-',
       '  Extract text and tables from PDF files.',
       '  Use when working with PDFs.',
       'license: Apache-2.0',
+      'compatibility: Requires Python 3.12',
       'allowed-tools: Bash(python:*) Read',
       'metadata:',
       '  author: example',
+      '  version: 1.0',
+      '  nested:',
+      '    not: kept',
+      'x-custom: dropped',
       '---',
       '',
       '# PDF processing',
@@ -44,7 +49,30 @@ describe('SKILL.md', () => {
       description:
         'Extract text and tables from PDF files. Use when working with PDFs.',
       instructions: '# PDF processing',
+      license: 'Apache-2.0',
+      compatibility: 'Requires Python 3.12',
+      // Read as written, not as the number 1
+      metadata: { author: 'example', version: '1.0' },
     });
+  });
+
+  test('writes the kept fields back, so a skill survives the round trip', () => {
+    const full = {
+      ...skill,
+      license: 'MIT',
+      compatibility: 'Needs network access',
+      metadata: { author: 'team: sales', version: '2.1' },
+    };
+    const text = toSkillFile(full);
+    expect(text).toContain('\nlicense: MIT\n');
+    expect(text).not.toContain('allowed-tools');
+    expect(fromSkillFile(text)).toEqual(full);
+  });
+
+  test('leaves out empty optional fields', () => {
+    const text = toSkillFile({ ...skill, license: ' ', metadata: {} });
+    expect(text).not.toContain('license');
+    expect(text).not.toContain('metadata');
   });
 
   test.each([

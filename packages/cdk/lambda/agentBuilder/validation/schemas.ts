@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import {
+  AGENT_SKILL_COMPATIBILITY_MAX_LENGTH,
   AGENT_SKILL_DESCRIPTION_MAX_LENGTH,
   AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH,
+  AGENT_SKILL_LICENSE_MAX_LENGTH,
+  AGENT_SKILL_METADATA_KEY_MAX_LENGTH,
+  AGENT_SKILL_METADATA_MAX_ENTRIES,
+  AGENT_SKILL_METADATA_VALUE_MAX_LENGTH,
   AGENT_SKILL_NAME_MAX_LENGTH,
   AGENT_SKILL_NAME_PATTERN,
 } from '@generative-ai-use-cases/common';
@@ -126,6 +131,34 @@ export const SkillRequestSchema = z.object({
       AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH,
       `Skill instructions must be ${AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH.toLocaleString('en-US')} characters or less`
     ),
+  // Optional SKILL.md fields, kept for export (see agentSkill.ts in common)
+  license: z
+    .string()
+    .trim()
+    .max(
+      AGENT_SKILL_LICENSE_MAX_LENGTH,
+      `Skill license must be ${AGENT_SKILL_LICENSE_MAX_LENGTH} characters or less`
+    )
+    .optional(),
+  compatibility: z
+    .string()
+    .trim()
+    .max(
+      AGENT_SKILL_COMPATIBILITY_MAX_LENGTH,
+      `Skill compatibility must be ${AGENT_SKILL_COMPATIBILITY_MAX_LENGTH} characters or less`
+    )
+    .optional(),
+  metadata: z
+    .record(
+      z.string().trim().min(1).max(AGENT_SKILL_METADATA_KEY_MAX_LENGTH),
+      z.string().max(AGENT_SKILL_METADATA_VALUE_MAX_LENGTH)
+    )
+    .refine(
+      (metadata) =>
+        Object.keys(metadata).length <= AGENT_SKILL_METADATA_MAX_ENTRIES,
+      `Skill metadata must have ${AGENT_SKILL_METADATA_MAX_ENTRIES} entries or less`
+    )
+    .optional(),
 });
 
 // Agent Schemas

@@ -30,6 +30,7 @@ import {
   AgentSkillInTable,
   AgentSkillSummary,
 } from 'generative-ai-use-cases';
+import { pickAgentSkillAttributes } from '@generative-ai-use-cases/common';
 
 const TABLE_NAME: string = process.env.USECASE_TABLE_NAME!;
 const dynamoDb = new DynamoDBClient({});
@@ -55,6 +56,7 @@ export const createSkill = async (
     name: content.name,
     description: content.description,
     instructions: content.instructions,
+    ...pickAgentSkillAttributes(content),
     createdBy: userId,
     createdAt: now,
     updatedAt: now,
@@ -150,19 +152,40 @@ export const updateSkill = async (
   skillId: string,
   content: AgentSkillContent
 ): Promise<AgentSkillInTable> => {
+  // An optional field left out of the content is removed from the skill
+  const attributes = pickAgentSkillAttributes(content);
+  const optional = ['license', 'compatibility', 'metadata'] as const;
+  const set = optional.filter((key) => attributes[key] !== undefined);
+  const remove = optional.filter((key) => attributes[key] === undefined);
+
   const result = await dynamoDbDocument.send(
     new UpdateCommand({
       TableName: TABLE_NAME,
       Key: skillKey(userId, skillId),
-      UpdateExpression:
-        'set #name = :name, description = :description, instructions = :instructions, updatedAt = :updatedAt',
+      UpdateExpression: [
+        `set ${[
+          '#name = :name',
+          'description = :description',
+          'instructions = :instructions',
+          'updatedAt = :updatedAt',
+          ...set.map((key) => `#${key} = :${key}`),
+        ].join(', ')}`,
+        remove.length > 0 &&
+          `remove ${remove.map((key) => `#${key}`).join(', ')}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
       ConditionExpression: 'attribute_exists(id)',
-      ExpressionAttributeNames: { '#name': 'name' },
+      ExpressionAttributeNames: {
+        '#name': 'name',
+        ...Object.fromEntries(optional.map((key) => [`#${key}`, key])),
+      },
       ExpressionAttributeValues: {
         ':name': content.name,
         ':description': content.description,
         ':instructions': content.instructions,
         ':updatedAt': new Date().toISOString(),
+        ...Object.fromEntries(set.map((key) => [`:${key}`, attributes[key]])),
       },
       ReturnValues: 'ALL_NEW',
     })
