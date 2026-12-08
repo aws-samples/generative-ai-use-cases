@@ -62,7 +62,7 @@ export const settleJob = async ({
     await updateTranscribeJobStatus({ userId, jobName, status, languageCode });
   } catch (error) {
     // The list refreshes the status next time; the result must not be lost
-    console.warn(`Failed to record status of job ${jobName}:`, error);
+    console.warn('Failed to record status of job %s:', jobName, error);
   }
   if (isFinished(status)) {
     await deleteJobAudio(userId, mediaFileUri);
@@ -97,7 +97,8 @@ export const listTranscribeJobsRefreshed = async (
         return { ...job, status };
       } catch (error) {
         console.warn(
-          `Failed to refresh transcription job ${job.jobName}:`,
+          'Failed to refresh transcription job %s:',
+          job.jobName,
           error
         );
         return job;

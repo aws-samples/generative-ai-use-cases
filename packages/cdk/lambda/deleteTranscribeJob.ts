@@ -42,7 +42,9 @@ export const handler = async (
       });
     }
   } catch (error) {
-    console.warn(`Failed to read transcription job ${jobName}:`, error);
+    // The job name comes from the request, so it is an argument, not part of
+    // the format string
+    console.warn('Failed to read transcription job %s:', jobName, error);
   }
   await deleteJobAudio(userId, mediaFileUri);
 
