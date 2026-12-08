@@ -209,6 +209,11 @@ chat:
   save: 保存
   saved_system_prompts: 保存したシステムプロンプト
   search_by_title: 件名で検索
+  search_history_content: 件名と本文を検索
+  search_history_empty: 一致するチャットはありません
+  search_history_error: チャット履歴を検索できませんでした。もう一度お試しください。
+  search_history_more: さらに古いチャットを検索
+  search_history_retry: 再試行
   set_default_system_prompt: 新しいチャットをこのシステムプロンプトで始める
   settings: 設定
   share: シェアする

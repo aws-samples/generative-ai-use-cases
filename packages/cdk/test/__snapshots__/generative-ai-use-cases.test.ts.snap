@@ -6427,7 +6427,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Delete",
     },
-    "APIApiDeployment3A502123d76f3347453215183c92b5385a7eecb7": {
+    "APIApiDeployment3A502123e7455b30b8135dfdc1a66891f28c6896": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
         "APIApiApi4XXDCF913C8",
@@ -6460,6 +6460,9 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         "APIApichatsOPTIONSDFF708CB",
         "APIApichatsPOSTF32299AA",
         "APIApichatsE061702A",
+        "APIApichatssearchOPTIONS63419885",
+        "APIApichatssearchPOSTA514273D",
+        "APIApichatssearch91B6254E",
         "APIApifilefileNameDELETE54EB1050",
         "APIApifilefileNameOPTIONS6C97AC5A",
         "APIApifilefileName2B0471F4",
@@ -6621,6 +6624,8 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         "APIApichatsGET40767623",
         "APIApichatsOPTIONSDFF708CB",
         "APIApichatsPOSTF32299AA",
+        "APIApichatssearchOPTIONS63419885",
+        "APIApichatssearchPOSTA514273D",
         "APIApifilefileNameDELETE54EB1050",
         "APIApifilefileNameOPTIONS6C97AC5A",
         "APIApifileDELETEFB7786B1",
@@ -6723,7 +6728,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
       ],
       "Properties": {
         "DeploymentId": {
-          "Ref": "APIApiDeployment3A502123d76f3347453215183c92b5385a7eecb7",
+          "Ref": "APIApiDeployment3A502123e7455b30b8135dfdc1a66891f28c6896",
         },
         "RestApiId": {
           "Ref": "APIApiFFA96F67",
@@ -8514,6 +8519,105 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         },
         "ResourceId": {
           "Ref": "APIApichatschatIdtitleC5AEA917",
+        },
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearch91B6254E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ParentId": {
+          "Ref": "APIApichatsE061702A",
+        },
+        "PathPart": "search",
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearchOPTIONS63419885": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ApiKeyRequired": false,
+        "AuthorizationType": "NONE",
+        "HttpMethod": "OPTIONS",
+        "Integration": {
+          "IntegrationResponses": [
+            {
+              "ResponseParameters": {
+                "method.response.header.Access-Control-Allow-Credentials": "'true'",
+                "method.response.header.Access-Control-Allow-Headers": "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent'",
+                "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD'",
+                "method.response.header.Access-Control-Allow-Origin": "'*'",
+              },
+              "StatusCode": "204",
+            },
+          ],
+          "RequestTemplates": {
+            "application/json": "{ statusCode: 200 }",
+          },
+          "Type": "MOCK",
+        },
+        "MethodResponses": [
+          {
+            "ResponseParameters": {
+              "method.response.header.Access-Control-Allow-Credentials": true,
+              "method.response.header.Access-Control-Allow-Headers": true,
+              "method.response.header.Access-Control-Allow-Methods": true,
+              "method.response.header.Access-Control-Allow-Origin": true,
+            },
+            "StatusCode": "204",
+          },
+        ],
+        "ResourceId": {
+          "Ref": "APIApichatssearch91B6254E",
+        },
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearchPOSTA514273D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "APIAuthorizer9DCC037B",
+        },
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "APIApiHandler18BC61F9",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "ResourceId": {
+          "Ref": "APIApichatssearch91B6254E",
         },
         "RestApiId": {
           "Ref": "APIApiFFA96F67",
@@ -19929,7 +20033,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "Type": "AWS::IAM::Role",
       "UpdateReplacePolicy": "Delete",
     },
-    "APIApiDeployment3A5021233d85dc67e0ccf2b4fce6653f7b4204dc": {
+    "APIApiDeployment3A50212383db801f7c54a10f092d91e41be41e9a": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
         "APIApiApi4XXDCF913C8",
@@ -19962,6 +20066,9 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         "APIApichatsOPTIONSDFF708CB",
         "APIApichatsPOSTF32299AA",
         "APIApichatsE061702A",
+        "APIApichatssearchOPTIONS63419885",
+        "APIApichatssearchPOSTA514273D",
+        "APIApichatssearch91B6254E",
         "APIApifilefileNameDELETE54EB1050",
         "APIApifilefileNameOPTIONS6C97AC5A",
         "APIApifilefileName2B0471F4",
@@ -20123,6 +20230,8 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         "APIApichatsGET40767623",
         "APIApichatsOPTIONSDFF708CB",
         "APIApichatsPOSTF32299AA",
+        "APIApichatssearchOPTIONS63419885",
+        "APIApichatssearchPOSTA514273D",
         "APIApifilefileNameDELETE54EB1050",
         "APIApifilefileNameOPTIONS6C97AC5A",
         "APIApifileDELETEFB7786B1",
@@ -20225,7 +20334,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       ],
       "Properties": {
         "DeploymentId": {
-          "Ref": "APIApiDeployment3A5021233d85dc67e0ccf2b4fce6653f7b4204dc",
+          "Ref": "APIApiDeployment3A50212383db801f7c54a10f092d91e41be41e9a",
         },
         "RestApiId": {
           "Ref": "APIApiFFA96F67",
@@ -21939,6 +22048,105 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         },
         "ResourceId": {
           "Ref": "APIApichatschatIdtitleC5AEA917",
+        },
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearch91B6254E": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ParentId": {
+          "Ref": "APIApichatsE061702A",
+        },
+        "PathPart": "search",
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Resource",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearchOPTIONS63419885": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "ApiKeyRequired": false,
+        "AuthorizationType": "NONE",
+        "HttpMethod": "OPTIONS",
+        "Integration": {
+          "IntegrationResponses": [
+            {
+              "ResponseParameters": {
+                "method.response.header.Access-Control-Allow-Credentials": "'true'",
+                "method.response.header.Access-Control-Allow-Headers": "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent'",
+                "method.response.header.Access-Control-Allow-Methods": "'OPTIONS,GET,PUT,POST,DELETE,PATCH,HEAD'",
+                "method.response.header.Access-Control-Allow-Origin": "'*'",
+              },
+              "StatusCode": "204",
+            },
+          ],
+          "RequestTemplates": {
+            "application/json": "{ statusCode: 200 }",
+          },
+          "Type": "MOCK",
+        },
+        "MethodResponses": [
+          {
+            "ResponseParameters": {
+              "method.response.header.Access-Control-Allow-Credentials": true,
+              "method.response.header.Access-Control-Allow-Headers": true,
+              "method.response.header.Access-Control-Allow-Methods": true,
+              "method.response.header.Access-Control-Allow-Origin": true,
+            },
+            "StatusCode": "204",
+          },
+        ],
+        "ResourceId": {
+          "Ref": "APIApichatssearch91B6254E",
+        },
+        "RestApiId": {
+          "Ref": "APIApiFFA96F67",
+        },
+      },
+      "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApichatssearchPOSTA514273D": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AuthorizationType": "COGNITO_USER_POOLS",
+        "AuthorizerId": {
+          "Ref": "APIAuthorizer9DCC037B",
+        },
+        "HttpMethod": "POST",
+        "Integration": {
+          "IntegrationHttpMethod": "POST",
+          "Type": "AWS_PROXY",
+          "Uri": {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition",
+                },
+                ":apigateway:us-east-1:lambda:path/2015-03-31/functions/",
+                {
+                  "Fn::GetAtt": [
+                    "APIApiHandler18BC61F9",
+                    "Arn",
+                  ],
+                },
+                "/invocations",
+              ],
+            ],
+          },
+        },
+        "ResourceId": {
+          "Ref": "APIApichatssearch91B6254E",
         },
         "RestApiId": {
           "Ref": "APIApiFFA96F67",

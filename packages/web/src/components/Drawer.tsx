@@ -3,6 +3,7 @@ import { BaseProps } from '../@types/common';
 import { PiMagnifyingGlass, PiStar } from 'react-icons/pi';
 import ExpandableMenu from './ExpandableMenu';
 import ChatList from './ChatList';
+import ChatHistorySearch from './ChatHistorySearch';
 import DrawerItem, { DrawerItemProps } from './DrawerItem';
 import DrawerBase from './DrawerBase';
 import Button from './Button';
@@ -32,6 +33,7 @@ const Drawer: React.FC<Props> = (props) => {
   }, [props.items]);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
   const searchWords = useMemo(() => {
     return searchQuery
       .split(' ')
@@ -133,20 +135,40 @@ const Drawer: React.FC<Props> = (props) => {
           <ExpandableMenu
             title={t('chat.history')}
             className="mx-3 my-2 text-xs">
-            <div className="relative mb-2 ml-2 mr-1 w-full pl-1.5 pr-7 pt-1">
+            <form
+              className="relative mb-2 ml-2 mr-1 w-full pl-1.5 pr-7 pt-1"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setSubmittedSearch(searchQuery.trim());
+              }}>
               <input
                 className="bg-aws-squid-ink h-7 w-full rounded-full border border-white pl-8 text-sm text-white focus:border-white focus:ring-0"
                 type="text"
                 value={searchQuery}
+                maxLength={200}
+                aria-label={t('chat.search_by_title')}
                 placeholder={t('chat.search_by_title')}
                 onChange={(event) => {
-                  setSearchQuery(event.target.value ?? '');
+                  setSearchQuery(event.target.value);
+                  setSubmittedSearch('');
                 }}
               />
               <PiMagnifyingGlass className="bg-aws-squid-ink absolute left-1.5 top-1 size-7 rounded-l-full border border-white p-1.5" />
-            </div>
+              {searchQuery.trim() && (
+                <button type="submit" className="mt-1 text-sm hover:underline">
+                  {t('chat.search_history_content')}
+                </button>
+              )}
+            </form>
             <div className="scrollbar-thin scrollbar-thumb-white ml-2 mr-1 h-full overflow-y-auto">
-              <ChatList className="mr-1" searchWords={searchWords} />
+              {submittedSearch ? (
+                <ChatHistorySearch
+                  key={submittedSearch}
+                  query={submittedSearch}
+                />
+              ) : (
+                <ChatList className="mr-1" searchWords={searchWords} />
+              )}
             </div>
           </ExpandableMenu>
         )}
