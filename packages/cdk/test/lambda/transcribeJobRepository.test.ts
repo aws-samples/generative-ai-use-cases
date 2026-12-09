@@ -6,7 +6,7 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import {
-  TRANSCRIBE_JOB_TTL_SECONDS,
+  transcribeJobTtlSeconds,
   createTranscribeJob,
   deleteTranscribeJob,
   listTranscribeJobs,
@@ -50,16 +50,51 @@ describe('createTranscribeJob', () => {
     const command = ddbSend.mock.calls[0][0] as PutCommand;
     const expectedTtl =
       Math.floor(new Date('2026-01-01T00:00:00Z').getTime() / 1000) +
-      TRANSCRIBE_JOB_TTL_SECONDS;
+      transcribeJobTtlSeconds();
     expect(command.input.Item).toMatchObject({
       id: 'transcribeJob#u1',
       createdDate: 'transcribeJob#job-1',
       ttl: expectedTtl,
     });
     expect(job.expiresAt).toBe(expectedTtl);
-    // One week, the same as the lifecycle rule on the output bucket
-    expect(TRANSCRIBE_JOB_TTL_SECONDS).toBe(604800);
+    // One week unless the stack sets a shorter retention
+    expect(transcribeJobTtlSeconds()).toBe(604800);
   });
+
+  test('follows the retention days the stack sets', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    process.env.TRANSCRIBE_RETENTION_DAYS = '3';
+    ddbSend.mockResolvedValueOnce({} as never);
+
+    try {
+      const job = await createTranscribeJob({
+        userId: 'u1',
+        jobName: 'job-1',
+        fileName: 'a.mp3',
+        status: 'IN_PROGRESS',
+        speakerLabel: false,
+      });
+
+      const created = Math.floor(
+        new Date('2026-01-01T00:00:00Z').getTime() / 1000
+      );
+      expect(job.expiresAt).toBe(created + 3 * 24 * 60 * 60);
+    } finally {
+      delete process.env.TRANSCRIBE_RETENTION_DAYS;
+    }
+  });
+
+  test.each(['', 'abc', '0', '-2'])(
+    'falls back to 7 days for the setting %j',
+    (value) => {
+      process.env.TRANSCRIBE_RETENTION_DAYS = value;
+      try {
+        expect(transcribeJobTtlSeconds()).toBe(7 * 24 * 60 * 60);
+      } finally {
+        delete process.env.TRANSCRIBE_RETENTION_DAYS;
+      }
+    }
+  );
 
   test('stores the language when one was chosen', async () => {
     ddbSend.mockResolvedValueOnce({} as never);

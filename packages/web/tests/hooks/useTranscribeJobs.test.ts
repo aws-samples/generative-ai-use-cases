@@ -18,6 +18,7 @@ vi.mock('../../src/utils/AudioUtils', () => ({
 import useTranscribeJobs, {
   MAX_CONCURRENT_UPLOADS,
   MAX_RUNNING_JOBS,
+  TranscribeResultExpiredError,
 } from '../../src/hooks/useTranscribeJobs';
 
 const options = { speakerLabel: false, maxSpeakers: 4 };
@@ -196,6 +197,35 @@ describe('useTranscribeJobs jobs', () => {
     const { result } = renderHook(() => useTranscribeJobs());
 
     expect(result.current.jobs).toEqual([job]);
+  });
+
+  it('reports an expired result and re-reads the list', async () => {
+    const notFound = Object.assign(new Error('404'), {
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    api.getJobResult.mockRejectedValue(notFound);
+    const { result } = renderHook(() => useTranscribeJobs());
+
+    await act(async () => {
+      await expect(result.current.loadResult('j1')).rejects.toBeInstanceOf(
+        TranscribeResultExpiredError
+      );
+    });
+
+    // The API removed the entry, so the list is re-read to drop it
+    expect(mutate).toHaveBeenCalled();
+  });
+
+  it('passes other errors on without re-reading the list', async () => {
+    api.getJobResult.mockRejectedValue(new Error('network'));
+    const { result } = renderHook(() => useTranscribeJobs());
+
+    await act(async () => {
+      await expect(result.current.loadResult('j1')).rejects.toThrow('network');
+    });
+
+    expect(mutate).not.toHaveBeenCalled();
   });
 
   it('refreshes the list after a delete', async () => {

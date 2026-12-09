@@ -1218,6 +1218,7 @@ transcribe:
   job_list: Jobs
   job_no_jobs: No transcription jobs
   job_result_error: Failed to load the transcript
+  job_result_expired: The transcript has passed its retention period and was deleted.
   job_show_result: Show result
   job_status_COMPLETED: Completed
   job_status_FAILED: Failed
@@ -1229,7 +1230,7 @@ transcribe:
   reconnect_failed: Transcription stopped because reconnection failed. Please start the transcription again
   reconnecting: Transcription connection was interrupted. Reconnecting automatically
   result_placeholder: Speech recognition results will be displayed here
-  retention_notice: Audio is deleted when transcription ends. Results are kept for 7 days.
+  retention_notice: Audio is deleted when transcription ends. Each job shows until when its result is kept.
   screen_audio: Screen Audio
   screen_audio_error: Screen Audio Error
   screen_audio_notice: >-

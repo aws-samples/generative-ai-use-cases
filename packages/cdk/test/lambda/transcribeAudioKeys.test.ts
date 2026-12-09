@@ -3,7 +3,25 @@ import {
   isOwnedTranscribeAudioKey,
   transcribeAudioKey,
   transcribeAudioKeyFromUrl,
+  transcribeRetentionDays,
 } from '@generative-ai-use-cases/common';
+
+describe('transcribeRetentionDays', () => {
+  test.each([
+    // Not set: the default week
+    [undefined, 7],
+    [null, 7],
+    [0, 7],
+    // Longer than a week does not extend it
+    [90, 7],
+    [7, 7],
+    // Shorter wins, so a result and its list entry go together
+    [3, 3],
+    [1, 1],
+  ])('fileExpirationDays %s keeps results for %s days', (input, expected) => {
+    expect(transcribeRetentionDays(input)).toBe(expected);
+  });
+});
 
 describe('transcribe audio keys', () => {
   test('places audio under the encoded sub', () => {

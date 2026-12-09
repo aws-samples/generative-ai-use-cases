@@ -7,6 +7,7 @@ import {
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { GetTranscriptionResponse, Transcript } from 'generative-ai-use-cases';
 import { isFinished, settleJob } from './meetingMinutes/transcribeJobs';
+import { deleteTranscribeJob } from './meetingMinutes/repository';
 
 function parseS3Url(s3Url: string) {
   const url = new URL(s3Url);
@@ -54,8 +55,17 @@ export const handler = async (
         })
       );
     } catch (error) {
-      // The result expired or was deleted. The job still exists in Transcribe
+      // The result expired or was deleted. The job still exists in Transcribe,
+      // but nothing in the app can reach its result any more, so the entry
+      // leaves the job list instead of staying there as a dead "Show result".
       if ((error as { name?: string }).name === 'NoSuchKey') {
+        await deleteTranscribeJob(userId, jobName).catch((deleteError) =>
+          console.warn(
+            'Failed to remove an expired job entry %s:',
+            jobName,
+            deleteError
+          )
+        );
         return sendJson(response, 404, {
           message: 'The transcription result is no longer available',
         });

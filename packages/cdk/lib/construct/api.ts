@@ -29,6 +29,7 @@ import {
   BEDROCK_VIDEO_GEN_MODELS,
   BEDROCK_RERANKING_MODELS,
   BEDROCK_TEXT_MODELS,
+  DEFAULT_TRANSCRIBE_RETENTION_DAYS,
 } from '@generative-ai-use-cases/common';
 import { allowS3AccessWithSourceIpCondition } from '../utils/s3-access-policy';
 import {
@@ -85,6 +86,8 @@ export interface BackendApiProps {
   // Transcribe
   readonly audioBucket?: Bucket;
   readonly transcriptBucket?: Bucket;
+  // Days a transcription result and its job list entry are kept
+  readonly transcribeRetentionDays?: number;
   // Speech to Speech
   readonly speechToSpeechTaskFunctionArn?: string;
   readonly speechToSpeechModelIds?: ModelConfiguration[];
@@ -297,6 +300,9 @@ export class Api extends Construct {
         // Transcribe
         AUDIO_BUCKET_NAME: props.audioBucket?.bucketName ?? '',
         TRANSCRIPT_BUCKET_NAME: props.transcriptBucket?.bucketName ?? '',
+        TRANSCRIBE_RETENTION_DAYS: String(
+          props.transcribeRetentionDays ?? DEFAULT_TRANSCRIBE_RETENTION_DAYS
+        ),
         // Speech to Speech
         SPEECH_TO_SPEECH_TASK_FUNCTION_ARN:
           props.speechToSpeechTaskFunctionArn ?? '',

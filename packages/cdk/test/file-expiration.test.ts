@@ -90,6 +90,23 @@ describe('fileExpirationDays (#1213)', () => {
     }
   });
 
+  test('keeps the transcript for fileExpirationDays when that is under 7', () => {
+    // The result bucket and the job record (see the API handler's
+    // TRANSCRIBE_RETENTION_DAYS) use the same number of days, so a result is
+    // never gone while its entry is still listed
+    const rules = lifecycleRules(3);
+    expect(find(rules, /TranscribeTranscriptBucket/)).toContainEqual({
+      Id: 'ExpireTranscript',
+      ExpirationInDays: 3,
+      Status: 'Enabled',
+    });
+    expect(find(rules, /TranscribeAudioBucket/)).toContainEqual({
+      Id: 'ExpireTranscribeAudio',
+      ExpirationInDays: 1,
+      Status: 'Enabled',
+    });
+  });
+
   test('takes whole days of at least one', () => {
     for (const days of [0, 1.5]) {
       expect(

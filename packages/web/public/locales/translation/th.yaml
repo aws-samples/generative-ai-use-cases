@@ -875,6 +875,7 @@ transcribe:
   job_list: รายการงาน
   job_no_jobs: ไม่มีงานถอดเสียง
   job_result_error: ไม่สามารถโหลดผลการถอดเสียงได้
+  job_result_expired: ผลการถอดเสียงเกินระยะเวลาที่เก็บไว้และถูกลบแล้ว
   job_show_result: แสดงผลลัพธ์
   job_status_COMPLETED: เสร็จสิ้น
   job_status_FAILED: ล้มเหลว
@@ -886,7 +887,7 @@ transcribe:
   reconnect_failed: การถอดเสียงหยุดลงเนื่องจากการเชื่อมต่อใหม่ล้มเหลว กรุณาเริ่มการถอดเสียงอีกครั้ง
   reconnecting: การเชื่อมต่อการถอดเสียงถูกขัดจังหวะ กำลังเชื่อมต่อใหม่โดยอัตโนมัติ
   result_placeholder: ข้อความที่แปลงจากเสียงของคุณ
-  retention_notice: ไฟล์เสียงจะถูกลบเมื่อการถอดเสียงสิ้นสุด ผลลัพธ์จะถูกเก็บไว้ 7 วัน
+  retention_notice: ไฟล์เสียงจะถูกลบเมื่อการถอดเสียงสิ้นสุด ผลลัพธ์จะถูกเก็บไว้จนถึงวันที่แสดงในแต่ละงาน
   screen_audio: เสียงหน้าจอ
   screen_audio_error: ข้อผิดพลาดเสียงหน้าจอ
   screen_audio_notice: 'สำหรับ Windows: เลือกแท็บ "หน้าจอทั้งหมด" และเปิด "แชร์เสียงระบบด้วย"<br/>สำหรับ Mac: เลือก "Chrome Tab" และเปิด "Also share tab audio"<br/>Chrome และ Edge ใช้งานได้ Firefox ใช้งานไม่ได้'

@@ -6897,6 +6897,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
             },
+            "TRANSCRIBE_RETENTION_DAYS": "7",
             "TRANSCRIPT_BUCKET_NAME": {
               "Ref": "TranscribeTranscriptBucketE67CAF92",
             },
@@ -20374,6 +20375,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
             },
+            "TRANSCRIBE_RETENTION_DAYS": "7",
             "TRANSCRIPT_BUCKET_NAME": {
               "Ref": "TranscribeTranscriptBucketE67CAF92",
             },

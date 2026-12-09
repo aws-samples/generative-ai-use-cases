@@ -1041,6 +1041,7 @@ transcribe:
   job_list: ジョブ一覧
   job_no_jobs: 文字起こしジョブはありません
   job_result_error: 文字起こし結果の取得に失敗しました
+  job_result_expired: 文字起こしの結果は保持期限を過ぎたため、削除されています。
   job_show_result: 結果を表示
   job_status_COMPLETED: 完了
   job_status_FAILED: 失敗
@@ -1052,7 +1053,7 @@ transcribe:
   reconnect_failed: 文字起こしの再接続に失敗したため、停止しました。もう一度文字起こしを開始してください
   reconnecting: 文字起こしの接続が切断されたため、自動的に再接続しています
   result_placeholder: 音声認識結果がここに表示されます
-  retention_notice: 音声は文字起こしの終了後に削除されます。結果は 7 日間保持されます。
+  retention_notice: 音声は文字起こしの終了後に削除されます。結果は、各ジョブに表示された日まで保持されます。
   screen_audio: スクリーン音声
   screen_audio_error: スクリーン音声エラー
   screen_audio_notice: 'Windows の場合:「画面全体」タブより、「システム音声も共有する」を ON にしてください。Mac の場合:「Chrome Tab」から、「Also share tab audio」を ON にしてください。Chrome と Edge は動作します。Firefox は動作しません。'

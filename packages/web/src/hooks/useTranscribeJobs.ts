@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
 import { GetTranscriptionResponse } from 'generative-ai-use-cases';
 import useTranscribeApi from './useTranscribeApi';
 import { getTranscribeLanguageOptions } from '../utils/AudioUtils';
+
+// The result of a job is no longer kept (it expired or was deleted)
+export class TranscribeResultExpiredError extends Error {
+  constructor() {
+    super('The transcription result is no longer available');
+    this.name = 'TranscribeResultExpiredError';
+  }
+}
 
 // Files uploaded and started at the same time
 export const MAX_CONCURRENT_UPLOADS = 3;
@@ -147,9 +156,20 @@ const useTranscribeJobs = () => {
   );
 
   const loadResult = useCallback(
-    (jobName: string): Promise<GetTranscriptionResponse> =>
-      api.getJobResult(jobName),
-    [api]
+    async (jobName: string): Promise<GetTranscriptionResponse> => {
+      try {
+        return await api.getJobResult(jobName);
+      } catch (error) {
+        // The API removed the entry of a result that is gone, so the list
+        // is re-read to drop it
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          await mutate();
+          throw new TranscribeResultExpiredError();
+        }
+        throw error;
+      }
+    },
+    [api, mutate]
   );
 
   const deleteJob = useCallback(

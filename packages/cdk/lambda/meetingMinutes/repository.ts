@@ -2,6 +2,7 @@ import {
   MeetingMinutesCustomPrompt,
   TranscribeJob,
 } from 'generative-ai-use-cases';
+import { DEFAULT_TRANSCRIBE_RETENTION_DAYS } from '@generative-ai-use-cases/common';
 import { v7 as uuidv7 } from 'uuid';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import {
@@ -146,11 +147,21 @@ export const deleteMeetingMinutesCustomPrompt = async (
 // The partition key carries the user's Cognito sub, so every read and delete
 // is scoped to the caller by construction: a job name from another user finds
 // nothing. Only metadata is stored. The transcript stays in the Transcribe
-// output bucket, which expires on the same schedule as
-// `TRANSCRIBE_JOB_TTL_SECONDS`.
+// output bucket, which expires after the same number of days
+// (`TRANSCRIBE_RETENTION_DAYS`, set by the stack from `fileExpirationDays`).
 
-// Matches the lifecycle rule on the Transcribe output bucket (7 days)
-export const TRANSCRIBE_JOB_TTL_SECONDS = 7 * 24 * 60 * 60;
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
+// Seconds a job record is kept. Read when a job is recorded, not at load time,
+// so the value follows the deployed setting.
+export const transcribeJobTtlSeconds = (): number => {
+  const days = Number(process.env.TRANSCRIBE_RETENTION_DAYS);
+  return (
+    (Number.isFinite(days) && days > 0
+      ? days
+      : DEFAULT_TRANSCRIBE_RETENTION_DAYS) * SECONDS_PER_DAY
+  );
+};
 
 const transcribeJobPartitionKey = (userId: string) => `transcribeJob#${userId}`;
 const transcribeJobSortKey = (jobName: string) => `transcribeJob#${jobName}`;
@@ -204,7 +215,7 @@ export const createTranscribeJob = async ({
     ...(languageCode ? { languageCode } : {}),
     speakerLabel,
     createdAt,
-    ttl: Math.floor(createdAt / 1000) + TRANSCRIBE_JOB_TTL_SECONDS,
+    ttl: Math.floor(createdAt / 1000) + transcribeJobTtlSeconds(),
   };
 
   await dynamoDbDocument.send(

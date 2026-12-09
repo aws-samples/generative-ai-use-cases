@@ -241,7 +241,8 @@ describe('getTranscription', () => {
     expect(deleted()).toEqual([]);
   });
 
-  test('answers 404 when the result file has expired', async () => {
+  test('answers 404 and drops the list entry when the result file has expired', async () => {
+    mocked.deleteTranscribeJob.mockResolvedValue(undefined);
     mockTranscribeSend.mockResolvedValue({ TranscriptionJob: completedJob });
     mockS3Send.mockRejectedValue(
       Object.assign(new Error('gone'), { name: 'NoSuchKey' })
@@ -250,7 +251,22 @@ describe('getTranscription', () => {
     const res = await result();
 
     expect(res.statusCode).toBe(404);
+    // The entry would otherwise offer "Show result" for ever
+    expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith(
+      'alice',
+      'test-job'
+    );
     expect(mocked.updateTranscribeJobStatus).not.toHaveBeenCalled();
+  });
+
+  test('answers 404 even when the list entry cannot be removed', async () => {
+    mockTranscribeSend.mockResolvedValue({ TranscriptionJob: completedJob });
+    mockS3Send.mockRejectedValue(
+      Object.assign(new Error('gone'), { name: 'NoSuchKey' })
+    );
+    mocked.deleteTranscribeJob.mockRejectedValue(new Error('ddb down'));
+
+    expect((await result()).statusCode).toBe(404);
   });
 
   test('leaves a running job alone', async () => {

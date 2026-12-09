@@ -23,7 +23,9 @@ import Switch from '../Switch';
 import RangeSlider from '../RangeSlider';
 import ExpandableField from '../ExpandableField';
 import Textarea from '../Textarea';
-import useTranscribeJobs from '../../hooks/useTranscribeJobs';
+import useTranscribeJobs, {
+  TranscribeResultExpiredError,
+} from '../../hooks/useTranscribeJobs';
 
 interface MeetingMinutesFileProps {
   /** Callback when transcript text changes */
@@ -129,7 +131,11 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
         setSelectedTranscripts(result.transcripts ?? []);
       } catch (error) {
         console.error(error);
-        toast.error(t('transcribe.job_result_error'));
+        toast.error(
+          error instanceof TranscribeResultExpiredError
+            ? t('transcribe.job_result_expired')
+            : t('transcribe.job_result_error')
+        );
       } finally {
         setLoadingJobName(null);
       }
