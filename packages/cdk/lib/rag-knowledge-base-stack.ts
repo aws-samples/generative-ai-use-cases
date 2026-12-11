@@ -16,6 +16,7 @@ import {
   TAG_KEY,
 } from '../consts';
 import { bedrockModelArn } from './utils/model-id-utils';
+import { implicitFilters } from '@generative-ai-use-cases/common';
 
 const UUID = '339C5FED-A1B5-43B6-B40A-5E8E59E5734D';
 
@@ -190,6 +191,7 @@ export class RagKnowledgeBaseStack extends Stack {
       ragKnowledgeBaseStandbyReplicas,
       ragKnowledgeBaseAdvancedParsing,
       ragKnowledgeBaseAdvancedParsingModelId,
+      ragKnowledgeBaseImplicitFilterModelId,
       ragKnowledgeBaseBinaryVector,
       crossAccountBedrockRoleArn,
       tagKey,
@@ -486,6 +488,25 @@ export class RagKnowledgeBaseStack extends Stack {
         new iam.PolicyStatement({
           effect: iam.Effect.ALLOW,
           resources: [parsingModelArn],
+          actions: ['bedrock:GetInferenceProfile'],
+        })
+      );
+    }
+
+    // The implicit filter model is also looked up with the Knowledge Base role
+    const implicitFilterModelArn = bedrockModelArn({
+      modelId: ragKnowledgeBaseImplicitFilterModelId,
+      region: this.region,
+      account: this.account,
+    });
+    if (
+      implicitFilters.length > 0 &&
+      implicitFilterModelArn.includes(':inference-profile/')
+    ) {
+      knowledgeBaseRole.addToPolicy(
+        new iam.PolicyStatement({
+          effect: iam.Effect.ALLOW,
+          resources: [implicitFilterModelArn],
           actions: ['bedrock:GetInferenceProfile'],
         })
       );
