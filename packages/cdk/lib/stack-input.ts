@@ -152,6 +152,10 @@ const baseStackInputSchema = z.object({
   ragKnowledgeBaseBinaryVector: z.boolean().default(false),
   queryDecompositionEnabled: z.boolean().default(false),
   rerankingModelId: z.string().nullish(),
+  // The model that builds the filter of implicitFilters from the question
+  ragKnowledgeBaseImplicitFilterModelId: z
+    .string()
+    .default('global.anthropic.claude-sonnet-5-5'),
   // Agent
   agentEnabled: z.boolean().default(false),
   agentFoundationModel: z

@@ -252,6 +252,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       queryDecompositionEnabled: params.queryDecompositionEnabled,
       ragKnowledgeBaseStorageType: params.ragKnowledgeBaseStorageType,
       rerankingModelId: params.rerankingModelId,
+      implicitFilterModelId: params.ragKnowledgeBaseImplicitFilterModelId,
       crossAccountBedrockRoleArn: params.crossAccountBedrockRoleArn,
       userPool: auth.userPool,
       idPool: auth.idPool,

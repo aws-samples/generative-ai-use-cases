@@ -6869,6 +6869,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "INDEX_ID": {
               "Ref": "RagKendraIndexFEF3924C",
             },
@@ -13488,6 +13489,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
@@ -20324,6 +20326,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "INDEX_ID": {
               "Ref": "RagKendraIndexFEF3924C",
             },
@@ -26823,6 +26826,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
