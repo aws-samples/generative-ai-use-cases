@@ -22,6 +22,7 @@ import Select from '../Select';
 import useDropOverlay from '../../hooks/useDropOverlay';
 import useAcceptedExtensions from '../../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../../utils/fileLimit';
+import { fileLimitForModel } from '../../utils/MediaUtils';
 
 interface AgentChatProps {
   agent: AgentConfiguration;
@@ -121,8 +122,18 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent?.name, agent?.description, agent?.systemPrompt, initialized]);
 
+  const fileLimit = useMemo(
+    () =>
+      fileLimitForModel(
+        agentCoreFileLimit,
+        modelId,
+        MODELS.getModelMetadata(modelId).flags.maxImageCount
+      ),
+    [modelId]
+  );
+
   // Accept file types based on model
-  const accept = useAcceptedExtensions(agentCoreFileLimit, modelId);
+  const accept = useAcceptedExtensions(fileLimit, modelId);
 
   // File upload enabled
   const fileUpload = useMemo(() => {
@@ -188,8 +199,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
-    (files: File[]) => uploadFiles(files, agentCoreFileLimit, accept),
-    [uploadFiles, accept]
+    (files: File[]) => uploadFiles(files, fileLimit, accept),
+    [uploadFiles, fileLimit, accept]
   );
   const { isOver, hideOverlay, handleDragOver, handleDragLeave, handleDrop } =
     useDropOverlay(onDropFiles);
@@ -404,7 +415,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
               canStop={chatWriting}
               onReset={handleResetChat}
               fileUpload={fileUpload}
-              fileLimit={agentCoreFileLimit}
+              fileLimit={fileLimit}
               accept={accept}
               fullWidth={true}
             />
@@ -449,7 +460,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
           canStop={chatWriting}
           onReset={handleResetChat}
           fileUpload={fileUpload}
-          fileLimit={agentCoreFileLimit}
+          fileLimit={fileLimit}
           accept={accept}
         />
       </div>

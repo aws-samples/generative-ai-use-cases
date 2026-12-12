@@ -1,12 +1,6 @@
 import { FileLimit } from 'generative-ai-use-cases';
 
-// File limits for chats that run on the AgentCore runtime
-// (AgentCore chat and agents made with the agent builder).
-// File size limits (Frontend → AgentCore Runtime → Bedrock Converse API):
-// - AgentCore Runtime payload limit: 100MB (not a bottleneck)
-// - Anthropic Claude max request size: 32MB for the entire HTTP request body
-// - Nova PDF/DOCX direct upload limit: 25MB combined (model-side error if exceeded)
-// - Setting to 32MB as the upper bound based on Claude's documented limit
+// Converse limits each file by its base64 size, not by Claude's 32 MB request (#1922)
 export const agentCoreFileLimit: FileLimit = {
   accept: {
     doc: [
@@ -26,9 +20,10 @@ export const agentCoreFileLimit: FileLimit = {
     video: [],
   },
   maxFileCount: 5,
-  maxFileSizeMB: 32,
+  maxFileSizeMB: 4.5,
+  maxPdfFileSizeMB: 20,
   maxImageFileCount: 5,
-  maxImageFileSizeMB: 5,
+  maxImageFileSizeMB: 3.75,
   maxVideoFileCount: 0,
   maxVideoFileSizeMB: 0,
 };
