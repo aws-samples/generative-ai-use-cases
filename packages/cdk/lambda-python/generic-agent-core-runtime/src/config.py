@@ -24,6 +24,12 @@ FIXED_SYSTEM_PROMPT = f"""## About File Output
 - If the output file is an image file, the S3 URL output must be in Markdown format.
 """
 
+# The chat screens render \( \) and \[ \] and $$ as math; a single $ stays
+# text, so that prices do not turn into math
+MATH_SYSTEM_PROMPT = r"""## About Math
+- Write math as \( ... \) inline, and $$...$$ or \[ ... \] on their own lines (never a single $). Inside a table, write \lvert ... \rvert instead of |.
+"""
+
 CODE_INTERPRETER_PROMPT = f"""## About the Code Interpreter
 - The code interpreter runs in a sandbox of its own. Write the files you make there under `{WORKSPACE_DIR}` too, and upload them with `upload_file_to_s3_and_retrieve_s3_url` by the same path: it fetches them from the sandbox. Do not read them back with `readFiles` to deliver them.
 - The sandbox cannot reach the internet, so `pip install` fails. Use the libraries already installed.
@@ -93,6 +99,7 @@ def get_system_prompt(user_system_prompt: str = None, web_search_enabled: bool =
     if user_system_prompt:
         prompts.append(user_system_prompt)
     prompts.append(FIXED_SYSTEM_PROMPT)
+    prompts.append(MATH_SYSTEM_PROMPT)
     if web_search_enabled:
         prompts.append(WEB_SEARCH_SYSTEM_PROMPT)
     if document_search_enabled:
