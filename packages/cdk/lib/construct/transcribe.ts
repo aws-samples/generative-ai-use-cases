@@ -1,4 +1,4 @@
-import { Duration, RemovalPolicy } from 'aws-cdk-lib';
+import { RemovalPolicy } from 'aws-cdk-lib';
 import { UserPool } from 'aws-cdk-lib/aws-cognito';
 import { IdentityPool } from 'aws-cdk-lib/aws-cognito-identitypool';
 import { Policy, PolicyStatement } from 'aws-cdk-lib/aws-iam';
@@ -27,17 +27,16 @@ export class Transcribe extends Construct {
   constructor(scope: Construct, id: string, props: TranscribeProps) {
     super(scope, id);
 
+    // Transcription audio and results are written to the file bucket under
+    // each user's prefix (packages/common/src/storage/README.md). These two
+    // buckets are no longer written. They stay so that an update does not
+    // delete what earlier versions stored in them.
     const audioBucket = new Bucket(this, 'AudioBucket', {
       encryption: BucketEncryption.S3_MANAGED,
       removalPolicy: RemovalPolicy.DESTROY,
       autoDeleteObjects: true,
       enforceSSL: true,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
-      // Audio uploaded for transcription. The job deletes it when it ends; this
-      // removes what that misses.
-      lifecycleRules: [
-        { id: 'ExpireTranscribeAudio', expiration: Duration.days(1) },
-      ],
     });
     audioBucket.addCorsRule({
       allowedOrigins: ['*'],
@@ -53,8 +52,6 @@ export class Transcribe extends Construct {
       autoDeleteObjects: true,
       enforceSSL: true,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
-      // Results are kept until the user deletes the job. `fileExpirationDays`
-      // adds an expiration rule (see `expireUserFiles`).
     });
 
     this.audioBucket = audioBucket;

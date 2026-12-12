@@ -7,7 +7,13 @@ import { processedStackInputSchema } from '../lib/stack-input';
 import { createStacks } from '../lib/create-stacks';
 import { stackInput } from './stack-input.fixture';
 
-type Rule = { Prefix?: string; ExpirationInDays?: number; Status: string };
+type Rule = {
+  Id: string;
+  Prefix?: string;
+  TagFilters?: { Key: string; Value: string }[];
+  ExpirationInDays?: number;
+  Status: string;
+};
 
 // The lifecycle rules of every bucket, by "<stack>/<logical id>"
 const lifecycleRules = (fileExpirationDays?: number) => {
@@ -45,25 +51,32 @@ const find = (rules: Record<string, Rule[]>, pattern: RegExp) => {
   return rules[keys[0]];
 };
 
+// Audio uploaded for transcription is a working copy and expires after a day
+// whatever `fileExpirationDays` says (packages/common/src/storage/README.md)
+const transcriptionAudioRule: Rule = {
+  Id: 'ExpireTranscriptionAudio',
+  Prefix: 'users/',
+  TagFilters: [{ Key: 'genu-transcription-audio', Value: 'true' }],
+  ExpirationInDays: 1,
+  Status: 'Enabled',
+};
+
 describe('fileExpirationDays (#1213)', () => {
   test('deletes nothing unless it is set, except transcription audio', () => {
     const rules = lifecycleRules();
+    expect(find(rules, /APIFileBucket/)).toEqual([transcriptionAudioRule]);
     for (const pattern of [
-      /APIFileBucket/,
+      /TranscribeAudioBucket/,
       /TranscribeTranscriptBucket/,
       /VideoTmpBucketStack.*\/Bucket/,
     ]) {
       expect(find(rules, pattern)).toEqual([]);
     }
-    // Audio is a working copy: the job deletes it when it ends, and this rule
-    // removes what that misses
-    expect(find(rules, /TranscribeAudioBucket/)).toEqual([
-      { Id: 'ExpireTranscribeAudio', ExpirationInDays: 1, Status: 'Enabled' },
-    ]);
   });
 
   test("expires the users' files, and only those, in the file bucket", () => {
     expect(find(lifecycleRules(30), /APIFileBucket/)).toEqual([
+      transcriptionAudioRule,
       {
         Id: 'ExpireUserFiles',
         Prefix: 'users/',
@@ -73,9 +86,12 @@ describe('fileExpirationDays (#1213)', () => {
     ]);
   });
 
-  test('expires the transcription and generated video buckets as a whole', () => {
+  test('expires the buckets that hold only user files as a whole', () => {
+    // The transcription buckets of earlier versions are no longer written,
+    // and drain under this rule like before
     const rules = lifecycleRules(30);
     for (const pattern of [
+      /TranscribeAudioBucket/,
       /TranscribeTranscriptBucket/,
       /VideoTmpBucketStack.*\/Bucket/,
     ]) {
@@ -83,11 +99,6 @@ describe('fileExpirationDays (#1213)', () => {
         { Id: 'ExpireFiles', ExpirationInDays: 30, Status: 'Enabled' },
       ]);
     }
-    // The audio keeps its one-day rule; the earliest rule wins
-    expect(find(rules, /TranscribeAudioBucket/)).toEqual([
-      { Id: 'ExpireTranscribeAudio', ExpirationInDays: 1, Status: 'Enabled' },
-      { Id: 'ExpireFiles', ExpirationInDays: 30, Status: 'Enabled' },
-    ]);
   });
 
   test('takes whole days of at least one', () => {

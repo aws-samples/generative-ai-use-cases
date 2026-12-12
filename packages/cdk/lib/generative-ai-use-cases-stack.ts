@@ -284,9 +284,6 @@ export class GenerativeAiUseCasesStack extends Stack {
       useCaseBuilderTable: useCaseBuilder?.useCaseBuilderTable,
       useCaseIdIndexName: useCaseBuilder?.useCaseIdIndexName,
       agentBuilderRuntimeArn,
-      // Transcribe
-      audioBucket: transcribe.audioBucket,
-      transcriptBucket: transcribe.transcriptBucket,
       fileExpirationDays: params.fileExpirationDays,
       // Speech to Speech
       speechToSpeechTaskFunctionArn:

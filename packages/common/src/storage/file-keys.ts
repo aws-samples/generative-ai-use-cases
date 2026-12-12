@@ -1,5 +1,6 @@
 /**
- * Key layout for per-user files in the file bucket.
+ * Key layout for per-user files in the file bucket. The full layout, with
+ * who writes, reads and deletes each kind, is in README.md in this directory.
  *
  * Every object a user creates through the application lives under
  * `users/<userId>/`, so whether a caller may read or delete an object follows

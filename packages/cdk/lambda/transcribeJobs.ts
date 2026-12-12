@@ -22,12 +22,14 @@ import {
   Transcript,
 } from 'generative-ai-use-cases';
 import {
-  isOwnedTranscribeAudioKey,
-  parseS3ObjectUrl,
+  isOwnedFileKey,
+  isOwnedTranscriptionAudioKey,
+  objectKeyInBucket,
   sanitizeFileName,
   sanitizeTranscribeLanguageOptions,
-  transcribeAudioKey,
-  transcribeAudioKeyFromUrl,
+  TRANSCRIPTION_AUDIO_TAGGING,
+  transcriptionAudioKey,
+  transcriptionResultKey,
 } from '@generative-ai-use-cases/common';
 import { requireUserSub, sendJson, sendText } from './utils/http';
 import {
@@ -50,33 +52,29 @@ import {
 // Jobs a user may have running at once, so one user cannot flood Transcribe
 export const MAX_IN_FLIGHT_JOBS = 10;
 
-// Read when used, so the value follows the environment of the running function
-const audioBucketName = () => process.env.AUDIO_BUCKET_NAME!;
+// Audio and results live in the file bucket under the user's prefix
+// (packages/common/src/storage/README.md). Read when used, so the value
+// follows the environment of the running function.
+const fileBucketName = () => process.env.BUCKET_NAME!;
 
 const isFinished = (status: string): boolean =>
   status === 'COMPLETED' || status === 'FAILED';
 
-// Deletes the audio of a job that has ended. Best effort: the bucket lifecycle
-// rule removes whatever this misses. Only the caller's own audio is touched.
+// Deletes the audio of a job that has ended. Best effort: a lifecycle rule
+// removes whatever this misses. Only the caller's own audio is touched.
 const deleteJobAudio = async (
   userId: string,
   mediaFileUri?: string
 ): Promise<void> => {
-  const location = mediaFileUri ? parseS3ObjectUrl(mediaFileUri) : null;
-  if (
-    !audioBucketName() ||
-    !location ||
-    location.bucket !== audioBucketName() ||
-    !isOwnedTranscribeAudioKey(userId, location.key)
-  ) {
+  const key = mediaFileUri
+    ? objectKeyInBucket(mediaFileUri, fileBucketName())
+    : null;
+  if (key === null || !isOwnedTranscriptionAudioKey(userId, key)) {
     return;
   }
   try {
     await new S3Client({}).send(
-      new DeleteObjectCommand({
-        Bucket: audioBucketName(),
-        Key: location.key,
-      })
+      new DeleteObjectCommand({ Bucket: fileBucketName(), Key: key })
     );
   } catch (error) {
     console.warn('Failed to delete transcription audio:', error);
@@ -146,17 +144,6 @@ const listJobsWithRunningRefreshed = async (
   );
 };
 
-// `s3://bucket/key` or the https form Transcribe returns for a transcript
-const parseTranscriptFileUri = (s3Url: string) => {
-  const url = new URL(s3Url);
-
-  const pathParts = url.pathname.split('/');
-  const bucket = pathParts[1];
-  const key = pathParts.slice(2).join('/');
-
-  return { bucket, key };
-};
-
 // Turns the Transcribe output into paragraphs by speaker
 const toTranscripts = (output: {
   results: {
@@ -208,15 +195,19 @@ export const createAudioUploadUrl = async (
       ? req.filename
       : `file.${req.mediaFormat ?? 'bin'}`;
 
-  // The key is chosen here: <sub>/<uuid>/audio.<ext> in the audio bucket. No
-  // route serves the audio back.
+  // The key is chosen here, under the caller's prefix. The tag is part of
+  // the signature: the upload fails unless the browser sends it as the
+  // `x-amz-tagging` header, so no audio escapes the lifecycle rule.
   const command = new PutObjectCommand({
-    Bucket: audioBucketName(),
-    Key: transcribeAudioKey(userSub, uuidv4(), fileName),
+    Bucket: fileBucketName(),
+    Key: transcriptionAudioKey(userSub, uuidv4(), fileName),
+    Tagging: TRANSCRIPTION_AUDIO_TAGGING,
   });
 
   const signedUrl = await getSignedUrl(new S3Client({}), command, {
     expiresIn: 3600,
+    // A hoisted (query string) tagging is not applied by S3
+    unhoistableHeaders: new Set(['x-amz-tagging']),
   });
 
   return sendText(response, 200, signedUrl);
@@ -239,8 +230,8 @@ export const startTranscriptionJob = async (
   ) as LanguageCode[];
 
   // The audio must be one the caller uploaded for transcription.
-  const key = transcribeAudioKeyFromUrl(audioUrl ?? '', audioBucketName());
-  if (key === null || !isOwnedTranscribeAudioKey(userId, key)) {
+  const key = objectKeyInBucket(audioUrl ?? '', fileBucketName());
+  if (key === null || !isOwnedTranscriptionAudioKey(userId, key)) {
     return sendJson(response, 403, { message: 'Forbidden' });
   }
 
@@ -274,13 +265,14 @@ export const startTranscriptionJob = async (
     IdentifyLanguage: !languageCode, // Enable auto-detection when no language specified
     LanguageCode: languageCode ? (languageCode as LanguageCode) : undefined, // Use specified language when provided
     LanguageOptions: !languageCode ? languageOptions : undefined, // Language candidates for auto-detection only
-    Media: { MediaFileUri: `s3://${audioBucketName()}/${key}` },
+    Media: { MediaFileUri: `s3://${fileBucketName()}/${key}` },
     TranscriptionJobName: jobName,
     Settings: {
       ShowSpeakerLabels: speakerLabel,
       MaxSpeakerLabels: speakerLabel ? maxSpeakers : undefined,
     },
-    OutputBucketName: process.env.TRANSCRIPT_BUCKET_NAME,
+    OutputBucketName: fileBucketName(),
+    OutputKey: transcriptionResultKey(userId, jobName),
     Tags: [
       {
         Key: 'userId',
@@ -344,13 +336,17 @@ export const getTranscriptionResult = async (
     return sendJson(response, 200, { status });
   }
 
-  const { bucket, key } = parseTranscriptFileUri(
-    res.TranscriptionJob!.Transcript!.TranscriptFileUri!
-  );
+  // Read from the caller's own prefix rather than from the URI Transcribe
+  // reports. A job started before results were kept there finds nothing and
+  // is treated like an expired one.
+  const key = transcriptionResultKey(userId, jobName);
+  if (!isOwnedFileKey(userId, key)) {
+    return sendJson(response, 403, { message: 'Forbidden' });
+  }
   let s3Result;
   try {
     s3Result = await s3Client.send(
-      new GetObjectCommand({ Bucket: bucket, Key: key })
+      new GetObjectCommand({ Bucket: fileBucketName(), Key: key })
     );
   } catch (error) {
     // The result expired or was deleted. The job still exists in Transcribe,
@@ -447,11 +443,10 @@ export const deleteTranscriptionJob = async (
   }
   await deleteJobAudio(userId, mediaFileUri);
 
-  // Transcribe writes the result to `<job name>.json` in the output bucket
   await new S3Client({}).send(
     new DeleteObjectCommand({
-      Bucket: process.env.TRANSCRIPT_BUCKET_NAME,
-      Key: `${jobName}.json`,
+      Bucket: fileBucketName(),
+      Key: transcriptionResultKey(userId, jobName),
     })
   );
   await deleteTranscribeJob(userId, jobName);

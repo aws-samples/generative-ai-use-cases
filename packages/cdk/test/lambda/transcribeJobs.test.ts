@@ -1,7 +1,5 @@
 // The handlers read these at load time.
 process.env.BUCKET_NAME = 'file-bucket';
-process.env.AUDIO_BUCKET_NAME = 'audio-bucket';
-process.env.TRANSCRIPT_BUCKET_NAME = 'transcript-bucket';
 process.env.AWS_REGION = 'us-east-1';
 
 import {
@@ -41,8 +39,10 @@ jest.mock('@aws-sdk/client-s3', () => {
 
 const mocked = jest.mocked(repository);
 
-const AUDIO_KEY = 'alice/u/audio.mp3';
-const AUDIO_URI = `s3://audio-bucket/${AUDIO_KEY}`;
+const AUDIO_KEY = 'users/alice/transcriptions/audio/u/audio.mp3';
+const AUDIO_URI = `s3://file-bucket/${AUDIO_KEY}`;
+const resultKey = (jobName: string) =>
+  `users/alice/transcriptions/results/${jobName}.json`;
 
 const job = {
   jobName: 'job-1',
@@ -139,6 +139,31 @@ describe('startTranscription', () => {
     );
   });
 
+  test('reads the audio from and writes the result to the caller prefix', async () => {
+    mockTranscribeSend.mockResolvedValue({
+      TranscriptionJob: { TranscriptionJobName: 'test-job' },
+    });
+
+    expect((await start({ audioUrl: AUDIO_URI })).statusCode).toBe(200);
+
+    const input = mockTranscribeSend.mock.calls[0][0].input;
+    expect(input.Media).toEqual({ MediaFileUri: AUDIO_URI });
+    expect(input.OutputBucketName).toBe('file-bucket');
+    expect(input.OutputKey).toBe(resultKey('test-job'));
+  });
+
+  test.each([
+    // Another user's audio
+    's3://file-bucket/users/bob/transcriptions/audio/u/audio.mp3',
+    // The caller's attachment, not audio uploaded for a job
+    's3://file-bucket/users/alice/attachments/u/a.mp3',
+    // The audio bucket of earlier versions
+    's3://audio-bucket/alice/u/audio.mp3',
+  ])('refuses to transcribe %s', async (audioUrl) => {
+    expect((await start({ audioUrl })).statusCode).toBe(403);
+    expect(mocked.createTranscribeJob).not.toHaveBeenCalled();
+  });
+
   test('names the job after the upload, or after the key without a name', async () => {
     mockTranscribeSend.mockResolvedValue({
       TranscriptionJob: { TranscriptionJobName: 'test-job' },
@@ -191,13 +216,18 @@ describe('getTranscription', () => {
     const res = await result();
 
     expect(res.statusCode).toBe(200);
+    // Read from the caller's prefix, not from the URI Transcribe reports
+    expect(mockS3Send.mock.calls[0][0].input).toEqual({
+      Bucket: 'file-bucket',
+      Key: resultKey('test-job'),
+    });
     expect(mocked.updateTranscribeJobStatus).toHaveBeenCalledWith({
       userId: 'alice',
       jobName: 'test-job',
       status: 'COMPLETED',
       languageCode: 'en-US',
     });
-    expect(deleted()).toContain(`audio-bucket/${AUDIO_KEY}`);
+    expect(deleted()).toContain(`file-bucket/${AUDIO_KEY}`);
   });
 
   test('still returns the transcript when the status cannot be recorded', async () => {
@@ -220,18 +250,22 @@ describe('getTranscription', () => {
     const res = await result();
 
     expect(JSON.parse(res.body)).toEqual({ status: 'FAILED' });
-    expect(deleted()).toEqual([`audio-bucket/${AUDIO_KEY}`]);
+    expect(deleted()).toEqual([`file-bucket/${AUDIO_KEY}`]);
   });
 
   test('never deletes audio outside the caller own audio prefix', async () => {
     mockS3Send.mockResolvedValue({});
     for (const uri of [
       // Another user's audio
-      'audio-bucket/bob/u/audio.mp3',
-      // A chat attachment of the caller in the file bucket
+      'file-bucket/users/bob/transcriptions/audio/u/audio.mp3',
+      // A chat attachment of the caller
       'file-bucket/users/alice/attachments/u/a.mp3',
-      // The caller's prefix, but another bucket
-      'other-bucket/alice/u/audio.mp3',
+      // The caller's result
+      `file-bucket/${resultKey('test-job')}`,
+      // The caller's audio path, but another bucket
+      `other-bucket/${AUDIO_KEY}`,
+      // The audio bucket of earlier versions
+      'audio-bucket/alice/u/audio.mp3',
     ]) {
       mockTranscribeSend.mockResolvedValue({
         TranscriptionJob: {
@@ -311,8 +345,8 @@ describe('deleteTranscribeJob', () => {
 
     expect(res.statusCode).toBe(204);
     expect(deleted()).toEqual([
-      `audio-bucket/${AUDIO_KEY}`,
-      'transcript-bucket/job-1.json',
+      `file-bucket/${AUDIO_KEY}`,
+      `file-bucket/${resultKey('job-1')}`,
     ]);
     expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith('alice', 'job-1');
   });
@@ -357,7 +391,7 @@ describe('deleteTranscribeJob', () => {
     const res = await remove();
 
     expect(res.statusCode).toBe(204);
-    expect(deleted()).toEqual(['transcript-bucket/job-1.json']);
+    expect(deleted()).toEqual([`file-bucket/${resultKey('job-1')}`]);
     expect(mocked.deleteTranscribeJob).toHaveBeenCalledWith('alice', 'job-1');
   });
 });
@@ -396,7 +430,7 @@ describe('listTranscribeJobs', () => {
       status: 'COMPLETED',
       languageCode: 'en-US',
     });
-    expect(deleted()).toEqual([`audio-bucket/${AUDIO_KEY}`]);
+    expect(deleted()).toEqual([`file-bucket/${AUDIO_KEY}`]);
   });
 
   test('keeps listing when one job cannot be refreshed', async () => {

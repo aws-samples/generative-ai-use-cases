@@ -29,6 +29,9 @@ import {
   BEDROCK_VIDEO_GEN_MODELS,
   BEDROCK_RERANKING_MODELS,
   BEDROCK_TEXT_MODELS,
+  TRANSCRIPTION_AUDIO_EXPIRATION_DAYS,
+  TRANSCRIPTION_AUDIO_TAG,
+  USER_FILE_PREFIX,
 } from '@generative-ai-use-cases/common';
 import { allowS3AccessWithSourceIpCondition } from '../utils/s3-access-policy';
 import {
@@ -82,9 +85,6 @@ export interface BackendApiProps {
   readonly useCaseBuilderTable?: Table;
   readonly useCaseIdIndexName?: string;
   readonly agentBuilderRuntimeArn?: string;
-  // Transcribe
-  readonly audioBucket?: Bucket;
-  readonly transcriptBucket?: Bucket;
   // Days after which user files and transcription results are deleted
   readonly fileExpirationDays?: number | null;
   // Speech to Speech
@@ -200,6 +200,18 @@ export class Api extends Construct {
       exposedHeaders: [],
       maxAge: 3000,
     });
+    // Audio uploaded for transcription is a working copy. The job deletes it
+    // when it ends; this removes what that misses, whether or not
+    // `fileExpirationDays` is set. A rule cannot match the path below
+    // `users/<sub>/`, so it matches the tag the upload must carry.
+    fileBucket.addLifecycleRule({
+      id: 'ExpireTranscriptionAudio',
+      prefix: USER_FILE_PREFIX,
+      tagFilters: {
+        [TRANSCRIPTION_AUDIO_TAG.key]: TRANSCRIPTION_AUDIO_TAG.value,
+      },
+      expiration: Duration.days(TRANSCRIPTION_AUDIO_EXPIRATION_DAYS),
+    });
 
     // Bedrock SDK modules to bundle into Lambda functions
     // These are newer than the Lambda runtime's built-in SDK
@@ -296,10 +308,7 @@ export class Api extends Construct {
         // Use Case Builder / Agent Builder
         USECASE_TABLE_NAME: props.useCaseBuilderTable?.tableName ?? '',
         USECASE_ID_INDEX_NAME: props.useCaseIdIndexName ?? '',
-        // Transcribe
-        AUDIO_BUCKET_NAME: props.audioBucket?.bucketName ?? '',
-        TRANSCRIPT_BUCKET_NAME: props.transcriptBucket?.bucketName ?? '',
-        // The job list hides jobs whose result the bucket has deleted
+        // Transcription: the job list hides jobs whose result the bucket has deleted
         FILE_EXPIRATION_DAYS: props.fileExpirationDays
           ? String(props.fileExpirationDays)
           : '',
@@ -331,34 +340,6 @@ export class Api extends Construct {
     // Grant DynamoDB access for Use Case Builder table
     if (props.useCaseBuilderTable) {
       props.useCaseBuilderTable.grantReadWriteData(apiHandler);
-    }
-
-    // Grant S3 access for Transcribe buckets
-    if (props.audioBucket && apiHandler.role) {
-      props.audioBucket.grantReadWrite(apiHandler);
-      // Add IP restrictions for audio bucket
-      allowS3AccessWithSourceIpCondition(
-        props.audioBucket.bucketName,
-        apiHandler.role,
-        'write',
-        {
-          ipv4: props.allowedIpV4AddressRanges || [],
-          ipv6: props.allowedIpV6AddressRanges || [],
-        }
-      );
-    }
-    if (props.transcriptBucket && apiHandler.role) {
-      props.transcriptBucket.grantReadWrite(apiHandler);
-      // Add IP restrictions for transcript bucket
-      allowS3AccessWithSourceIpCondition(
-        props.transcriptBucket.bucketName,
-        apiHandler.role,
-        'read',
-        {
-          ipv4: props.allowedIpV4AddressRanges || [],
-          ipv6: props.allowedIpV6AddressRanges || [],
-        }
-      );
     }
 
     // Grant Transcribe permissions

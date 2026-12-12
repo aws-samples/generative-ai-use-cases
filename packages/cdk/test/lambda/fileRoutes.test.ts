@@ -253,8 +253,7 @@ describe('routes that take a file of the caller', () => {
   });
 
   test('POST /transcribe/start takes only the caller own audio upload', async () => {
-    const AUDIO_BUCKET = 'audio-bucket';
-    const ALICE_AUDIO = 'alice/u1/audio.mp3';
+    const ALICE_AUDIO = 'users/alice/transcriptions/audio/u1/audio.mp3';
     const start = (audioUrl: string) =>
       invokeHandler(
         startTranscriptionJob,
@@ -266,23 +265,22 @@ describe('routes that take a file of the caller', () => {
     mocked(listTranscribeJobs).mockResolvedValue([]);
 
     expect(
-      (await start(s3Url('bob/u2/audio.mp3', AUDIO_BUCKET))).statusCode
+      (await start(s3Url('users/bob/transcriptions/audio/u2/audio.mp3')))
+        .statusCode
     ).toBe(403);
     expect((await start(s3Url('docs/a.pdf', 'kb'))).statusCode).toBe(403);
     // The caller's own chat attachment is not transcription audio
     expect((await start(s3Url(ALICE_FILE))).statusCode).toBe(403);
-    // Audio in the file bucket under the caller's sub is refused too
-    expect((await start(s3Url(ALICE_AUDIO, BUCKET))).statusCode).toBe(403);
+    // The caller's audio path in another bucket is refused too
+    expect((await start(s3Url(ALICE_AUDIO, 'other'))).statusCode).toBe(403);
     expect(mockTranscribeSend).not.toHaveBeenCalled();
 
     mockTranscribeSend.mockResolvedValueOnce({
       TranscriptionJob: { TranscriptionJobName: 'job' },
     });
-    expect((await start(s3Url(ALICE_AUDIO, AUDIO_BUCKET))).statusCode).toBe(
-      200
-    );
+    expect((await start(s3Url(ALICE_AUDIO, BUCKET))).statusCode).toBe(200);
     expect(mockTranscribeSend.mock.calls[0][0].input.Media.MediaFileUri).toBe(
-      `s3://${AUDIO_BUCKET}/${ALICE_AUDIO}`
+      `s3://${BUCKET}/${ALICE_AUDIO}`
     );
   });
 });

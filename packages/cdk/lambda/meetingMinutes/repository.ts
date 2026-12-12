@@ -145,11 +145,11 @@ export const deleteMeetingMinutesCustomPrompt = async (
 //
 // The partition key carries the user's Cognito sub, so every read and delete
 // is scoped to the caller by construction: a job name from another user finds
-// nothing. Only metadata is stored. The transcript stays in the Transcribe
-// output bucket.
+// nothing. Only metadata is stored. The transcript is a file in the file
+// bucket under the user's prefix (packages/common/src/storage/README.md).
 //
 // A job is kept until the user deletes it. When `fileExpirationDays` is set,
-// the output bucket deletes results after that many days, and a job past the
+// the file bucket deletes results after that many days, and a job past the
 // same number of days is dropped from the list. The expiry is worked out from
 // the current setting each time rather than stored with the job, so a changed
 // setting applies to old jobs the same way the bucket's lifecycle rule does.

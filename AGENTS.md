@@ -55,6 +55,7 @@ npm run cdk:diff -- -c env=<env>    # Preview changes to a deployed environment
 ## Rules for changes
 
 - **Existing deployments**: a change must not delete or replace a resource that holds data (DynamoDB tables, S3 buckets, Cognito user pools, Knowledge Bases and similar). `packages/cdk/test/stateful-resources.test.ts` and the "Stateful resource check" workflow fail when it does. Do not update that snapshot to make the check pass; describe the impact instead.
+- **S3 keys and retention**: before adding a kind of file users create, changing an S3 key, or changing a lifecycle rule, read [packages/common/src/storage/README.md](packages/common/src/storage/README.md). User files go under `users/<sub>/` in the file bucket, with keys built by the server, and are kept unless the operator sets `fileExpirationDays`. Update that file and its tests in the same pull request.
 - **Parameters**: a new deployment parameter needs a default in `packages/cdk/lib/stack-input.ts` that keeps the current behavior, and a section in `docs/{en,ja,ko}/DEPLOY_OPTION.md`. Existing deployments that do not set it must synthesize the same resources as before.
 - **UI text**: put user-facing strings in `packages/web/public/locales/translation/*.yaml` and use i18n. Do not write Japanese strings or comments in code.
 - **Snapshots**: if `npm run cdk:test` shows snapshot differences, check that they are intended, update them, and explain them in the pull request.

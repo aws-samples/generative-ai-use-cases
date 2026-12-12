@@ -1,7 +1,5 @@
 // The handlers read these at load time.
 process.env.BUCKET_NAME = 'file-bucket';
-process.env.AUDIO_BUCKET_NAME = 'audio-bucket';
-process.env.TRANSCRIPT_BUCKET_NAME = 'transcript-bucket';
 process.env.AWS_REGION = 'us-east-1';
 process.env.MODEL_REGION = 'us-east-1';
 process.env.INDEX_ID = 'index';
@@ -108,8 +106,8 @@ const bedrock = api.bedrock as unknown as Record<string, jest.Mock>;
 // The test app gives alice the sub `sub-alice`, the owner segment of her keys
 const ALICE_FILE = 'users/sub-alice/attachments/u1/a.png';
 const ALICE_FILE_URL = `https://file-bucket.s3.us-east-1.amazonaws.com/${ALICE_FILE}`;
-// Audio is stored under the caller's sub in the audio bucket
-const ALICE_AUDIO = 'sub-alice/u1/audio.mp3';
+// Audio is stored under the caller's prefix in the file bucket
+const ALICE_AUDIO = 'users/sub-alice/transcriptions/audio/u1/audio.mp3';
 const TRANSCRIBE_JOB = {
   jobName: 'job-1',
   fileName: 'a.mp3',
@@ -446,7 +444,7 @@ const cases: Case[] = [
     method: 'POST',
     path: '/transcribe/start',
     body: {
-      audioUrl: `s3://audio-bucket/${ALICE_AUDIO}`,
+      audioUrl: `s3://file-bucket/${ALICE_AUDIO}`,
       speakerLabel: false,
       fileName: 'minutes.mp3',
     },
@@ -628,7 +626,7 @@ describe('API routes that call AWS services', () => {
     mockTranscribeSend.mockResolvedValue({
       TranscriptionJob: {
         TranscriptionJobStatus: 'COMPLETED',
-        Media: { MediaFileUri: `s3://audio-bucket/${ALICE_AUDIO}` },
+        Media: { MediaFileUri: `s3://file-bucket/${ALICE_AUDIO}` },
       },
     });
     mockS3Send.mockResolvedValue({});
@@ -639,12 +637,15 @@ describe('API routes that call AWS services', () => {
       user: 'alice',
     });
     expect(mockS3Send.mock.calls.map(([c]) => c.input)).toEqual([
-      { Bucket: 'audio-bucket', Key: ALICE_AUDIO },
-      { Bucket: 'transcript-bucket', Key: 'job-1.json' },
+      { Bucket: 'file-bucket', Key: ALICE_AUDIO },
+      {
+        Bucket: 'file-bucket',
+        Key: 'users/sub-alice/transcriptions/results/job-1.json',
+      },
     ]);
   });
 
-  test('POST /transcribe/url signs an audio key in the audio bucket', async () => {
+  test('POST /transcribe/url signs a tagged audio key under the caller prefix', async () => {
     const app = createTestApp(...transcribe);
     await callApi(app, {
       method: 'POST',
@@ -654,9 +655,16 @@ describe('API routes that call AWS services', () => {
       body: { filename: 'r\u00e9union 1.MP3', mediaFormat: 'mp3' },
     });
     expect(mock(getSignedUrl).mock.calls[0][1].input).toEqual({
-      Bucket: 'audio-bucket',
-      Key: 'sub-alice/test-uuid/audio.mp3',
+      Bucket: 'file-bucket',
+      Key: 'users/sub-alice/transcriptions/audio/test-uuid/audio.mp3',
+      Tagging: 'genu-transcription-audio=true',
     });
+    // Signed as a header, so the upload fails without the tag
+    expect(
+      mock(getSignedUrl).mock.calls[0][2]?.unhoistableHeaders?.has(
+        'x-amz-tagging'
+      )
+    ).toBe(true);
   });
 
   test('POST /file/url signs an upload key under a new uuid', async () => {

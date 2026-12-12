@@ -7,6 +7,7 @@ import {
   GetFileUploadSignedUrlResponse,
   ListTranscribeJobsResponse,
 } from 'generative-ai-use-cases';
+import { TRANSCRIPTION_AUDIO_TAGGING } from '@generative-ai-use-cases/common';
 import useHttp from './useHttp';
 import axios from 'axios';
 
@@ -63,7 +64,11 @@ const useTranscribeApi = () => {
       return axios({
         method: 'PUT',
         url: url,
-        headers: { 'Content-Type': 'audio/*' },
+        headers: {
+          'Content-Type': 'audio/*',
+          // Signed into the URL: the upload is refused without it
+          'x-amz-tagging': TRANSCRIPTION_AUDIO_TAGGING,
+        },
         data: req.file,
       });
     },
