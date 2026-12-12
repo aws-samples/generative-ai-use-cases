@@ -696,6 +696,17 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+#### 스킬
+
+Agent Builder에서 사용자는 Agent에 "스킬"을 부여할 수 있습니다. 스킬은 이름, 설명, 지시(Markdown으로 작성한 절차)로 구성됩니다. 별도의 설정이나 추가 리소스는 필요하지 않습니다(스킬은 Agent와 같은 DynamoDB 테이블에 저장됩니다).
+
+- Agent는 스킬의 이름과 설명을 항상 보고, 작업에 필요할 때만 해당 스킬의 지시를 불러옵니다([Strands Agents의 스킬](https://strandsagents.com/docs/user-guide/sdk/plugins/skills/)). 지시가 매번 시스템 프롬프트에 들어가지 않으므로, 긴 절차가 일반 대화에 부담을 주지 않습니다.
+- 스킬은 에이전트 빌더 화면 상단의 "스킬"에서 만듭니다. 하나의 스킬을 여러 Agent에 부여할 수 있습니다.
+- 제한: 이름은 64자 이내(영문 소문자, 숫자, 하이픈), 설명은 1,024자 이내, 지시는 50,000자 이내입니다. 하나의 Agent가 가진 스킬 설명의 합계는 10,000자 이내입니다.
+- 스킬은 만든 사람만 편집할 수 있습니다. 공개 Agent의 스킬 지시는 다른 사용자가 그 Agent를 사용할 때도 전송됩니다(시스템 프롬프트와 같음). 다른 사용자의 Agent를 복제하면 스킬은 이어지지 않습니다.
+- Agent를 파일로 내보내면 스킬의 이름, 설명, 지시가 파일에 포함됩니다. 파일을 가져오면 가져온 사용자의 스킬에 추가됩니다. 이름과 내용이 같은 스킬은 그대로 재사용하고, 내용이 다르면 기존 스킬을 덮어쓰지 않고 `name-2`처럼 다른 이름으로 추가합니다.
+- 스킬 화면에서 스킬을 SKILL.md ([Agent Skills](https://agentskills.io/specification) 형식. Claude Code, Kiro 등과 동일)로 내보내고 가져올 수 있습니다. frontmatter의 `license`, `compatibility`, `metadata`는 저장되어 내보낼 때도 남지만 Agent에는 전달되지 않습니다. `allowed-tools`는 파일로 Agent가 할 수 있는 일을 넓히지 않도록 가져오지 않습니다. 첨부 파일(`references/`나 스크립트)은 지원하지 않습니다.
+
 ### Voice Chat 사용 사례 활성화
 
 > [!NOTE]
