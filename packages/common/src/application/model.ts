@@ -140,9 +140,12 @@ const MODEL_FEATURE: Record<string, FeatureFlags> = {
   // same family are assumed to behave the same.
   //
   // Claude 4 and later: PDFs are not counted toward the 5 documents (#1921),
-  // and a PDF can go past 4.5 MB up to the 32 MB request limit as base64
-  // (23.5 MB passed, 24.5 MB failed). Measured: Claude Haiku 4.5,
-  // Sonnet 4.6, Haiku 5.5 and Sonnet 5.5.
+  // and a PDF can go past 4.5 MB until the request hits "Input is too long
+  // for requested model." (23.5 MB passed, 24.5 MB failed; about 32 MB of
+  // request body as base64). Attachments together hit the same limit, which
+  // the chat API checks with MAX_ATTACHMENT_BYTES (lambda/utils/attachments.ts).
+  // The screens cap PDFs at 20 MB today, which comes first. Measured:
+  // Claude Haiku 4.5, Sonnet 4.6, Haiku 5.5 and Sonnet 5.5.
   CLAUDE_PDF: { pdfUncounted: true, maxPdfFileSizeMB: 23.5 },
   // Amazon Nova: PDFs are not counted toward the 5 documents (#1921), and a
   // PDF can go past 4.5 MB up to 25 MB as base64 (#1922: 18.74 MB passed,

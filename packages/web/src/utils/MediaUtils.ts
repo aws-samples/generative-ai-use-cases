@@ -8,9 +8,10 @@ import {
   mimeTypeToExtensions,
   extensionToMimeType,
   modelMetadata,
+  isTextExtractedDocument,
 } from '@generative-ai-use-cases/common';
 import { fileTypeFromBuffer, fileTypeFromStream } from 'file-type';
-import { FileLimit } from 'generative-ai-use-cases';
+import { ExtraData, FileLimit } from 'generative-ai-use-cases';
 
 // Sets of supported MIME types
 const imageMimeTypeSet = new Set(Object.values(ImageMimeType));
@@ -101,12 +102,28 @@ export const fileLimitForModel = (
     base.maxPdfFileSizeMB && flags.maxPdfFileSizeMB
       ? Math.min(base.maxPdfFileSizeMB, flags.maxPdfFileSizeMB)
       : undefined;
-  const uncountedPdfs = flags.pdfUncounted || undefined;
+  const pdfUncounted = flags.pdfUncounted || undefined;
   if (
     maxImageFileCount === base.maxImageFileCount &&
     maxPdfFileSizeMB === base.maxPdfFileSizeMB &&
-    uncountedPdfs === base.uncountedPdfs
+    pdfUncounted === base.pdfUncounted
   )
     return base;
-  return { ...base, maxImageFileCount, maxPdfFileSizeMB, uncountedPdfs };
+  return { ...base, maxImageFileCount, maxPdfFileSizeMB, pdfUncounted };
 };
+
+// Documents attached earlier in a chat that count toward the 5 documents of
+// the next request (FileLimit previousFileCount). They are sent again with
+// every message (#1685). Word, Excel, text and the like are sent as their
+// text, which does not count (#1820), and PDFs do not count for models that
+// set pdfUncounted (#1921).
+export const countPreviousDocuments = (
+  extraData: ExtraData[],
+  pdfUncounted: boolean
+): number =>
+  extraData.filter(
+    (data) =>
+      data.type === 'file' &&
+      !isTextExtractedDocument(data.source.mediaType, data.name) &&
+      !(pdfUncounted && data.source.mediaType === 'application/pdf')
+  ).length;

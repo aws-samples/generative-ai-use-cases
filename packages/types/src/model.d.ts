@@ -30,8 +30,8 @@ export type FeatureFlags = {
   // still count.
   pdfUncounted?: boolean;
   // Largest PDF the model reads, in MB before base64 encoding. Without it,
-  // PDFs are limited like other documents (4.5 MB). A screen can set a lower
-  // limit (FileLimit maxPdfFileSizeMB).
+  // PDFs are limited like other documents (FileLimit maxFileSizeMB). A screen
+  // can set a lower limit (FileLimit maxPdfFileSizeMB).
   maxPdfFileSizeMB?: number;
 
   image_gen?: boolean;

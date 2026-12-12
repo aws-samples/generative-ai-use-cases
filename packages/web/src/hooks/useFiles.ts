@@ -284,7 +284,7 @@ const useFilesState = create<{
             );
           }
         } else if (
-          fileLimit.uncountedPdfs &&
+          fileLimit.pdfUncounted &&
           extension.toLowerCase() === 'pdf'
         ) {
           // Not one of the 5 documents for this model (#1921)
@@ -295,7 +295,7 @@ const useFilesState = create<{
           if (!isFileNumberAllowed) {
             // When PDFs are left out of the count, say so: otherwise a user
             // who attached many PDFs reads the limit as covering them too.
-            const exceptPdf = fileLimit.uncountedPdfs ? 'ExceptPdf' : '';
+            const exceptPdf = fileLimit.pdfUncounted ? 'ExceptPdf' : '';
             errorMessages.push(
               previousFileCount > 0
                 ? i18next.t(`files.error.fileCountExceededInChat${exceptPdf}`, {

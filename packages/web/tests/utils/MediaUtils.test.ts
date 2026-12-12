@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FileLimit } from 'generative-ai-use-cases';
+import { ExtraData, FileLimit } from 'generative-ai-use-cases';
 import { modelMetadata } from '@generative-ai-use-cases/common';
 import {
   AcceptedDotExtensions,
+  countPreviousDocuments,
   fileLimitForModel,
 } from '../../src/utils/MediaUtils';
 
@@ -104,12 +105,12 @@ describe('fileLimitForModel', () => {
   it('keeps the screen limits for an unknown model', () => {
     const limit = fileLimitForModel(base, 'custom.unknown-model');
     expect(limit.maxPdfFileSizeMB).toBeUndefined();
-    expect(limit.uncountedPdfs).toBeUndefined();
+    expect(limit.pdfUncounted).toBeUndefined();
     expect(limit.maxImageFileCount).toBe(20);
   });
 });
 
-describe('fileLimitForModel uncountedPdfs (#1921)', () => {
+describe('fileLimitForModel pdfUncounted (#1921)', () => {
   // 6 PDFs in one request were accepted through the Converse API
   it.each([
     'global.anthropic.claude-opus-5-5',
@@ -119,7 +120,7 @@ describe('fileLimitForModel uncountedPdfs (#1921)', () => {
     'us.amazon.nova-pro-v1:0',
     'global.amazon.nova-2-lite-v1:0',
   ])('leaves PDFs out of the count for %s', (modelId) => {
-    expect(fileLimitForModel(base, modelId).uncountedPdfs).toBe(true);
+    expect(fileLimitForModel(base, modelId).pdfUncounted).toBe(true);
   });
 
   // Rejected 6 PDFs: "You can't include more than 5 documents in a request."
@@ -130,14 +131,14 @@ describe('fileLimitForModel uncountedPdfs (#1921)', () => {
     'us.deepseek.r1-v1:0',
     'us.writer.palmyra-x5-v1:0',
   ])('counts PDFs for %s', (modelId) => {
-    expect(fileLimitForModel(base, modelId).uncountedPdfs).toBeUndefined();
+    expect(fileLimitForModel(base, modelId).pdfUncounted).toBeUndefined();
   });
 
   // Not measured: Claude 3.x is counted as before
   it('counts PDFs for Claude 3.x', () => {
     expect(
       fileLimitForModel(base, 'us.anthropic.claude-3-7-sonnet-20250219-v1:0')
-        .uncountedPdfs
+        .pdfUncounted
     ).toBeUndefined();
   });
 
@@ -157,5 +158,41 @@ describe('fileLimitForModel uncountedPdfs (#1921)', () => {
       })
       .map(([modelId]) => modelId);
     expect(mismatched).toEqual([]);
+  });
+});
+
+describe('countPreviousDocuments', () => {
+  const file = (name: string, mediaType: string): ExtraData => ({
+    type: 'file',
+    name,
+    source: { type: 's3', mediaType, data: `s3://bucket/${name}` },
+  });
+  const pdf = (i: number) => file(`code-${i}.pdf`, 'application/pdf');
+  const doc = (i: number) => file(`memo-${i}.doc`, 'application/msword');
+  const docx = file(
+    'memo.docx',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
+  const image: ExtraData = {
+    type: 'image',
+    name: 'a.png',
+    source: { type: 's3', mediaType: 'image/png', data: 's3://bucket/a.png' },
+  };
+
+  // Claude 4 and later and Nova: earlier PDFs do not count (#1921)
+  it('leaves earlier PDFs out when the model sets pdfUncounted', () => {
+    const extraData = [pdf(1), pdf(2), pdf(3), pdf(4), pdf(5), pdf(6), doc(1)];
+    expect(countPreviousDocuments(extraData, true)).toBe(1);
+  });
+
+  // Other models count earlier PDFs as documents (#1685)
+  it('counts earlier PDFs when the model does not set pdfUncounted', () => {
+    const extraData = [pdf(1), pdf(2), doc(1)];
+    expect(countPreviousDocuments(extraData, false)).toBe(3);
+  });
+
+  // Word sent as text and images do not count (#1820)
+  it('leaves out documents sent as text and images', () => {
+    expect(countPreviousDocuments([docx, image, doc(1)], false)).toBe(1);
   });
 });

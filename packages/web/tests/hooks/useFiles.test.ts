@@ -135,7 +135,7 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
   });
   const check = async (
     files: UploadedFileType[],
-    limit: { uncountedPdfs?: boolean; previousFileCount?: number }
+    limit: { pdfUncounted?: boolean; previousFileCount?: number }
   ) => {
     const { result } = renderHook(() => useFiles('/chat/uncounted-pdf'));
     act(() => result.current.restore(files));
@@ -148,9 +148,9 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
     Array.from({ length: n }, (_, i) => uploaded(`${i + 1}.pdf`));
 
   it('allows more than 5 PDFs when the model does not count them', async () => {
-    expect(await check(pdfs(7), { uncountedPdfs: true })).toEqual([]);
+    expect(await check(pdfs(7), { pdfUncounted: true })).toEqual([]);
     expect(
-      await check(pdfs(7), { uncountedPdfs: true, previousFileCount: 5 })
+      await check(pdfs(7), { pdfUncounted: true, previousFileCount: 5 })
     ).toEqual([]);
   });
 
@@ -160,7 +160,7 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
       ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => doc(`${n}.doc`)),
     ];
     // The message says the limit is on documents other than PDFs
-    expect(await check(files, { uncountedPdfs: true })).toEqual([
+    expect(await check(files, { pdfUncounted: true })).toEqual([
       'files.error.fileCountExceededExceptPdf',
     ]);
   });
@@ -168,7 +168,7 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
   it('says PDFs are left out when earlier documents fill the chat', async () => {
     const files = [...pdfs(3), doc('a.doc')];
     expect(
-      await check(files, { uncountedPdfs: true, previousFileCount: 5 })
+      await check(files, { pdfUncounted: true, previousFileCount: 5 })
     ).toEqual(['files.error.fileCountExceededInChatExceptPdf']);
   });
 
@@ -177,7 +177,7 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
       ...pdfs(6),
       ...['a', 'b', 'c', 'd', 'e'].map((n) => doc(`${n}.doc`)),
     ];
-    expect(await check(files, { uncountedPdfs: true })).toEqual([]);
+    expect(await check(files, { pdfUncounted: true })).toEqual([]);
   });
 
   it('counts PDFs as before for other models', async () => {
