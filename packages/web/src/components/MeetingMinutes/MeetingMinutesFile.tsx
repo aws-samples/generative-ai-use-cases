@@ -61,6 +61,9 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
     Transcript[] | null
   >(null);
   const [loadingJobName, setLoadingJobName] = useState<string | null>(null);
+  const [deletingJobNames, setDeletingJobNames] = useState<Set<string>>(
+    () => new Set()
+  );
 
   // Language options
   const languageOptions = useMemo(
@@ -145,6 +148,9 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
 
   const onClickDelete = useCallback(
     async (job: TranscribeJob) => {
+      // The entry stays in the list until the delete returns; a second click
+      // in the meantime would send a second delete
+      setDeletingJobNames((names) => new Set(names).add(job.jobName));
       try {
         await deleteJob(job.jobName);
         if (job.jobName === selectedJobName) {
@@ -154,6 +160,12 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
       } catch (error) {
         console.error(error);
         toast.error(t('transcribe.job_delete_error'));
+      } finally {
+        setDeletingJobNames((names) => {
+          const next = new Set(names);
+          next.delete(job.jobName);
+          return next;
+        });
       }
     },
     [deleteJob, selectedJobName, t]
@@ -355,7 +367,9 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
                   <ButtonIcon
                     title={t('transcribe.job_delete')}
                     // A running job would write its result after the delete
-                    disabled={!isFinished(job)}
+                    disabled={
+                      !isFinished(job) || deletingJobNames.has(job.jobName)
+                    }
                     onClick={() => onClickDelete(job)}>
                     <PiTrash />
                   </ButtonIcon>

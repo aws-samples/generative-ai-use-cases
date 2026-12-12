@@ -239,4 +239,34 @@ describe('useTranscribeJobs jobs', () => {
     expect(api.deleteJob).toHaveBeenCalledWith('j1');
     expect(mutate).toHaveBeenCalled();
   });
+
+  it('treats a job that is already gone as deleted', async () => {
+    api.deleteJob.mockRejectedValue(
+      Object.assign(new Error('404'), {
+        isAxiosError: true,
+        response: { status: 404 },
+      })
+    );
+    const { result } = renderHook(() => useTranscribeJobs());
+
+    await act(async () => {
+      await result.current.deleteJob('j1');
+    });
+
+    expect(mutate).toHaveBeenCalled();
+  });
+
+  it('passes other delete failures on', async () => {
+    api.deleteJob.mockRejectedValue(
+      Object.assign(new Error('409'), {
+        isAxiosError: true,
+        response: { status: 409 },
+      })
+    );
+    const { result } = renderHook(() => useTranscribeJobs());
+
+    await act(async () => {
+      await expect(result.current.deleteJob('j1')).rejects.toThrow('409');
+    });
+  });
 });

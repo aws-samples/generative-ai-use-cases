@@ -174,7 +174,15 @@ const useTranscribeJobs = () => {
 
   const deleteJob = useCallback(
     async (jobName: string) => {
-      await api.deleteJob(jobName);
+      try {
+        await api.deleteJob(jobName);
+      } catch (error) {
+        // Already gone, for example deleted by an earlier click: the goal of
+        // the request is met
+        if (!(axios.isAxiosError(error) && error.response?.status === 404)) {
+          throw error;
+        }
+      }
       await mutate();
     },
     [api, mutate]
