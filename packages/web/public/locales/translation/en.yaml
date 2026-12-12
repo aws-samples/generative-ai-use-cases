@@ -531,6 +531,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: Builder
   remove_from_sidebar: Remove from sidebar
+  resize_sections: Resize the sections (drag; double-click to reset)
   resize_sidebar: Resize sidebar
   tools: Tools
   use_cases: Use Cases
@@ -1016,6 +1017,27 @@ model:
   parameters:
     reasoning_budget: Token budget for extended thinking
     reasoning_effort: Thinking effort level
+myFiles:
+  delete: Delete
+  delete_confirm: Delete "{{name}}"?
+  delete_folder: Delete folder
+  delete_folder_confirm: 'Delete the folder "{{name}}" and all the files in it?'
+  download: Download
+  download_hint: Double-click to download
+  drop_hint: You can also drop files from your computer here.
+  empty: No files yet.
+  error: Something went wrong. Please try again.
+  error_fileTooLarge: Files over {{limit}} cannot be uploaded.
+  error_quotaExceeded: My Files would go over {{limit}} in total. Delete files you no longer need.
+  new_folder: New folder
+  new_folder_prompt: Folder name
+  pick_attach: Attach
+  pick_not_supported: This model cannot take this type of file
+  pick_title: Attach from My Files
+  replace_confirm: "This replaces files with the same name. Continue?\n{{names}}"
+  select_top: Select the top
+  title: My Files
+  upload: Upload
 navigation:
   agentChat: Agent Chat
   chat: Chat

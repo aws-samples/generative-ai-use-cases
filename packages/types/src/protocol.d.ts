@@ -207,6 +207,30 @@ export type DeleteFileRequest = {
 };
 export type DeleteFileResponse = null;
 
+/** One of the user's own files (`users/<sub>/files/<name>`). */
+export type MyFile = {
+  /** The path in the user's files, such as `project/notes.md` */
+  name: string;
+  size: number;
+  lastModified: string;
+};
+
+export type ListMyFilesResponse = MyFile[];
+
+export type GetMyFileUploadSignedUrlRequest = {
+  /** The file's path in the user's files, such as `project/notes.md` */
+  filename: string;
+  /** The file's size in bytes; the upload URL only takes this size */
+  size: number;
+};
+
+export type MyFolderRequest = {
+  /** The folder's path in the user's files, such as `project/minutes` */
+  path: string;
+};
+
+export type GetMyFileUploadSignedUrlResponse = string;
+
 export type StartTranscriptionRequest = {
   audioUrl: string;
   speakerLabel: boolean;

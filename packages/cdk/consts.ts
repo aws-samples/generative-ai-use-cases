@@ -29,6 +29,12 @@ export const AGENT_OUTPUT_CREATE_ONLY_CONDITION = {
 };
 
 /**
+ * Key pattern of the users' own files (`users/<sub>/files/<name>`). The
+ * AgentCore runtimes read, list and replace them for the verified caller.
+ */
+export const MY_FILE_KEY_PATTERN = 'users/*/files/*';
+
+/**
  * SSM parameter through which the main stack tells the AgentCore runtimes,
  * deployed earlier in their own stack, which user pool and file bucket to use.
  */

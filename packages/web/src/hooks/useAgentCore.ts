@@ -1,4 +1,6 @@
 import useChat from './useChat';
+import { refreshMyFiles } from './useMyFiles';
+import { myFilesEnabled } from '../utils/myFilesEnabled';
 import useAgentCoreApi from './useAgentCoreApi';
 import { AgentCoreRuntimeRequest } from 'generative-ai-use-cases';
 import {
@@ -135,7 +137,12 @@ const useAgentCore = (id: string) => {
       documentSearchEnabled,
     };
 
-    await postMessage(request);
+    try {
+      await postMessage(request);
+    } finally {
+      // The agent may have written the user's files; show them in the tree
+      if (myFilesEnabled) refreshMyFiles();
+    }
   };
 
   const isAgentCoreEnabled = () => {

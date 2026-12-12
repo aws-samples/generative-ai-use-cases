@@ -5965,6 +5965,9 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
     "ModelRegion": {
       "Value": "us-east-1",
     },
+    "MyFilesEnabled": {
+      "Value": "false",
+    },
     "OptimizePromptFunctionArn": {
       "Value": {
         "Fn::GetAtt": [
@@ -13931,6 +13934,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
           "VITE_APP_MCP_SERVERS_CONFIG": "{\\"time\\":{\\"metadata\\":{\\"category\\":\\"Utility\\",\\"description\\":\\"Provides current time and date functionality\\"}},\\"aws-knowledge-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"AWS Knowledge Base MCP server for enterprise knowledge access\\"}},\\"awslabs.aws-documentation-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"Access AWS documentation and guides\\"}},\\"awslabs.cdk-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"AWS CDK code generation and assistance\\"}},\\"awslabs.aws-diagram-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"Generate AWS architecture diagrams\\"}},\\"awslabs.nova-canvas-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AI/ML\\",\\"description\\":\\"Amazon Nova Canvas image generation\\"}},\\"tavily-search\\":{\\"metadata\\":{\\"category\\":\\"Search\\",\\"description\\":\\"Web search and research capabilities powered by Tavily\\"}},\\"tavily-gateway\\":{\\"metadata\\":{\\"category\\":\\"Search\\",\\"description\\":\\"Web search and research capabilities powered by Tavily\\"}}}",
           "VITE_APP_MODEL_IDS": "[{\\"modelId\\":\\"anthropic.claude-3-sonnet-20240229-v1:0\\",\\"region\\":\\"us-east-1\\"}]",
           "VITE_APP_MODEL_REGION": "us-east-1",
+          "VITE_APP_MY_FILES_ENABLED": "false",
           "VITE_APP_OPTIMIZE_PROMPT_FUNCTION_ARN": {
             "Fn::GetAtt": [
               "APIOptimizePromptFunctionC14E6D1B",
@@ -19488,6 +19492,9 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
     },
     "ModelRegion": {
       "Value": "us-east-1",
+    },
+    "MyFilesEnabled": {
+      "Value": "false",
     },
     "OptimizePromptFunctionArn": {
       "Value": {
@@ -27239,6 +27246,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
           "VITE_APP_MCP_SERVERS_CONFIG": "{\\"time\\":{\\"metadata\\":{\\"category\\":\\"Utility\\",\\"description\\":\\"Provides current time and date functionality\\"}},\\"aws-knowledge-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"AWS Knowledge Base MCP server for enterprise knowledge access\\"}},\\"awslabs.aws-documentation-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"Access AWS documentation and guides\\"}},\\"awslabs.cdk-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"AWS CDK code generation and assistance\\"}},\\"awslabs.aws-diagram-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AWS\\",\\"description\\":\\"Generate AWS architecture diagrams\\"}},\\"awslabs.nova-canvas-mcp-server\\":{\\"metadata\\":{\\"category\\":\\"AI/ML\\",\\"description\\":\\"Amazon Nova Canvas image generation\\"}},\\"tavily-search\\":{\\"metadata\\":{\\"category\\":\\"Search\\",\\"description\\":\\"Web search and research capabilities powered by Tavily\\"}},\\"tavily-gateway\\":{\\"metadata\\":{\\"category\\":\\"Search\\",\\"description\\":\\"Web search and research capabilities powered by Tavily\\"}}}",
           "VITE_APP_MODEL_IDS": "[{\\"modelId\\":\\"anthropic.claude-3-sonnet-20240229-v1:0\\",\\"region\\":\\"us-east-1\\"}]",
           "VITE_APP_MODEL_REGION": "us-east-1",
+          "VITE_APP_MY_FILES_ENABLED": "false",
           "VITE_APP_OPTIMIZE_PROMPT_FUNCTION_ARN": {
             "Fn::GetAtt": [
               "APIOptimizePromptFunctionC14E6D1B",

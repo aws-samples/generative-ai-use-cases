@@ -13,7 +13,7 @@ from strands.tools.mcp import MCPClient
 
 from . import sandbox
 from .config import WORKSPACE_DIR, get_aws_credentials, get_uv_environment
-from .user_files import agent_output_key, object_url, put_new_object, upload_new_object, workspace_file
+from .user_files import MY_FOLDER_MARKER, MyFiles, agent_output_key, object_url, put_new_object, upload_new_object, workspace_file
 
 # Import strands-agents code interpreter tool
 try:
@@ -27,6 +27,9 @@ except ImportError as e:
     AgentCoreCodeInterpreter = None
 
 logger = logging.getLogger(__name__)
+
+# Larger files are not read into the conversation
+MAX_MY_FILE_READ_BYTES = 512 * 1024
 
 # AgentCore Web Search (InvokeWebSearch). The API accepts a query of up to
 # 200 characters and 1 to 25 results.
@@ -210,6 +213,117 @@ class ToolManager:
 
         return upload_file_to_s3_and_retrieve_s3_url
 
+    def get_my_files_tools(self, user_sub: str | None, file_config: dict | None) -> list[Any]:
+        """Tools for the caller's own files (`users/<sub>/files/`), or none without a verified caller.
+
+        As with the upload tool, the caller is bound into the tools, and a name
+        from the model is only ever one file name under the caller's prefix.
+        """
+        files = MyFiles.for_caller(user_sub, file_config)
+        if files is None:
+            return []
+
+        @tool
+        def list_my_files() -> str:
+            """List the user's own files (the files they keep in GenU, under "My Files").
+
+            Returns one line per file: the path (folders separated by /), the size in bytes and
+            when it was last changed.
+            """
+            lines = []
+            for page in files.s3.get_paginator("list_objects_v2").paginate(Bucket=files.bucket, Prefix=files.prefix):
+                for obj in page.get("Contents", []):
+                    if obj["Key"].rsplit("/", 1)[-1] == MY_FOLDER_MARKER:
+                        continue
+                    lines.append(f"{files.name(obj['Key'])}\t{obj['Size']}\t{obj['LastModified'].isoformat()}")
+            return "\n".join(lines) if lines else "The user has no files yet."
+
+        @tool
+        def read_my_file(name: str) -> str:
+            """Read one of the user's own files as text.
+
+            Args:
+                name: The file's path, as list_my_files shows it, such as project/notes.md
+            """
+            obj = files.get(name)
+            if obj is None:
+                return f"There is no file named {name}. Call list_my_files to see the names."
+            if obj["ContentLength"] > MAX_MY_FILE_READ_BYTES:
+                return f"{name} is too large to read as text ({obj['ContentLength']} bytes; the limit is {MAX_MY_FILE_READ_BYTES})."
+            try:
+                return obj["Body"].read().decode("utf-8")
+            except UnicodeDecodeError:
+                return f"{name} is not a text file, so it cannot be read here."
+
+        @tool
+        def write_my_file(name: str, content: str, replace: bool = False) -> str:
+            """Save text as one of the user's own files.
+
+            A file that is already there is kept unless replace is true. Set replace only when the
+            user asked to update that file; otherwise save under a new name.
+
+            Args:
+                name: The file's path, such as notes.md or project/notes.md (folders are made as needed)
+                content: The whole text of the file
+                replace: Replace the file if one is already at this path
+            """
+            key = files.key(name)
+            return files.kept(key, replace) or files.put(key, content.encode("utf-8"), ContentType="text/plain; charset=utf-8")
+
+        return [list_my_files, read_my_file, write_my_file]
+
+    def get_my_files_sandbox_tools(self, user_sub: str | None, file_config: dict | None, code_interpreter) -> list[Any]:
+        """Tools that move the caller's own files into the code interpreter's sandbox and back.
+
+        The sandbox is this request's own, so code there sees only the files the
+        model brings in from the caller's files, never anyone else's.
+        """
+        files = MyFiles.for_caller(user_sub, file_config)
+        if files is None or code_interpreter is None:
+            return []
+
+        @tool
+        def open_my_file_in_code_interpreter(name: str) -> str:
+            """Copy one of the user's own files into the code interpreter, to work on it with code.
+
+            Returns the path of the copy in the code interpreter. Save results back with
+            save_code_interpreter_file_to_my_files.
+
+            Args:
+                name: The file's path, as list_my_files shows it, such as project/sales.csv
+            """
+            obj = files.get(name)
+            if obj is None:
+                return f"There is no file named {name}. Call list_my_files to see the names."
+            key = files.key(name)
+            paths = sandbox.put_attachments(code_interpreter, {os.path.basename(key): obj["Body"].read()})
+            if not paths:
+                return f"Could not copy {name} into the code interpreter."
+            return f"Copied {files.name(key)} to {paths[0]} in the code interpreter."
+
+        @tool
+        def save_code_interpreter_file_to_my_files(path: str, name: str, replace: bool = False) -> str:
+            """Save a file from the code interpreter as one of the user's own files.
+
+            A file that is already there is kept unless replace is true. Set replace only when the
+            user asked to update that file; otherwise save under a new name.
+
+            Args:
+                path: The file's path in the code interpreter, such as /tmp/ws/summary.csv
+                name: The path to save it as in the user's files, such as project/summary.csv
+                replace: Replace the file if one is already at this path
+            """
+            key = files.key(name)
+            kept = files.kept(key, replace)
+            if kept:
+                return kept
+            data = sandbox.read_file(code_interpreter, path)
+            if data is None:
+                return f"There is no file at {path} in the code interpreter."
+            return files.put(key, data)
+
+        return [open_my_file_in_code_interpreter, save_code_interpreter_file_to_my_files]
+
     def get_code_interpreter_tool(self) -> list[Any]:
         """Get code interpreter tool if available"""
         code_interpreter_tools = []
@@ -354,11 +468,16 @@ class ToolManager:
         upload_tool = self.get_upload_tool(user_sub, file_config)
         all_tools.append(upload_tool)
 
+        # The caller's own files, when the caller is verified
+        all_tools.extend(self.get_my_files_tools(user_sub, file_config))
+
         # Add code interpreter tools if enabled
         code_interpreter_tools = []
         if code_execution_enabled:
             code_interpreter_tools = self.get_code_interpreter_tool()
             all_tools.extend(code_interpreter_tools)
+            # The caller's own files in the code interpreter's sandbox and back
+            all_tools.extend(self.get_my_files_sandbox_tools(user_sub, file_config, self.code_interpreter))
 
         # Add web search tools if enabled
         web_search_tools = []

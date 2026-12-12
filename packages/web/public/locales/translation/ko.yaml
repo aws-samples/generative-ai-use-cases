@@ -364,6 +364,7 @@ drawer:
   generative_ai: 생성형 AI
   mode_builder: 빌더
   remove_from_sidebar: 사이드바에서 제거
+  resize_sections: 구역 높이 조절 (드래그, 더블클릭으로 초기화)
   resize_sidebar: 사이드바 너비 조정
   tools: 도구
   use_cases: 사용 사례
@@ -566,6 +567,27 @@ model:
     reasoning: 추론
     reasoning_budget: 추론 예산
     reasoning_effort: 사고 깊이
+myFiles:
+  delete: 삭제
+  delete_confirm: '"{{name}}"을(를) 삭제할까요?'
+  delete_folder: 폴더 삭제
+  delete_folder_confirm: '"{{name}}" 폴더와 그 안의 모든 파일을 삭제할까요?'
+  download: 다운로드
+  download_hint: 더블클릭하여 다운로드
+  drop_hint: 컴퓨터의 파일을 여기에 놓아도 업로드할 수 있습니다.
+  empty: 아직 파일이 없습니다.
+  error: 문제가 발생했습니다. 다시 시도해 주세요.
+  error_fileTooLarge: '{{limit}}를 넘는 파일은 업로드할 수 없습니다.'
+  error_quotaExceeded: 내 파일의 합계가 {{limit}}를 넘게 됩니다. 필요 없는 파일을 삭제해 주세요.
+  new_folder: 새 폴더
+  new_folder_prompt: 폴더 이름
+  pick_attach: 첨부
+  pick_not_supported: 이 모델은 이 형식의 파일을 받을 수 없습니다
+  pick_title: 내 파일에서 첨부
+  replace_confirm: "같은 이름의 파일을 대체합니다. 계속할까요?\n{{names}}"
+  select_top: 맨 위 선택
+  title: 내 파일
+  upload: 업로드
 navigation:
   agentChat: 에이전트 채팅
   chat: 채팅

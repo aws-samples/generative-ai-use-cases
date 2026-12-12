@@ -294,6 +294,7 @@ drawer:
   generative_ai: (生成式 AI)
   mode_builder: 构建器
   remove_from_sidebar: 从侧边栏移除
+  resize_sections: 调整区域高度（拖动，双击恢复）
   resize_sidebar: 调整侧边栏宽度
   tools: 工具
   use_cases: 用例
@@ -597,6 +598,27 @@ model:
   parameters:
     reasoning_budget: 推理预算
     reasoning_effort: 思考深度
+myFiles:
+  delete: 删除
+  delete_confirm: 删除“{{name}}”？
+  delete_folder: 删除文件夹
+  delete_folder_confirm: 删除文件夹“{{name}}”及其中的所有文件？
+  download: 下载
+  download_hint: 双击下载
+  drop_hint: 也可以把电脑中的文件拖到这里上传。
+  empty: 还没有文件。
+  error: 出现问题，请重试。
+  error_fileTooLarge: 无法上传超过 {{limit}} 的文件。
+  error_quotaExceeded: 我的文件总计将超过 {{limit}}。请删除不需要的文件。
+  new_folder: 新建文件夹
+  new_folder_prompt: 文件夹名称
+  pick_attach: 附加
+  pick_not_supported: 此模型不支持该类型的文件
+  pick_title: 从我的文件附加
+  replace_confirm: "将替换同名文件。是否继续？\n{{names}}"
+  select_top: 选择最上层
+  title: 我的文件
+  upload: 上传
 navigation:
   agentChat: Agent聊天
   chat: 聊天

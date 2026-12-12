@@ -370,6 +370,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: ตัวสร้าง
   remove_from_sidebar: นำออกจากแถบด้านข้าง
+  resize_sections: ปรับความสูงของส่วน (ลาก ดับเบิลคลิกเพื่อรีเซ็ต)
   resize_sidebar: ปรับความกว้างแถบด้านข้าง
   tools: เครื่องมือ
   use_cases: Use cases
@@ -709,6 +710,27 @@ model:
   parameters:
     reasoning_budget: งบประมาณการให้เหตุผล
     reasoning_effort: ระดับการคิด
+myFiles:
+  delete: ลบ
+  delete_confirm: ลบ "{{name}}" หรือไม่?
+  delete_folder: ลบโฟลเดอร์
+  delete_folder_confirm: ลบโฟลเดอร์ "{{name}}" และไฟล์ทั้งหมดในนั้นหรือไม่?
+  download: ดาวน์โหลด
+  download_hint: ดับเบิลคลิกเพื่อดาวน์โหลด
+  drop_hint: วางไฟล์จากคอมพิวเตอร์ที่นี่เพื่ออัปโหลดได้
+  empty: ยังไม่มีไฟล์
+  error: เกิดข้อผิดพลาด โปรดลองอีกครั้ง
+  error_fileTooLarge: ไม่สามารถอัปโหลดไฟล์ที่ใหญ่กว่า {{limit}} ได้
+  error_quotaExceeded: ไฟล์ของฉันจะเกิน {{limit}} โปรดลบไฟล์ที่ไม่ต้องการ
+  new_folder: โฟลเดอร์ใหม่
+  new_folder_prompt: ชื่อโฟลเดอร์
+  pick_attach: แนบ
+  pick_not_supported: โมเดลนี้ไม่รองรับไฟล์ประเภทนี้
+  pick_title: แนบจากไฟล์ของฉัน
+  replace_confirm: "จะแทนที่ไฟล์ที่มีชื่อเดียวกัน ดำเนินการต่อหรือไม่?\n{{names}}"
+  select_top: เลือกระดับบนสุด
+  title: ไฟล์ของฉัน
+  upload: อัปโหลด
 navigation:
   agentChat: Agent Chat
   chat: Chat

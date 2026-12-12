@@ -838,6 +838,58 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+## 내 파일 구성
+
+`myFilesEnabled`를 `true`로 설정하면 각 사용자에게 자신만의 파일 보관 장소인 "내 파일"이 제공됩니다. (기본값은 `false`입니다.)
+
+- 사이드 메뉴 하단에서 기록과 내 파일을 전환합니다. 내 파일은 폴더 트리로 표시되며, 파일 업로드(PC에서 파일을 끌어다 놓기도 가능), 다운로드, 삭제, 폴더 생성을 할 수 있습니다.
+- 채팅 입력란의 "내 파일에서 첨부"로 내 파일의 파일을 채팅에 첨부할 수 있습니다.
+- AgentCore 에이전트(Agent Builder 에이전트 등)는 사용자의 파일을 나열하고, 읽고, 저장합니다. 코드 실행이 가능한 에이전트는 파일을 코드 인터프리터에 복사해 코드로 처리하고, 결과를 내 파일에 다시 저장할 수 있습니다. 에이전트는 사용자가 요청한 경우에만 기존 파일을 덮어씁니다.
+
+**[parameter.ts](/packages/cdk/parameter.ts) 편집**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+  },
+};
+```
+
+### 파일 저장 위치와 접근 범위
+
+- 파일은 전용 버킷(`GenerativeAiUseCasesStack`의 `APIMyFilesBucket…`)의 `users/<사용자의 sub>/files/` 아래에 저장되며, 사용자가 삭제할 때까지 유지됩니다.
+- 이 버킷은 채팅 첨부 파일 등을 위한 파일 버킷과 분리되어 있으므로, 파일 버킷의 수명 주기 규칙(자동 삭제)과 v5.6.0 마이그레이션은 내 파일에 영향을 주지 않습니다.
+- API는 Cognito로 검증된 사용자의 `users/<sub>/files/`만 다룹니다.
+- AgentCore 런타임 역할은 내 파일에 접근할 수 없습니다. 런타임은 요청마다 해당 사용자의 `users/<sub>/files/*`만 허용하는 세션 정책으로 내 파일용 역할을 맡기 때문에, 런타임에서 실행되는 코드도 다른 사용자의 파일에 접근할 수 없습니다.
+
+### 제한
+
+- `myFilesMaxFileSizeMB`는 파일 하나의 최대 크기(MB, 기본값 `1024`), `myFilesMaxTotalSizeGB`는 사용자 한 명이 보관할 수 있는 합계(GB, 기본값 `10`)입니다.
+- 업로드는 하나의 서명된 URL로 이루어지므로, `myFilesMaxFileSizeMB`는 최대 `5120`(5 GB)까지 지정할 수 있습니다.
+- 에이전트가 저장한 파일도 같은 제한에 포함됩니다.
+- 파일은 S3 Standard에 보관되며 크기에 따라 요금이 부과됩니다. 사용자 수를 고려해 합계 제한을 정하세요.
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    myFilesEnabled: true,
+    myFilesMaxFileSizeMB: 5120,
+    myFilesMaxTotalSizeGB: 100,
+  },
+};
+```
+
+- 에이전트는 512 KB 이하의 텍스트 파일을 읽습니다. 그 밖의 파일은 코드 인터프리터에 복사해 처리합니다.
+
+### 참고
+
+- 내 파일 버킷은 스택과 함께 삭제됩니다(`autoDeleteObjects`). 스택을 삭제하면 내 파일도 삭제됩니다.
+- Cognito에서 사용자를 삭제해도 해당 사용자의 `users/<sub>/files/`는 남습니다. 필요하면 관리자가 삭제하세요.
+- 폐쇄형 네트워크 모드에서는 추가 VPC 엔드포인트가 필요하지 않습니다. /etc/hosts로 확인하는 경우 내 파일 버킷(`<버킷 이름>.s3.<리전>.amazonaws.com`)도 추가하세요.
+
 ## Amazon Bedrock 모델 변경
 
 `parameter.ts` 또는 `cdk.json`에서 `modelRegion`, `modelIds`, `imageGenerationModelIds`, `videoGenerationModelIds`, `speechToSpeechModelIds`를 사용하여 모델 지역과 모델을 지정합니다. `modelIds`, `imageGenerationModelIds`, `videoGenerationModelIds`, `speechToSpeechModelIds`의 경우 지정된 지역에서 사용 가능한 모델 중에서 사용하려는 모델 목록을 지정합니다. AWS 문서에서 [모델 목록](https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html)과 [지역별 모델 지원](https://docs.aws.amazon.com/bedrock/latest/userguide/models-regions.html)을 제공합니다.
