@@ -1215,6 +1215,7 @@ transcribe:
   file_upload: File Upload
   job_delete: Delete
   job_delete_error: Failed to delete the job
+  job_deleted: 'Deleted {{fileName}}'
   job_expires: 'Kept until {{date}}'
   job_list: Jobs
   job_no_jobs: No transcription jobs

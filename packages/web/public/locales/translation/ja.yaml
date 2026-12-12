@@ -1038,6 +1038,7 @@ transcribe:
   file_upload: ファイルアップロード
   job_delete: 削除
   job_delete_error: 削除に失敗しました
+  job_deleted: '{{fileName}} を削除しました'
   job_expires: '{{date}} まで保持'
   job_list: ジョブ一覧
   job_no_jobs: 文字起こしジョブはありません

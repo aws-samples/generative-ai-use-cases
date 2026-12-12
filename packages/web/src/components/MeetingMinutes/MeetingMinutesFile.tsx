@@ -157,6 +157,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
           setSelectedJobName(null);
           setSelectedTranscripts(null);
         }
+        toast.success(t('transcribe.job_deleted', { fileName: job.fileName }));
       } catch (error) {
         console.error(error);
         toast.error(t('transcribe.job_delete_error'));

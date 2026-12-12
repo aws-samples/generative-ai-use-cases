@@ -849,6 +849,7 @@ transcribe:
   file_upload: Tải lên tệp
   job_delete: Xóa
   job_delete_error: Xóa thất bại
+  job_deleted: 'Đã xóa {{fileName}}'
   job_expires: 'Lưu đến {{date}}'
   job_list: Danh sách tác vụ
   job_no_jobs: Không có tác vụ phiên âm

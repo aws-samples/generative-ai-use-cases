@@ -872,6 +872,7 @@ transcribe:
   file_upload: อัปโหลดไฟล์
   job_delete: ลบ
   job_delete_error: ลบไม่สำเร็จ
+  job_deleted: 'ลบ {{fileName}} แล้ว'
   job_expires: 'เก็บไว้จนถึง {{date}}'
   job_list: รายการงาน
   job_no_jobs: ไม่มีงานถอดเสียง

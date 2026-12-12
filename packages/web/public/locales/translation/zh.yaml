@@ -739,6 +739,7 @@ transcribe:
   file_upload: 文件上传
   job_delete: 删除
   job_delete_error: 删除失败
+  job_deleted: '已删除 {{fileName}}'
   job_expires: '保留至 {{date}}'
   job_list: 任务列表
   job_no_jobs: 没有转录任务

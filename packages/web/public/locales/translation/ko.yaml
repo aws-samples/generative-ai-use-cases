@@ -758,6 +758,7 @@ transcribe:
   file_upload: 파일 업로드
   job_delete: 삭제
   job_delete_error: 삭제에 실패했습니다
+  job_deleted: '{{fileName}}을(를) 삭제했습니다'
   job_expires: '{{date}}까지 보관'
   job_list: 작업 목록
   job_no_jobs: 음성 인식 작업이 없습니다
