@@ -5,6 +5,7 @@ import Button from '../../components/Button';
 import AgentForm, {
   AgentFormData,
 } from '../../components/agentBuilder/AgentForm';
+import useLeaveGuard from '../../hooks/useLeaveGuard';
 import AgentTester from '../../components/agentBuilder/AgentTester';
 import { useAgentBuilder } from '../../hooks/agentBuilder/useAgentBuilder';
 import useAgentBuilderList from '../../hooks/agentBuilder/useAgentBuilderList';
@@ -21,6 +22,7 @@ import {
   ImportedAgentForm,
 } from '../../utils/agentDefinitionFile';
 import { MODELS } from '../../hooks/useModel';
+import { toAgentFormData } from '../../utils/agentFormData';
 
 const AgentBuilderEditPage: React.FC = () => {
   const { t } = useTranslation();
@@ -80,6 +82,13 @@ const AgentBuilderEditPage: React.FC = () => {
     [t, currentFormData, agent]
   );
 
+  // Unsaved: the form differs from the saved agent (an import counts)
+  const unsaved =
+    !!currentFormData &&
+    JSON.stringify(currentFormData) !==
+      JSON.stringify(toAgentFormData(agent ?? {}, MODELS.modelIds[0] || ''));
+  const guard = useLeaveGuard(unsaved);
+
   const handleSave = useCallback(
     async (formData: AgentFormData) => {
       if (agentId && isEditMode) {
@@ -97,6 +106,7 @@ const AgentBuilderEditPage: React.FC = () => {
           agentId,
         });
         // Navigate back to agent chat page after editing
+        guard.leave();
         navigate(`/agent-builder/${agentId}`);
       } else {
         console.log(
@@ -118,11 +128,12 @@ const AgentBuilderEditPage: React.FC = () => {
         if (newAgent) {
           console.log('Created agent:', JSON.stringify(newAgent, null, 2));
           // Navigate to agent list after creating new agent
+          guard.leave();
           navigate(`/agent-builder/${newAgent.agentId}`);
         }
       }
     },
-    [agentId, isEditMode, updateAgent, navigate, createAgent]
+    [agentId, isEditMode, updateAgent, navigate, createAgent, guard]
   ); // Remove function dependencies
 
   const handleCancel = useCallback(() => {
@@ -177,6 +188,7 @@ const AgentBuilderEditPage: React.FC = () => {
 
   return (
     <div className="w-full px-8 py-8">
+      {guard.dialog}
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
