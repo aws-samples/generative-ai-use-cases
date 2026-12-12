@@ -12,8 +12,12 @@ const { agentCore } = vi.hoisted(() => ({
 vi.mock('../../../src/hooks/useAgentCore', () => ({
   useAgentCore: () => agentCore,
 }));
+vi.mock('../../../src/hooks/useModel', () => ({
+  MODELS: { modelIds: ['deployment-default'] },
+}));
 
 import useAgentInvocation from '../../../src/hooks/agentBuilder/useAgentInvocation';
+import { agentSystemPrompt } from '../../../src/utils/agentInvocation';
 
 const agent = {
   agentId: 'agent-1',
@@ -58,7 +62,39 @@ describe('useAgentInvocation', () => {
       codeExecutionEnabled: true,
       webSearchEnabled: false,
       documentSearchEnabled: false,
+      systemPrompt: agentSystemPrompt(agent),
+      agentName: 'Expense Assistant',
+      sharedConversation: undefined,
     });
+  });
+
+  // The same wherever the agent is asked from: its own page or another
+  // conversation, whose system prompt is not the agent's
+  it("runs with the agent's system prompt and marks the answer with its name", () => {
+    agentCore.getAgentBuilderRuntime.mockReturnValue({ arn: 'arn' });
+    const { result } = renderHook(() => useAgentInvocation('/chat'));
+
+    result.current.invokeAgent({ agent, sessionId: 's', prompt: 'p' });
+
+    const [params] = agentCore.invokeAgentRuntime.mock.calls[0];
+    expect(params.systemPrompt).toContain('Agent Name: Expense Assistant');
+    expect(params.agentName).toBe('Expense Assistant');
+  });
+
+  it("runs on the agent's model unless another is chosen", () => {
+    agentCore.getAgentBuilderRuntime.mockReturnValue({ arn: 'arn' });
+    const { result } = renderHook(() => useAgentInvocation('/chat'));
+
+    result.current.invokeAgent({
+      agent: { ...agent, modelId: 'agent-model' },
+      sessionId: 's',
+      prompt: 'p',
+    });
+    result.current.invokeAgent({ agent, sessionId: 's', prompt: 'p' });
+
+    const calls = agentCore.invokeAgentRuntime.mock.calls;
+    expect(calls[0][0].modelId).toBe('agent-model');
+    expect(calls[1][0].modelId).toBe('deployment-default');
   });
 
   it('turns tools off that the agent does not set', () => {

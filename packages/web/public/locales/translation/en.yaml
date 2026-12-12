@@ -691,6 +691,9 @@ image:
   load_error: '[Image error: {{error}}]'
 inputs:
   attachment: Attachment
+  mention: Ask an agent (@)
+  mention_clear: Cancel
+  mention_to: 'Ask {{name}}'
   model: Model
   reasoning: Extended thinking
   setting: Setting

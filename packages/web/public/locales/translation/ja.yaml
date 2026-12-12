@@ -593,6 +593,9 @@ image:
   load_error: '[画像エラー: {{error}}]'
 inputs:
   attachment: 添付ファイル
+  mention: エージェントに聞く（@）
+  mention_clear: 取り消す
+  mention_to: '{{name}} に聞く'
   model: モデル
   reasoning: 深く考える
   setting: 設定

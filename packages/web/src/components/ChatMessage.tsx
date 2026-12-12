@@ -357,6 +357,14 @@ const ChatMessageContent: React.FC<Props> = (props) => {
             {chatContent?.role === 'assistant' && (
               <div className="mt-2 flex flex-wrap justify-end gap-2">
                 <div className="text-right text-xs text-gray-400 lg:mb-0">
+                  {/* The Agent Builder agent that answered */}
+                  {chatContent?.agentName && (
+                    <span
+                      className="mr-2 font-medium text-gray-600"
+                      data-testid="answered-by">
+                      {chatContent.agentName}
+                    </span>
+                  )}
                   {chatContent?.llmType}
                 </div>
                 {chatContent?.metadata && (

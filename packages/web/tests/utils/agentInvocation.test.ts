@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agentModelId,
   agentSystemPrompt,
+  contentForAgent,
 } from '../../src/utils/agentInvocation';
 
 describe('agentSystemPrompt', () => {
@@ -38,5 +39,41 @@ describe('agentModelId', () => {
 
   it('falls back to the first model of the deployment', () => {
     expect(agentModelId({ modelId: '' }, ['a', 'b'])).toBe('a');
+  });
+});
+
+describe('contentForAgent', () => {
+  it('says whose an answer is when someone else wrote it', () => {
+    expect(
+      contentForAgent(
+        {
+          role: 'assistant',
+          content: 'Use form B.',
+          agentId: 'agent-2',
+          agentName: 'Expense Assistant',
+        },
+        'agent-1'
+      )
+    ).toBe('[Answered by Expense Assistant]\nUse form B.');
+    expect(
+      contentForAgent({ role: 'assistant', content: 'Hello!' }, 'agent-1')
+    ).toBe('[Answered by the chat model]\nHello!');
+  });
+
+  it("leaves the agent's own answers and the user's messages as they are", () => {
+    expect(
+      contentForAgent(
+        {
+          role: 'assistant',
+          content: 'Use form B.',
+          agentId: 'agent-1',
+          agentName: 'Expense Assistant',
+        },
+        'agent-1'
+      )
+    ).toBe('Use form B.');
+    expect(contentForAgent({ role: 'user', content: 'Hi' }, 'agent-1')).toBe(
+      'Hi'
+    );
   });
 });
