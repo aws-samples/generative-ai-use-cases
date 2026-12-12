@@ -1638,6 +1638,8 @@ GenU tags its Bedrock calls with the following [request metadata](https://docs.a
 | `genu_user`    | The Cognito user's `sub`                                                |
 | `genu_usecase` | The use case (`chat`, `rag` and so on, the first part of the page path) |
 
+The model calls of the AgentCore agents (`agent-core` for the AgentCore use case, `agent-builder` for Agent Builder) have the same tags. The model calls of the research agent do not.
+
 The dashboard includes usage by user and by use case (Tokens by User / Tokens by Use Case). The same queries are saved in CloudWatch Logs Insights under "Saved queries" as `GenU/<stack name>/TokensByUser` and `GenU/<stack name>/TokensByUseCase`, so you can change the time range or add conditions. `genu_user` is the Cognito `sub`; to group by department or other attributes, join it with the Cognito user attributes.
 
 If you send model invocation logs to an existing log group instead of the dashboard's, you can query the same tags there.
