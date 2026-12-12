@@ -159,9 +159,25 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
       ...pdfs(5),
       ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => doc(`${n}.doc`)),
     ];
+    // The message says the limit is on documents other than PDFs
     expect(await check(files, { uncountedPdfs: true })).toEqual([
-      'files.error.fileCountExceeded',
+      'files.error.fileCountExceededExceptPdf',
     ]);
+  });
+
+  it('says PDFs are left out when earlier documents fill the chat', async () => {
+    const files = [...pdfs(3), doc('a.doc')];
+    expect(
+      await check(files, { uncountedPdfs: true, previousFileCount: 5 })
+    ).toEqual(['files.error.fileCountExceededInChatExceptPdf']);
+  });
+
+  it('allows 6 PDFs with 5 other documents', async () => {
+    const files = [
+      ...pdfs(6),
+      ...['a', 'b', 'c', 'd', 'e'].map((n) => doc(`${n}.doc`)),
+    ];
+    expect(await check(files, { uncountedPdfs: true })).toEqual([]);
   });
 
   it('counts PDFs as before for other models', async () => {
