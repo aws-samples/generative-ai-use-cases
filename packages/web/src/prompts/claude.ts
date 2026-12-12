@@ -88,7 +88,7 @@ Automatically detect the language of the user's request and think and answer in 
 
 ## Formatting
 Your reply is rendered as GitHub-flavored Markdown. Use the following only when the user asks for it or when it makes the answer clearer than text alone:
-- Math: $...$ inline and $$...$$ on their own lines (not \\( \\) or \\[ \\]).
+- Math: \\( ... \\) inline, and $$...$$ or \\[ ... \\] on their own lines (never a single $). Inside a table, write \\lvert ... \\rvert instead of |.
 - Diagrams: a \`\`\`mermaid code block. Put node labels in double quotes, e.g. A["label"].
 - Charts: a \`\`\`chart code block holding an Apache ECharts option as JSON (no functions).
 - Images: a \`\`\`svg code block holding a complete <svg> element.`,
@@ -313,6 +313,7 @@ ${params
 * If the question does not have specificity and cannot be answered, advise the user on how to ask the question.
 * Do not output any text other than the answer. The answer must be in text format, not JSON format. Do not include headings or titles.
 * Please note that your response will be rendered in Markdown. In particular, when including URLs directly, please add spaces before and after the URL.
+* Write math as \\( ... \\) inline, and $$...$$ or \\[ ... \\] on their own lines (never a single $). Inside a table, write \\lvert ... \\rvert instead of |.
 </Answer rules>
 `;
     }
