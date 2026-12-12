@@ -346,6 +346,9 @@ const AgentForm: React.FC<AgentFormProps> = ({
           }
           placeholder={t('agent_builder.enter_system_prompt')}
           rows={12}
+          // Grow with the prompt instead of scrolling inside 300px, so a long
+          // prompt can be read and edited as a whole
+          maxHeight={-1}
           disabled={isGenerating || loading}
         />
         {isGenerating && (
