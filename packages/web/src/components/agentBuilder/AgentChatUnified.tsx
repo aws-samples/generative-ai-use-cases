@@ -48,6 +48,10 @@ const webSearchEnabledByDeployment =
 const documentSearchEnabledByDeployment =
   import.meta.env.VITE_APP_RAG_KNOWLEDGE_BASE_ENABLED === 'true';
 
+// The browser is also opted in at deploy time, in the same way
+const browserEnabledByDeployment =
+  import.meta.env.VITE_APP_AGENT_CORE_AGENT_BUILDER_BROWSER_ENABLED === 'true';
+
 const AgentChatUnified: React.FC<AgentChatProps> = ({
   agent,
   sessionId: providedSessionId,
@@ -267,6 +271,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
             (webSearchEnabledByDeployment && agent.webSearchEnabled) ||
             (documentSearchEnabledByDeployment &&
               agent.documentSearchEnabled) ||
+            (browserEnabledByDeployment && agent.browserEnabled) ||
             (agent.mcpServers && agent.mcpServers.length > 0)) && (
             <div className="flex flex-wrap justify-center gap-2">
               {/* Code Execution - only show when enabled */}
@@ -290,6 +295,13 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
                     {t('agent_builder.document_search')}
                   </span>
                 )}
+
+              {/* Browser - only show when enabled for the agent and the deployment */}
+              {browserEnabledByDeployment && agent.browserEnabled && (
+                <span className="inline-block rounded bg-green-100 px-2 py-1 text-xs font-medium text-green-800">
+                  {t('agent_builder.browser')}
+                </span>
+              )}
 
               {/* MCP Server List */}
               {agent.mcpServers &&
