@@ -31,6 +31,8 @@ export type AgentContent = {
   codeExecutionEnabled?: boolean;
   webSearchEnabled?: boolean;
   documentSearchEnabled?: boolean;
+  // Remember what each user tells this agent, past one conversation
+  memoryEnabled?: boolean;
   tags?: string[];
   isPublic?: boolean;
   createdByEmail?: string;
@@ -43,6 +45,7 @@ export type AgentInTable = AgentCommon &
     codeExecutionEnabled: boolean;
     webSearchEnabled: boolean;
     documentSearchEnabled: boolean;
+    memoryEnabled?: boolean;
     isPublic: boolean;
     tags: string[];
     starCount: number; // Number of users who favorited this agent
@@ -125,6 +128,7 @@ export type BaseAgentResponse = {
   codeExecutionEnabled: boolean;
   webSearchEnabled: boolean;
   documentSearchEnabled: boolean;
+  memoryEnabled?: boolean;
   tags: string[];
   isPublic: boolean;
   createdAt: string;
@@ -195,4 +199,5 @@ export type AgentCoreRuntimeRequest = {
   codeExecutionEnabled?: boolean; // Code execution setting
   webSearchEnabled?: boolean; // Web search setting
   documentSearchEnabled?: boolean; // Document search setting (#1870)
+  memoryEnabled?: boolean; // Remember the user across conversations
 };
