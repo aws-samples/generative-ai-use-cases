@@ -99,8 +99,8 @@ export type FileLimit = {
   // Documents attached earlier in the same conversation. They are sent again
   // with every message, so they count toward maxFileCount (#1685).
   previousFileCount?: number;
-  // PDFs do not count toward maxFileCount. Bedrock leaves them out of its
-  // 5 documents for Claude 4 and later and Amazon Nova only (#1921).
+  // PDFs do not count toward maxFileCount, for models whose FeatureFlags set
+  // pdfUncounted (fileLimitForModel, #1921).
   uncountedPdfs?: boolean;
   maxFileSizeMB: number;
   // PDFs only. Bedrock accepts larger PDFs than other documents, which stay

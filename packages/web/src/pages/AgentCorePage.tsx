@@ -103,12 +103,7 @@ const AgentCorePage: React.FC = () => {
   }, [availableModels]);
 
   const fileLimit = useMemo(
-    () =>
-      fileLimitForModel(
-        agentCoreFileLimit,
-        modelId,
-        MODELS.getModelMetadata(modelId).flags.maxImageCount
-      ),
+    () => fileLimitForModel(agentCoreFileLimit, modelId),
     [modelId]
   );
 

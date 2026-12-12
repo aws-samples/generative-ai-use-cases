@@ -447,12 +447,7 @@ const UseCaseBuilderView: React.FC<Props> = (props) => {
   );
 
   const fileLimit = useMemo<FileLimit>(
-    () =>
-      fileLimitForModel(
-        baseFileLimit,
-        modelId,
-        MODELS.getModelMetadata(modelId).flags.maxImageCount
-      ),
+    () => fileLimitForModel(baseFileLimit, modelId),
     [modelId]
   );
 

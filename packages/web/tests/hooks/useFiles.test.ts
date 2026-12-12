@@ -116,7 +116,7 @@ describe('useFiles document count across a conversation (#1685)', () => {
 
 describe('useFiles PDFs left out of the document count (#1921)', () => {
   const fileLimit = {
-    accept: { doc: ['.pdf', '.docx'], image: ['.png'], video: [] },
+    accept: { doc: ['.pdf', '.doc'], image: ['.png'], video: [] },
     maxFileCount: 5,
     maxFileSizeMB: 4.5,
     maxImageFileCount: 20,
@@ -124,13 +124,14 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
     maxVideoFileCount: 1,
     maxVideoFileSizeMB: 1000,
   };
-  const accept = ['.pdf', '.docx'];
-  const DOCX =
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-  const docx = (name: string): UploadedFileType => ({
+  const accept = ['.pdf', '.doc'];
+  // Legacy .doc is sent to Bedrock as a document, so it counts toward the 5.
+  // (.docx is sent as its text on the chat path, #1820.)
+  const DOC = 'application/msword';
+  const doc = (name: string): UploadedFileType => ({
     ...uploaded(name),
-    file: new File(['x'], name, { type: DOCX }),
-    mimeType: DOCX,
+    file: new File(['x'], name, { type: DOC }),
+    mimeType: DOC,
   });
   const check = async (
     files: UploadedFileType[],
@@ -153,10 +154,10 @@ describe('useFiles PDFs left out of the document count (#1921)', () => {
     ).toEqual([]);
   });
 
-  it('still counts other documents', async () => {
+  it('still counts documents Bedrock reads as documents', async () => {
     const files = [
       ...pdfs(5),
-      ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => docx(`${n}.docx`)),
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => doc(`${n}.doc`)),
     ];
     expect(await check(files, { uncountedPdfs: true })).toEqual([
       'files.error.fileCountExceeded',

@@ -48,11 +48,7 @@ import {
 } from 'generative-ai-use-cases';
 import { isTextExtractedDocument } from '@generative-ai-use-cases/common';
 import ModelParameters from '../components/ModelParameters';
-import {
-  AcceptedDotExtensions,
-  countsPdfsAsDocuments,
-  fileLimitForModel,
-} from '../utils/MediaUtils';
+import { AcceptedDotExtensions, fileLimitForModel } from '../utils/MediaUtils';
 import { useTranslation } from 'react-i18next';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 
@@ -231,16 +227,12 @@ const ChatPage: React.FC = () => {
     }
   }, [chatId, getChatTitle, t]);
 
-  // Adjust the image count and PDF size limits to the selected model.
-  // Some models accept fewer images than the Converse API default of 20, and
-  // only some accept PDFs over 4.5 MB (fileLimitForModel).
+  // Adjust the image count and PDF limits to the selected model
+  // (fileLimitForModel). Some models accept fewer images than the Converse
+  // API default of 20, only some accept PDFs over 4.5 MB, and only some leave
+  // PDFs out of the 5 documents.
   const fileLimit = useMemo<FileLimit>(
-    () =>
-      fileLimitForModel(
-        baseFileLimit,
-        modelId,
-        MODELS.getModelMetadata(modelId).flags.maxImageCount
-      ),
+    () => fileLimitForModel(baseFileLimit, modelId),
     [modelId]
   );
 
@@ -252,10 +244,7 @@ const ChatPage: React.FC = () => {
   // message, and Bedrock rejects a request with more than 5 documents (#1685).
   // Word, Excel, text and the like are sent as their text, which does not
   // count (#1820), and PDFs do not count for some models (#1921).
-  const uncountedPdfs = useMemo(
-    () => !countsPdfsAsDocuments(modelId),
-    [modelId]
-  );
+  const uncountedPdfs = fileLimit.uncountedPdfs ?? false;
   const previousFileCount = useMemo(
     () =>
       rawMessages
@@ -269,8 +258,8 @@ const ChatPage: React.FC = () => {
     [rawMessages, uncountedPdfs]
   );
   const chatFileLimit = useMemo(
-    () => ({ ...fileLimit, previousFileCount, uncountedPdfs }),
-    [fileLimit, previousFileCount, uncountedPdfs]
+    () => ({ ...fileLimit, previousFileCount }),
+    [fileLimit, previousFileCount]
   );
   const reasoning = useMemo(() => {
     return MODELS.getModelMetadata(modelId).flags.reasoning ?? false;

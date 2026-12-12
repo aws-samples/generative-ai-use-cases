@@ -66,13 +66,6 @@ export const getFileTypeFromMimeType = (mimeType: SupportedMimeType) => {
   return 'file';
 };
 
-// Bedrock takes at most 5 documents in a request. Some models leave PDFs out
-// of that count (FeatureFlags pdfUncounted, set in model.ts from measurement);
-// others reject a sixth PDF with "more than 5 documents" (#1921). Models not
-// in the list count PDFs, and a request Bedrock still rejects shows its error.
-export const countsPdfsAsDocuments = (modelId: string) =>
-  !modelMetadata[modelId]?.flags.pdfUncounted;
-
 // Validate if MIME type and extension are compatible
 export const validateMimeTypeAndExtension = (
   mimeType: SupportedMimeType,
@@ -86,37 +79,34 @@ export const validateMimeTypeAndExtension = (
   return false; // MIME type is not supported
 };
 
-// Bedrock reads PDFs over 4.5 MB only for Claude 4 and later and Amazon Nova.
-// Other models reject them with "The maximum document size is 4.5 MB".
-const LARGE_PDF_CLAUDE = /\banthropic\.claude-(?!3-)/;
-const NOVA = /\bamazon\.nova-/;
-
-// Nova rejects a file over 25 MB as base64, which is 18.75 MB before encoding (#1922)
-const NOVA_MAX_PDF_FILE_SIZE_MB = 18.7;
-
-const largePdfLimitMB = (base: FileLimit, modelId: string) => {
-  if (LARGE_PDF_CLAUDE.test(modelId)) return base.maxPdfFileSizeMB;
-  if (NOVA.test(modelId) && base.maxPdfFileSizeMB)
-    return Math.min(base.maxPdfFileSizeMB, NOVA_MAX_PDF_FILE_SIZE_MB);
-  return undefined;
-};
-
-// The file limits for one model: its image count limit (FeatureFlags
-// maxImageCount), and the larger PDF limit only when the model accepts it.
+// The file limits of a screen (base) narrowed to one model, from its
+// FeatureFlags in model.ts:
+// - maxImageCount: fewer images than the screen allows
+// - maxPdfFileSizeMB: PDFs over 4.5 MB, up to the lower of the screen's and
+//   the model's limit. Without it PDFs are limited like other documents, as
+//   other models reject them with "The maximum document size is 4.5 MB".
+// - pdfUncounted: PDFs left out of the 5 documents (#1921)
+// A model GenU does not know keeps the documented limits. These are only a
+// pre-check: a request Bedrock still rejects shows Bedrock's error.
 export const fileLimitForModel = (
   base: FileLimit,
-  modelId: string,
-  maxImageCount: number | undefined
+  modelId: string
 ): FileLimit => {
+  const flags = modelMetadata[modelId]?.flags ?? {};
   const maxImageFileCount = Math.min(
     base.maxImageFileCount,
-    maxImageCount ?? Infinity
+    flags.maxImageCount ?? Infinity
   );
-  const maxPdfFileSizeMB = largePdfLimitMB(base, modelId);
+  const maxPdfFileSizeMB =
+    base.maxPdfFileSizeMB && flags.maxPdfFileSizeMB
+      ? Math.min(base.maxPdfFileSizeMB, flags.maxPdfFileSizeMB)
+      : undefined;
+  const uncountedPdfs = flags.pdfUncounted || undefined;
   if (
     maxImageFileCount === base.maxImageFileCount &&
-    maxPdfFileSizeMB === base.maxPdfFileSizeMB
+    maxPdfFileSizeMB === base.maxPdfFileSizeMB &&
+    uncountedPdfs === base.uncountedPdfs
   )
     return base;
-  return { ...base, maxImageFileCount, maxPdfFileSizeMB };
+  return { ...base, maxImageFileCount, maxPdfFileSizeMB, uncountedPdfs };
 };

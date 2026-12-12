@@ -21,9 +21,18 @@ export type FeatureFlags = {
   // Defaults to 20 (Converse API default) when not set.
   maxImageCount?: number;
 
-  // Bedrock does not count PDFs toward the 5 documents in a request
-  // (measured: Claude 4 and later, Amazon Nova). Other documents still count.
+  // PDF handling, which Bedrock does not document per model. Both are set in
+  // model.ts from measurement through the Converse API; a model without them
+  // keeps the documented limits. The screens only pre-check with these: a
+  // request Bedrock still rejects shows Bedrock's error.
+  //
+  // PDFs do not count toward the 5 documents in a request. Other documents
+  // still count.
   pdfUncounted?: boolean;
+  // Largest PDF the model reads, in MB before base64 encoding. Without it,
+  // PDFs are limited like other documents (4.5 MB). A screen can set a lower
+  // limit (FileLimit maxPdfFileSizeMB).
+  maxPdfFileSizeMB?: number;
 
   image_gen?: boolean;
   video_gen?: boolean;
