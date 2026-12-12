@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FileLimit } from 'generative-ai-use-cases';
 import {
   AcceptedDotExtensions,
+  countsPdfsAsDocuments,
   fileLimitForModel,
 } from '../../src/utils/MediaUtils';
 
@@ -86,5 +87,37 @@ describe('fileLimitForModel', () => {
       fileLimitForModel(fiveImages, 'us.meta.llama4-scout-17b-instruct-v1:0', 8)
         .maxImageFileCount
     ).toBe(5);
+  });
+});
+
+describe('countsPdfsAsDocuments (#1921)', () => {
+  // 6 PDFs in one request were accepted through the Converse API
+  it.each([
+    'global.anthropic.claude-opus-5-5',
+    'global.anthropic.claude-sonnet-5-5',
+    'global.anthropic.claude-haiku-5-5',
+    'global.anthropic.claude-haiku-4-5-20251001-v1:0',
+    'us.amazon.nova-pro-v1:0',
+    'global.amazon.nova-2-lite-v1:0',
+  ])('leaves PDFs out of the count for %s', (modelId) => {
+    expect(countsPdfsAsDocuments(modelId)).toBe(false);
+  });
+
+  // Rejected 6 PDFs: "You can't include more than 5 documents in a request."
+  it.each([
+    'us.meta.llama4-maverick-17b-instruct-v1:0',
+    'us.meta.llama3-3-70b-instruct-v1:0',
+    'mistral.mistral-large-2402-v1:0',
+    'us.deepseek.r1-v1:0',
+    'us.writer.palmyra-x5-v1:0',
+  ])('counts PDFs for %s', (modelId) => {
+    expect(countsPdfsAsDocuments(modelId)).toBe(true);
+  });
+
+  // Not measured: Claude 3.x is counted as before
+  it('counts PDFs for Claude 3.x', () => {
+    expect(
+      countsPdfsAsDocuments('us.anthropic.claude-3-7-sonnet-20250219-v1:0')
+    ).toBe(true);
   });
 });

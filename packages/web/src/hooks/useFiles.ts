@@ -283,6 +283,12 @@ const useFilesState = create<{
               })
             );
           }
+        } else if (
+          fileLimit.uncountedPdfs &&
+          extension.toLowerCase() === 'pdf'
+        ) {
+          // Not one of the 5 documents for this model (#1921)
+          isFileNumberAllowed = true;
         } else {
           fileCount += 1;
           isFileNumberAllowed = fileCount <= (fileLimit.maxFileCount || 0);

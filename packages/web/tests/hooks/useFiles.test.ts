@@ -114,6 +114,60 @@ describe('useFiles document count across a conversation (#1685)', () => {
   });
 });
 
+describe('useFiles PDFs left out of the document count (#1921)', () => {
+  const fileLimit = {
+    accept: { doc: ['.pdf', '.docx'], image: ['.png'], video: [] },
+    maxFileCount: 5,
+    maxFileSizeMB: 4.5,
+    maxImageFileCount: 20,
+    maxImageFileSizeMB: 3.75,
+    maxVideoFileCount: 1,
+    maxVideoFileSizeMB: 1000,
+  };
+  const accept = ['.pdf', '.docx'];
+  const DOCX =
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const docx = (name: string): UploadedFileType => ({
+    ...uploaded(name),
+    file: new File(['x'], name, { type: DOCX }),
+    mimeType: DOCX,
+  });
+  const check = async (
+    files: UploadedFileType[],
+    limit: { uncountedPdfs?: boolean; previousFileCount?: number }
+  ) => {
+    const { result } = renderHook(() => useFiles('/chat/uncounted-pdf'));
+    act(() => result.current.restore(files));
+    await act(() =>
+      result.current.checkFiles({ ...fileLimit, ...limit }, accept)
+    );
+    return result.current.errorMessages;
+  };
+  const pdfs = (n: number) =>
+    Array.from({ length: n }, (_, i) => uploaded(`${i + 1}.pdf`));
+
+  it('allows more than 5 PDFs when the model does not count them', async () => {
+    expect(await check(pdfs(7), { uncountedPdfs: true })).toEqual([]);
+    expect(
+      await check(pdfs(7), { uncountedPdfs: true, previousFileCount: 5 })
+    ).toEqual([]);
+  });
+
+  it('still counts other documents', async () => {
+    const files = [
+      ...pdfs(5),
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => docx(`${n}.docx`)),
+    ];
+    expect(await check(files, { uncountedPdfs: true })).toEqual([
+      'files.error.fileCountExceeded',
+    ]);
+  });
+
+  it('counts PDFs as before for other models', async () => {
+    expect(await check(pdfs(6), {})).toEqual(['files.error.fileCountExceeded']);
+  });
+});
+
 describe('useFiles PDF size limit (#1334)', () => {
   const fileLimit = {
     accept: { doc: ['.pdf', '.docx'], image: ['.png'], video: [] },
