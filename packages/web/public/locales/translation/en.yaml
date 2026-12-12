@@ -531,6 +531,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: Builder
   remove_from_sidebar: Remove from sidebar
+  resize_sections: Resize the sections (drag; double-click to reset)
   resize_sidebar: Resize sidebar
   tools: Tools
   use_cases: Use Cases
@@ -1212,12 +1213,25 @@ transcribe:
     "Transcript" area below.
   direct_input_placeholder: Please enter the source text for meeting minutes here...
   file_upload: File Upload
+  job_delete: Delete
+  job_delete_error: Failed to delete the job
+  job_expires: 'Kept until {{date}}'
+  job_list: Jobs
+  job_no_jobs: No transcription jobs
+  job_result_error: Failed to load the transcript
+  job_result_expired: The transcript has been deleted.
+  job_show_result: Show result
+  job_status_COMPLETED: Completed
+  job_status_FAILED: Failed
+  job_status_IN_PROGRESS: In progress
+  job_status_QUEUED: Queued
   max_speakers: Max Speakers
   max_speakers_help: Maximum number of speakers to recognize
   mic_input: Microphone Input
   reconnect_failed: Transcription stopped because reconnection failed. Please start the transcription again
   reconnecting: Transcription connection was interrupted. Reconnecting automatically
   result_placeholder: Speech recognition results will be displayed here
+  retention_notice: Audio is deleted when transcription ends. Results are kept until the job is deleted; a job with a retention period shows its date.
   screen_audio: Screen Audio
   screen_audio_error: Screen Audio Error
   screen_audio_notice: >-
@@ -1225,12 +1239,17 @@ transcribe:
     audio".<br/>For Mac: Select "Chrome Tab" and turn ON "Also share tab
     audio".<br/>Chrome and Edge work. Firefox does not work.
   select_input_method: Please select from microphone input or file upload
+  selected_files: '{{count}} file(s) selected'
   speaker_names: Speaker names (comma separated)
   speaker_recognition: Speaker recognition
+  start_bulk: 'Start transcription ({{count}})'
   start_recording: Start Transcription
   stop_recording: Stop Transcription
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a files are available
   title: Speech Recognition
+  upload_error: Upload failed
+  upload_uploading: Uploading
+  upload_waiting: Waiting
   voice_transcription: Voice Transcription
 translate:
   additional_context: Additional context

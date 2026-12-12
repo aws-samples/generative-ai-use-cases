@@ -6,5 +6,6 @@ export * from './application/knowledgeBaseFilterSpec';
 export * from './custom/rag-knowledge-base';
 export * from './storage/file-keys';
 export * from './storage/chat-files';
+export * from './storage/transcribe-audio';
 export * from './storage/document-sources';
 export * from './authz/kb-filter';

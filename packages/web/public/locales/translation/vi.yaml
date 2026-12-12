@@ -369,6 +369,7 @@ drawer:
   generative_ai: (Generative AI)
   mode_builder: Trình tạo
   remove_from_sidebar: Xóa khỏi thanh bên
+  resize_sections: Đổi chiều cao các phần (kéo; nhấp đúp để đặt lại)
   resize_sidebar: Điều chỉnh độ rộng thanh bên
   tools: Công cụ
   use_cases: Use case
@@ -846,22 +847,40 @@ transcribe:
   direct_input_instruction: Vui lòng nhập trực tiếp nội dung nguồn cho biên bản cuộc họp vào vùng "Bản chuyển đổi" bên dưới
   direct_input_placeholder: Vui lòng nhập nội dung nguồn cho biên bản cuộc họp tại đây...
   file_upload: Tải lên tệp
+  job_delete: Xóa
+  job_delete_error: Xóa thất bại
+  job_expires: 'Lưu đến {{date}}'
+  job_list: Danh sách tác vụ
+  job_no_jobs: Không có tác vụ phiên âm
+  job_result_error: Không thể tải kết quả phiên âm
+  job_result_expired: Kết quả phiên âm đã bị xóa.
+  job_show_result: Hiển thị kết quả
+  job_status_COMPLETED: Hoàn tất
+  job_status_FAILED: Thất bại
+  job_status_IN_PROGRESS: Đang xử lý
+  job_status_QUEUED: Đang chờ
   max_speakers: Max Speakers
   max_speakers_help: Số lượng người nói tối đa được nhận dạng
   mic_input: Đầu vào microphone
   reconnect_failed: Phiên âm đã dừng vì kết nối lại thất bại. Vui lòng bắt đầu phiên âm lại
   reconnecting: Kết nối phiên âm bị gián đoạn. Đang tự động kết nối lại
   result_placeholder: Kết quả nhận dạng giọng nói sẽ được hiển thị ở đây
+  retention_notice: Âm thanh bị xóa khi phiên âm kết thúc. Kết quả được lưu cho đến khi xóa tác vụ. Nếu có thời hạn lưu, ngày sẽ hiển thị ở mỗi tác vụ.
   screen_audio: Âm thanh màn hình
   screen_audio_error: Lỗi âm thanh màn hình
   screen_audio_notice: 'Đối với Windows: Chọn tab "Toàn bộ màn hình" và bật "Chia sẻ âm thanh hệ thống".<br/>Đối với Mac: Chọn "Chrome Tab" và bật "Also share tab audio".<br/>Chrome và Edge hoạt động. Firefox không hoạt động.'
   select_input_method: Vui lòng chọn từ đầu vào microphone hoặc tải lên tệp
+  selected_files: 'Đã chọn {{count}} tệp'
   speaker_names: Tên người nói (phân cách bằng dấu phẩy)
   speaker_recognition: Nhận dạng người nói
+  start_bulk: 'Bắt đầu phiên âm ({{count}} tệp)'
   start_recording: Bắt đầu phiên âm
   stop_recording: Dừng phiên âm
   supported_files: 'Có thể sử dụng các tệp mp3, mp4, wav, flac, ogg, amr, webm, m4a'
   title: Nhận dạng giọng nói
+  upload_error: Tải lên thất bại
+  upload_uploading: Đang tải lên
+  upload_waiting: Đang chờ
 translate:
   additional_context: Ngữ cảnh bổ sung
   additional_context_placeholder: Có thể nhập các điểm bổ sung muốn xem xét (như tính thân mật, v.v.)

@@ -370,6 +370,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: ตัวสร้าง
   remove_from_sidebar: นำออกจากแถบด้านข้าง
+  resize_sections: ปรับความสูงของส่วน (ลาก ดับเบิลคลิกเพื่อรีเซ็ต)
   resize_sidebar: ปรับความกว้างแถบด้านข้าง
   tools: เครื่องมือ
   use_cases: Use cases
@@ -869,22 +870,40 @@ transcribe:
   direct_input_instruction: โปรดป้อนข้อความต้นฉบับสำหรับรายงานการประชุมโดยตรงในพื้นที่ "บันทึกการถอดความ" ด้านล่าง
   direct_input_placeholder: โปรดป้อนข้อความต้นฉบับสำหรับรายงานการประชุมที่นี่...
   file_upload: อัปโหลดไฟล์
+  job_delete: ลบ
+  job_delete_error: ลบไม่สำเร็จ
+  job_expires: 'เก็บไว้จนถึง {{date}}'
+  job_list: รายการงาน
+  job_no_jobs: ไม่มีงานถอดเสียง
+  job_result_error: ไม่สามารถโหลดผลการถอดเสียงได้
+  job_result_expired: ผลการถอดเสียงถูกลบแล้ว
+  job_show_result: แสดงผลลัพธ์
+  job_status_COMPLETED: เสร็จสิ้น
+  job_status_FAILED: ล้มเหลว
+  job_status_IN_PROGRESS: กำลังประมวลผล
+  job_status_QUEUED: รอคิว
   max_speakers: จำนวนผู้พูดสูงสุด
   max_speakers_help: จำนวนผู้พูดสูงสุดในบทสนทนาที่ต้องการแยกแยะ
   mic_input: อินพุตไมโครโฟน
   reconnect_failed: การถอดเสียงหยุดลงเนื่องจากการเชื่อมต่อใหม่ล้มเหลว กรุณาเริ่มการถอดเสียงอีกครั้ง
   reconnecting: การเชื่อมต่อการถอดเสียงถูกขัดจังหวะ กำลังเชื่อมต่อใหม่โดยอัตโนมัติ
   result_placeholder: ข้อความที่แปลงจากเสียงของคุณ
+  retention_notice: ไฟล์เสียงจะถูกลบเมื่อการถอดเสียงสิ้นสุด ผลลัพธ์จะถูกเก็บไว้จนกว่าจะลบงาน หากมีระยะเวลาการเก็บ จะแสดงวันที่ในแต่ละงาน
   screen_audio: เสียงหน้าจอ
   screen_audio_error: ข้อผิดพลาดเสียงหน้าจอ
   screen_audio_notice: 'สำหรับ Windows: เลือกแท็บ "หน้าจอทั้งหมด" และเปิด "แชร์เสียงระบบด้วย"<br/>สำหรับ Mac: เลือก "Chrome Tab" และเปิด "Also share tab audio"<br/>Chrome และ Edge ใช้งานได้ Firefox ใช้งานไม่ได้'
   select_input_method: โปรดเลือกจากอินพุตไมโครโฟนหรืออัปโหลดไฟล์
+  selected_files: 'เลือก {{count}} ไฟล์'
   speaker_names: ชื่อผู้พูด (คั่นด้วยเครื่องหมายจุลภาค)
   speaker_recognition: การแยกแยะผู้พูด
+  start_bulk: 'เริ่มถอดเสียง ({{count}} ไฟล์)'
   start_recording: เริ่มการถอดเสียง
   stop_recording: หยุดการถอดเสียง
   supported_files: 'ไฟล์ mp3, mp4, wav, flac, ogg, amr, webm, m4a สามารถใช้ได้'
   title: แปลงเสียงพูดเป็นข้อความ
+  upload_error: อัปโหลดไม่สำเร็จ
+  upload_uploading: กำลังอัปโหลด
+  upload_waiting: รอดำเนินการ
 translate:
   additional_context: บริบทเพิ่มเติม
   additional_context_placeholder: คุณสามารถป้อนประเด็นเพิ่มเติมที่ต้องการพิจารณา (เช่น ความไม่เป็นทางการ ฯลฯ)

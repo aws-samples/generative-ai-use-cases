@@ -85,6 +85,8 @@ export interface BackendApiProps {
   // Transcribe
   readonly audioBucket?: Bucket;
   readonly transcriptBucket?: Bucket;
+  // Days after which user files and transcription results are deleted
+  readonly fileExpirationDays?: number | null;
   // Speech to Speech
   readonly speechToSpeechTaskFunctionArn?: string;
   readonly speechToSpeechModelIds?: ModelConfiguration[];
@@ -297,6 +299,10 @@ export class Api extends Construct {
         // Transcribe
         AUDIO_BUCKET_NAME: props.audioBucket?.bucketName ?? '',
         TRANSCRIPT_BUCKET_NAME: props.transcriptBucket?.bucketName ?? '',
+        // The job list hides jobs whose result the bucket has deleted
+        FILE_EXPIRATION_DAYS: props.fileExpirationDays
+          ? String(props.fileExpirationDays)
+          : '',
         // Speech to Speech
         SPEECH_TO_SPEECH_TASK_FUNCTION_ARN:
           props.speechToSpeechTaskFunctionArn ?? '',
