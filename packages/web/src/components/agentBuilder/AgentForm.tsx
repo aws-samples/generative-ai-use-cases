@@ -12,7 +12,7 @@ import { AgentConfiguration } from 'generative-ai-use-cases';
 import { toAgentFormData } from '../../utils/agentFormData';
 import usePromptGeneration from '../../hooks/usePromptGeneration';
 import useMCPServers from '../../hooks/useMCPServers';
-import { PiSparkle, PiStop } from 'react-icons/pi';
+import { PiArrowsOut, PiSparkle, PiStop } from 'react-icons/pi';
 
 export interface AgentFormData {
   name: string;
@@ -36,6 +36,16 @@ interface AgentFormProps {
   error?: string;
   isEditMode?: boolean;
 }
+
+// The system prompt is long text people write by hand: room around the text
+// and between the lines (px and py come after the field's own p-1.5)
+const PROMPT_FIELD_CLASS = 'px-3 py-2.5 text-base leading-relaxed';
+
+// Lines and characters (code points, so an emoji counts once)
+const countPrompt = (text: string) => ({
+  lines: text ? text.split('\n').length : 0,
+  chars: Array.from(text).length,
+});
 
 const AgentForm: React.FC<AgentFormProps> = ({
   initialData,
@@ -99,6 +109,32 @@ const AgentForm: React.FC<AgentFormProps> = ({
 
   const [tagsInput, setTagsInput] = useState('');
   const [showOverwriteDialog, setShowOverwriteDialog] = useState(false);
+  // The system prompt in a dialog as wide as the screen, for writing a long one
+  const [showPromptEditor, setShowPromptEditor] = useState(false);
+  // The line the cursor is on while the prompt field has focus
+  const [cursorLine, setCursorLine] = useState<number | null>(null);
+  const promptLength =
+    cursorLine === null
+      ? t('agent_builder.prompt_length', countPrompt(formData.systemPrompt))
+      : t('agent_builder.prompt_position', {
+          line: cursorLine,
+          ...countPrompt(formData.systemPrompt),
+        });
+  // Read the cursor from the events of the textarea inside, which bubble up
+  const trackCursor = (e: React.SyntheticEvent) => {
+    const field = e.target;
+    if (field instanceof HTMLTextAreaElement) {
+      setCursorLine(
+        field.value.slice(0, field.selectionStart).split('\n').length
+      );
+    }
+  };
+  const promptCursorEvents = {
+    onSelect: trackCursor,
+    onKeyUp: trackCursor,
+    onClick: trackCursor,
+    onBlur: () => setCursorLine(null),
+  };
 
   // Load available MCP servers using the shared hook
   const availableMCPServers = useMCPServers();
@@ -317,6 +353,13 @@ const AgentForm: React.FC<AgentFormProps> = ({
             {t('agent_builder.system_prompt')} {'*'}
           </h2>
           <div className="flex items-center gap-2">
+            {/* An icon, so the heading keeps its room beside the chat */}
+            <ButtonIcon
+              onClick={() => setShowPromptEditor(true)}
+              disabled={isGenerating}
+              title={t('agent_builder.expand_prompt')}>
+              <PiArrowsOut />
+            </ButtonIcon>
             {isGenerating ? (
               <ButtonIcon onClick={handleCancelGeneration}>
                 <PiStop className="text-red-500" />
@@ -339,24 +382,68 @@ const AgentForm: React.FC<AgentFormProps> = ({
           </div>
         </div>
 
-        <Textarea
-          value={formData.systemPrompt}
-          onChange={(value: string) =>
-            setFormData({ ...formData, systemPrompt: value })
-          }
-          placeholder={t('agent_builder.enter_system_prompt')}
-          rows={12}
-          // Grow with the prompt instead of scrolling inside 300px, so a long
-          // prompt can be read and edited as a whole
-          maxHeight={-1}
-          disabled={isGenerating || loading}
-        />
+        <div {...promptCursorEvents}>
+          <Textarea
+            value={formData.systemPrompt}
+            onChange={(value: string) =>
+              setFormData({ ...formData, systemPrompt: value })
+            }
+            placeholder={t('agent_builder.enter_system_prompt')}
+            // While the prompt is empty, say where it can come from: the
+            // generate button needs the name and the description, which are
+            // further up the form
+            hint={
+              formData.systemPrompt.trim() || isGenerating
+                ? undefined
+                : formData.name.trim() && formData.description.trim()
+                  ? t('agent_builder.generate_from_name_description')
+                  : t('agent_builder.generate_needs_name_description')
+            }
+            rows={12}
+            // Grow with the prompt instead of scrolling inside 300px, so a long
+            // prompt can be read and edited as a whole
+            maxHeight={-1}
+            className={PROMPT_FIELD_CLASS}
+            disabled={isGenerating || loading}
+          />
+        </div>
+        <p className="mt-1 text-right text-xs text-gray-500">{promptLength}</p>
         {isGenerating && (
           <p className="mt-2 text-sm text-gray-500">
             {t('agent_builder.generating_prompt')}
           </p>
         )}
       </div>
+
+      {/* The same system prompt with room to write */}
+      <ModalDialog
+        isOpen={showPromptEditor}
+        title={t('agent_builder.system_prompt')}
+        onClose={() => setShowPromptEditor(false)}
+        panelClassName="max-w-6xl">
+        <div className="space-y-4">
+          <div {...promptCursorEvents}>
+            <Textarea
+              value={formData.systemPrompt}
+              onChange={(value: string) =>
+                setFormData({ ...formData, systemPrompt: value })
+              }
+              placeholder={t('agent_builder.enter_system_prompt')}
+              rows={16}
+              // Scroll inside past most of the window, so the close button
+              // stays in view
+              maxHeight={Math.round(window.innerHeight * 0.65)}
+              className={`${PROMPT_FIELD_CLASS} text-gray-900`}
+            />
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-gray-500">{promptLength}</span>
+            <Button onClick={() => setShowPromptEditor(false)}>
+              {t('common.close')}
+            </Button>
+          </div>
+        </div>
+      </ModalDialog>
 
       {/* Overwrite Confirmation Dialog */}
       <ModalDialog
