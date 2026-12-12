@@ -27,7 +27,6 @@ import {
   objectKeyInBucket,
   sanitizeFileName,
   sanitizeTranscribeLanguageOptions,
-  TRANSCRIPTION_AUDIO_TAGGING,
   transcriptionAudioKey,
   transcriptionResultKey,
 } from '@generative-ai-use-cases/common';
@@ -52,8 +51,8 @@ import {
 // Jobs a user may have running at once, so one user cannot flood Transcribe
 export const MAX_IN_FLIGHT_JOBS = 10;
 
-// Audio and results live in the file bucket under the user's prefix
-// (packages/common/src/storage/README.md). Read when used, so the value
+// Audio (under transient/) and results (under the user's prefix) live in the
+// file bucket (packages/common/src/storage/README.md). Read when used, so the value
 // follows the environment of the running function.
 const fileBucketName = () => process.env.BUCKET_NAME!;
 
@@ -195,19 +194,15 @@ export const createAudioUploadUrl = async (
       ? req.filename
       : `file.${req.mediaFormat ?? 'bin'}`;
 
-  // The key is chosen here, under the caller's prefix. The tag is part of
-  // the signature: the upload fails unless the browser sends it as the
-  // `x-amz-tagging` header, so no audio escapes the lifecycle rule.
+  // The key is chosen here, under the transcription audio prefix, which
+  // expires on its own. No route serves the audio back.
   const command = new PutObjectCommand({
     Bucket: fileBucketName(),
     Key: transcriptionAudioKey(userSub, uuidv4(), fileName),
-    Tagging: TRANSCRIPTION_AUDIO_TAGGING,
   });
 
   const signedUrl = await getSignedUrl(new S3Client({}), command, {
     expiresIn: 3600,
-    // A hoisted (query string) tagging is not applied by S3
-    unhoistableHeaders: new Set(['x-amz-tagging']),
   });
 
   return sendText(response, 200, signedUrl);

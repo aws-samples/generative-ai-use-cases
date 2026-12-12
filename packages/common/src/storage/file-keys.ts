@@ -15,6 +15,21 @@
 
 export const USER_FILE_PREFIX = 'users/';
 
+/**
+ * Working copies only the server uses, such as audio uploaded for a
+ * transcription job. No route serves them, and each kind expires by a
+ * lifecycle rule on its own prefix below this one.
+ */
+export const TRANSIENT_FILE_PREFIX = 'transient/';
+
+/**
+ * True when `key` follows the current layout (`users/` or `transient/`).
+ * Anything else in the file bucket was stored by a version before v5.6 and is
+ * what the migration script moves.
+ */
+export const isCurrentLayoutKey = (key: string): boolean =>
+  key.startsWith(USER_FILE_PREFIX) || key.startsWith(TRANSIENT_FILE_PREFIX);
+
 const ATTACHMENTS = 'attachments';
 const VIDEOS = 'videos';
 const AGENT_OUTPUTS = 'agent-outputs';

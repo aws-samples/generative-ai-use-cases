@@ -30,8 +30,7 @@ import {
   BEDROCK_RERANKING_MODELS,
   BEDROCK_TEXT_MODELS,
   TRANSCRIPTION_AUDIO_EXPIRATION_DAYS,
-  TRANSCRIPTION_AUDIO_TAG,
-  USER_FILE_PREFIX,
+  TRANSCRIPTION_AUDIO_PREFIX,
 } from '@generative-ai-use-cases/common';
 import { allowS3AccessWithSourceIpCondition } from '../utils/s3-access-policy';
 import {
@@ -202,14 +201,10 @@ export class Api extends Construct {
     });
     // Audio uploaded for transcription is a working copy. The job deletes it
     // when it ends; this removes what that misses, whether or not
-    // `fileExpirationDays` is set. A rule cannot match the path below
-    // `users/<sub>/`, so it matches the tag the upload must carry.
+    // `fileExpirationDays` is set.
     fileBucket.addLifecycleRule({
       id: 'ExpireTranscriptionAudio',
-      prefix: USER_FILE_PREFIX,
-      tagFilters: {
-        [TRANSCRIPTION_AUDIO_TAG.key]: TRANSCRIPTION_AUDIO_TAG.value,
-      },
+      prefix: TRANSCRIPTION_AUDIO_PREFIX,
       expiration: Duration.days(TRANSCRIPTION_AUDIO_EXPIRATION_DAYS),
     });
 

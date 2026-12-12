@@ -1,6 +1,7 @@
 import {
   agentOutputKey,
   attachmentKey,
+  isCurrentLayoutKey,
   isOwnedFileKey,
   isOwnedTranscriptionAudioKey,
   objectKeyInBucket,
@@ -12,12 +13,12 @@ import {
 import { AGENT_OUTPUT_KEY_PATTERN } from '../../consts';
 
 describe('transcription file keys', () => {
-  test('places audio and results under the encoded sub', () => {
+  test('places audio under transient/ and the result under the user prefix', () => {
     expect(transcriptionAudioKey('a#b', 'u1', '../x.mp3')).toBe(
-      'users/a%23b/transcriptions/audio/u1/audio.mp3'
+      'transient/transcription-audio/a%23b/u1/audio.mp3'
     );
     expect(transcriptionResultKey('a#b', 'job-1')).toBe(
-      'users/a%23b/transcriptions/results/job-1.json'
+      'users/a%23b/transcriptions/job-1.json'
     );
   });
 
@@ -30,23 +31,30 @@ describe('transcription file keys', () => {
     ['a.mp3 ', 'audio.mp3'],
   ])('keeps only a safe extension of %j', (name, expected) => {
     expect(transcriptionAudioKey('alice', 'u1', name)).toBe(
-      `users/alice/transcriptions/audio/u1/${expected}`
+      `transient/transcription-audio/alice/u1/${expected}`
     );
   });
 
   test.each([
-    ['users/alice/transcriptions/audio/u/audio.mp3', true],
-    ['users/alice/transcriptions/audio/', false],
-    ['users/alice/transcriptions/audio/../../bob/a.mp3', false],
-    ['users/bob/transcriptions/audio/u/audio.mp3', false],
-    ['users/alicex/transcriptions/audio/u/audio.mp3', false],
-    // The caller's own files that are not transcription audio
+    ['transient/transcription-audio/alice/u/audio.mp3', true],
+    ['transient/transcription-audio/alice/', false],
+    ['transient/transcription-audio/alice/../bob/a.mp3', false],
+    ['transient/transcription-audio/bob/u/audio.mp3', false],
+    ['transient/transcription-audio/alicex/u/audio.mp3', false],
+    // The caller's own user files are not transcription audio
     ['users/alice/attachments/u/a.mp3', false],
-    ['users/alice/transcriptions/results/job.json', false],
+    ['users/alice/transcriptions/job.json', false],
     // The layout of the transcription buckets of earlier versions
     ['alice/u/audio.mp3', false],
   ])('isOwnedTranscriptionAudioKey(alice, %s) = %s', (key, expected) => {
     expect(isOwnedTranscriptionAudioKey('alice', key)).toBe(expected);
+  });
+
+  test('audio is not a user file, so file routes never serve or delete it', () => {
+    const audio = transcriptionAudioKey('alice', 'u1', 'a.mp3');
+    expect(isOwnedFileKey('alice', audio)).toBe(false);
+    expect(userFileOwner(audio)).toBeNull();
+    expect(isCurrentLayoutKey(audio)).toBe(true);
   });
 
   test('takes the key only from the given bucket', () => {
@@ -64,7 +72,7 @@ describe('transcription file keys', () => {
   });
 });
 
-// Every object a user creates lives under `users/<sub>/`: authorization,
+// Every file a user owns lives under `users/<sub>/`: authorization,
 // `fileExpirationDays` and the migration script of v5.6 all rely on it
 // (packages/common/src/storage/README.md). A new kind of user file must be
 // added here.
@@ -80,7 +88,6 @@ describe('user file layout', () => {
     attachment: attachmentKey(user, 'u1', 'a.pdf'),
     video: videoOutputKey(user, 'job-1'),
     agentOutput: agentOutputKey(user, 'u1', 'a.csv'),
-    transcriptionAudio: transcriptionAudioKey(user, 'u1', 'a.mp3'),
     transcriptionResult: transcriptionResultKey(user, 'job-1'),
   };
 
@@ -95,9 +102,7 @@ describe('user file layout', () => {
   );
 
   test('each kind has its own directory', () => {
-    const directories = Object.values(keys).map((key) =>
-      key.split('/').slice(2, -2).join('/')
-    );
+    const directories = Object.values(keys).map((key) => key.split('/')[2]);
     expect(new Set(directories).size).toBe(directories.length);
   });
 });

@@ -1,47 +1,51 @@
 # S3 layout and retention
 
 Where GenU stores files in S3, who writes and reads them, and when they are
-deleted. Read this before adding a kind of user file, changing a key, or
-changing a lifecycle rule. The tests named at the end check the rules below;
-change them together with this file.
+deleted. Read this before adding a kind of file, changing a key, or changing a
+lifecycle rule. The tests named at the end check the rules below; change them
+together with this file.
 
 ## Rules
 
-1. **Every object a user creates is in the file bucket under
-   `users/<sub>/`.** `<sub>` is the Cognito `sub` of the owner, URI-encoded
-   (`userFilePrefix` in `file-keys.ts`). Authorization (`isOwnedFileKey`,
-   `canAccessFile` in `chat-files.ts`), `fileExpirationDays` and the v5.6
-   migration script (`packages/cdk/scripts/migrate-user-files`) all rely on
-   this. Do not add a top-level prefix such as `transcriptions/<sub>/`: the
-   migration script treats every key outside `users/` as a file of an earlier
-   version, reports it as `unreferenced`, and its release note tells operators
-   they may delete such files.
+1. **The file bucket has two top-level prefixes, and only two.**
+   - `users/<sub>/`: files a user owns. `<sub>` is the Cognito `sub` of the
+     owner, URI-encoded (`userFilePrefix` in `file-keys.ts`). Authorization
+     (`isOwnedFileKey`, `canAccessFile` in `chat-files.ts`) and
+     `fileExpirationDays` rely on this.
+   - `transient/<kind>/<sub>/`: working copies only the server uses. No route
+     serves them back, and nobody needs them once their job ends. Each kind
+     has its own prefix and its own lifecycle rule.
+
+   Anything else in the bucket was stored by a version before v5.6. The v5.6
+   migration script (`packages/cdk/scripts/migrate-user-files`) moves such
+   keys and reports the rest as `unreferenced`, and the release note tells
+   operators they may delete them. A new top-level prefix would be treated
+   the same way, so add one only together with `isCurrentLayoutKey`.
+
 2. **The server picks every key.** A client never sends a key to write to. It
    asks for a signed URL and the server builds the key with the functions in
    this directory, using a server-made uuid and a sanitized file name.
-3. **Each kind of file has its own directory below `users/<sub>/`**, so a
-   check for one kind (for example `isOwnedTranscriptionAudioKey`) cannot be
-   satisfied by another.
-4. **Retention is the customer's choice.** User files are kept until the user
-   deletes them, unless the operator sets `fileExpirationDays`. The only
-   exception is a working copy that no route serves back and nobody can reach
-   once its job ends (transcription audio). Do not add a fixed expiry to user
-   data for security reasons; make it follow `fileExpirationDays`.
-5. **Lifecycle rules cannot match below `users/<sub>/`.** S3 rule prefixes
-   take no wildcards. A rule for one kind of user file matches an object tag
-   that the upload must carry, signed into the upload URL so an upload
-   without it fails.
+3. **Each kind of file has its own directory**, so a check for one kind (for
+   example `isOwnedTranscriptionAudioKey`) cannot be satisfied by another.
+4. **Retention of user files is the customer's choice.** They are kept until
+   the user deletes them, unless the operator sets `fileExpirationDays`. Do
+   not add a fixed expiry to user files for security reasons; make it follow
+   `fileExpirationDays`. A fixed expiry belongs only to `transient/`.
+5. **A lifecycle rule matches a prefix.** S3 rule prefixes take no wildcards,
+   so a rule cannot target one kind of file below `users/<sub>/`. Data that
+   needs its own expiry regardless of `fileExpirationDays` is a working copy
+   and goes under `transient/`.
 
 ## File bucket (`APIFileBucket…`)
 
-| Key                                                   | Written by                                      | Read by                                 | Deleted                                                               |
-| ----------------------------------------------------- | ----------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| `users/<sub>/attachments/<uuid>/<name>`               | Browser, signed URL from `POST /file/url`       | Owner; viewers of a shared chat; models | By the user, or `fileExpirationDays`                                  |
-| `users/<sub>/videos/<job id>/output.mp4`              | `copyVideoJob` from the video bucket            | Owner; viewers of a shared chat         | By the user, or `fileExpirationDays`                                  |
-| `users/<sub>/agent-outputs/<uuid>/<name>`             | Bedrock Agents (API), AgentCore runtimes        | Owner; viewers of a shared chat         | By the user, or `fileExpirationDays`                                  |
-| `users/<sub>/transcriptions/audio/<uuid>/audio.<ext>` | Browser, signed URL from `POST /transcribe/url` | Transcribe (through the API's role)     | When the job ends; a tagged rule after 1 day                          |
-| `users/<sub>/transcriptions/results/<job name>.json`  | Transcribe (`OutputKey` of the job)             | Owner, through `GET /transcribe/result` | With the job (`DELETE /transcribe/jobs`), or `fileExpirationDays`     |
-| Keys outside `users/`                                 | Versions before v5.6                            | Not served                              | Moved by the migration script; the originals are left to the operator |
+| Key                                                      | Written by                                      | Read by                                 | Deleted                                                               |
+| -------------------------------------------------------- | ----------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------- |
+| `users/<sub>/attachments/<uuid>/<name>`                  | Browser, signed URL from `POST /file/url`       | Owner; viewers of a shared chat; models | By the user, or `fileExpirationDays`                                  |
+| `users/<sub>/videos/<job id>/output.mp4`                 | `copyVideoJob` from the video bucket            | Owner; viewers of a shared chat         | By the user, or `fileExpirationDays`                                  |
+| `users/<sub>/agent-outputs/<uuid>/<name>`                | Bedrock Agents (API), AgentCore runtimes        | Owner; viewers of a shared chat         | By the user, or `fileExpirationDays`                                  |
+| `users/<sub>/transcriptions/<job name>.json`             | Transcribe (`OutputKey` of the job)             | Owner, through `GET /transcribe/result` | With the job (`DELETE /transcribe/jobs`), or `fileExpirationDays`     |
+| `transient/transcription-audio/<sub>/<uuid>/audio.<ext>` | Browser, signed URL from `POST /transcribe/url` | Transcribe (through the API's role)     | When the job ends; `ExpireTranscriptionAudio` after 1 day             |
+| Keys outside `users/` and `transient/`                   | Versions before v5.6                            | Not served                              | Moved by the migration script; the originals are left to the operator |
 
 Notes:
 
@@ -50,10 +54,8 @@ Notes:
   `packages/cdk/consts.ts`). The Python runtime builds the same key in
   `packages/cdk/lambda-python/generic-agent-core-runtime/src/user_files.py`;
   keep it in step with `agentOutputKey`.
-- Transcription audio carries the tag `genu-transcription-audio=true`
-  (`TRANSCRIPTION_AUDIO_TAG`). The rule `ExpireTranscriptionAudio` matches
-  `users/` and that tag. The result has no tag and follows
-  `fileExpirationDays`.
+- `fileExpirationDays` adds `ExpireUserFiles` on `users/`. Transcription audio
+  expires after a day whether or not it is set.
 - A transcript used to generate meeting minutes is also saved as chat
   messages in DynamoDB, which `fileExpirationDays` does not delete.
 
@@ -70,10 +72,13 @@ Notes:
 
 ## Tests that hold these rules
 
-- `packages/cdk/test/lambda/transcriptionFileKeys.test.ts`: every key builder
-  returns a key under `users/<sub>/` owned by that user, kinds do not share a
-  directory, and the AgentCore grant stays `users/*/agent-outputs/*`.
+- `packages/cdk/test/lambda/transcriptionFileKeys.test.ts`: every user file
+  key is under `users/<sub>/` and owned by that user, kinds do not share a
+  directory, transcription audio is not a user file, and the AgentCore grant
+  stays `users/*/agent-outputs/*`.
 - `packages/cdk/test/file-expiration.test.ts`: the lifecycle rules of every
   bucket, with and without `fileExpirationDays`.
+- `packages/cdk/test/scripts/migrateUserFiles.test.ts`: the migration script
+  leaves `transient/` alone.
 - `packages/cdk/test/stateful-resources.test.ts`: no bucket is deleted or
   replaced.

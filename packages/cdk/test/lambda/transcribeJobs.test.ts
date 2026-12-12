@@ -39,10 +39,10 @@ jest.mock('@aws-sdk/client-s3', () => {
 
 const mocked = jest.mocked(repository);
 
-const AUDIO_KEY = 'users/alice/transcriptions/audio/u/audio.mp3';
+const AUDIO_KEY = 'transient/transcription-audio/alice/u/audio.mp3';
 const AUDIO_URI = `s3://file-bucket/${AUDIO_KEY}`;
 const resultKey = (jobName: string) =>
-  `users/alice/transcriptions/results/${jobName}.json`;
+  `users/alice/transcriptions/${jobName}.json`;
 
 const job = {
   jobName: 'job-1',
@@ -154,7 +154,7 @@ describe('startTranscription', () => {
 
   test.each([
     // Another user's audio
-    's3://file-bucket/users/bob/transcriptions/audio/u/audio.mp3',
+    's3://file-bucket/transient/transcription-audio/bob/u/audio.mp3',
     // The caller's attachment, not audio uploaded for a job
     's3://file-bucket/users/alice/attachments/u/a.mp3',
     // The audio bucket of earlier versions
@@ -257,7 +257,7 @@ describe('getTranscription', () => {
     mockS3Send.mockResolvedValue({});
     for (const uri of [
       // Another user's audio
-      'file-bucket/users/bob/transcriptions/audio/u/audio.mp3',
+      'file-bucket/transient/transcription-audio/bob/u/audio.mp3',
       // A chat attachment of the caller
       'file-bucket/users/alice/attachments/u/a.mp3',
       // The caller's result

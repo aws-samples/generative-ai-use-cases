@@ -12898,14 +12898,8 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             {
               "ExpirationInDays": 1,
               "Id": "ExpireTranscriptionAudio",
-              "Prefix": "users/",
+              "Prefix": "transient/transcription-audio/",
               "Status": "Enabled",
-              "TagFilters": [
-                {
-                  "Key": "genu-transcription-audio",
-                  "Value": "true",
-                },
-              ],
             },
           ],
         },
@@ -26164,14 +26158,8 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             {
               "ExpirationInDays": 1,
               "Id": "ExpireTranscriptionAudio",
-              "Prefix": "users/",
+              "Prefix": "transient/transcription-audio/",
               "Status": "Enabled",
-              "TagFilters": [
-                {
-                  "Key": "genu-transcription-audio",
-                  "Value": "true",
-                },
-              ],
             },
           ],
         },

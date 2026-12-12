@@ -253,7 +253,7 @@ describe('routes that take a file of the caller', () => {
   });
 
   test('POST /transcribe/start takes only the caller own audio upload', async () => {
-    const ALICE_AUDIO = 'users/alice/transcriptions/audio/u1/audio.mp3';
+    const ALICE_AUDIO = 'transient/transcription-audio/alice/u1/audio.mp3';
     const start = (audioUrl: string) =>
       invokeHandler(
         startTranscriptionJob,
@@ -265,7 +265,7 @@ describe('routes that take a file of the caller', () => {
     mocked(listTranscribeJobs).mockResolvedValue([]);
 
     expect(
-      (await start(s3Url('users/bob/transcriptions/audio/u2/audio.mp3')))
+      (await start(s3Url('transient/transcription-audio/bob/u2/audio.mp3')))
         .statusCode
     ).toBe(403);
     expect((await start(s3Url('docs/a.pdf', 'kb'))).statusCode).toBe(403);

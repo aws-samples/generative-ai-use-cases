@@ -107,7 +107,7 @@ const bedrock = api.bedrock as unknown as Record<string, jest.Mock>;
 const ALICE_FILE = 'users/sub-alice/attachments/u1/a.png';
 const ALICE_FILE_URL = `https://file-bucket.s3.us-east-1.amazonaws.com/${ALICE_FILE}`;
 // Audio is stored under the caller's prefix in the file bucket
-const ALICE_AUDIO = 'users/sub-alice/transcriptions/audio/u1/audio.mp3';
+const ALICE_AUDIO = 'transient/transcription-audio/sub-alice/u1/audio.mp3';
 const TRANSCRIBE_JOB = {
   jobName: 'job-1',
   fileName: 'a.mp3',
@@ -640,12 +640,12 @@ describe('API routes that call AWS services', () => {
       { Bucket: 'file-bucket', Key: ALICE_AUDIO },
       {
         Bucket: 'file-bucket',
-        Key: 'users/sub-alice/transcriptions/results/job-1.json',
+        Key: 'users/sub-alice/transcriptions/job-1.json',
       },
     ]);
   });
 
-  test('POST /transcribe/url signs a tagged audio key under the caller prefix', async () => {
+  test('POST /transcribe/url signs an audio key under the transient prefix', async () => {
     const app = createTestApp(...transcribe);
     await callApi(app, {
       method: 'POST',
@@ -656,15 +656,8 @@ describe('API routes that call AWS services', () => {
     });
     expect(mock(getSignedUrl).mock.calls[0][1].input).toEqual({
       Bucket: 'file-bucket',
-      Key: 'users/sub-alice/transcriptions/audio/test-uuid/audio.mp3',
-      Tagging: 'genu-transcription-audio=true',
+      Key: 'transient/transcription-audio/sub-alice/test-uuid/audio.mp3',
     });
-    // Signed as a header, so the upload fails without the tag
-    expect(
-      mock(getSignedUrl).mock.calls[0][2]?.unhoistableHeaders?.has(
-        'x-amz-tagging'
-      )
-    ).toBe(true);
   });
 
   test('POST /file/url signs an upload key under a new uuid', async () => {

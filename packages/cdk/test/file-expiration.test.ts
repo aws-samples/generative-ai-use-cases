@@ -10,7 +10,6 @@ import { stackInput } from './stack-input.fixture';
 type Rule = {
   Id: string;
   Prefix?: string;
-  TagFilters?: { Key: string; Value: string }[];
   ExpirationInDays?: number;
   Status: string;
 };
@@ -55,8 +54,7 @@ const find = (rules: Record<string, Rule[]>, pattern: RegExp) => {
 // whatever `fileExpirationDays` says (packages/common/src/storage/README.md)
 const transcriptionAudioRule: Rule = {
   Id: 'ExpireTranscriptionAudio',
-  Prefix: 'users/',
-  TagFilters: [{ Key: 'genu-transcription-audio', Value: 'true' }],
+  Prefix: 'transient/transcription-audio/',
   ExpirationInDays: 1,
   Status: 'Enabled',
 };

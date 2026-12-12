@@ -27,8 +27,8 @@ export class Transcribe extends Construct {
   constructor(scope: Construct, id: string, props: TranscribeProps) {
     super(scope, id);
 
-    // Transcription audio and results are written to the file bucket under
-    // each user's prefix (packages/common/src/storage/README.md). These two
+    // Transcription audio and results are written to the file bucket
+    // (packages/common/src/storage/README.md). These two
     // buckets are no longer written. They stay so that an update does not
     // delete what earlier versions stored in them.
     const audioBucket = new Bucket(this, 'AudioBucket', {
