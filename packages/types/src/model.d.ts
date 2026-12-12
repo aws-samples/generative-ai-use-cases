@@ -21,6 +21,10 @@ export type FeatureFlags = {
   // Defaults to 20 (Converse API default) when not set.
   maxImageCount?: number;
 
+  // Bedrock does not count PDFs toward the 5 documents in a request
+  // (measured: Claude 4 and later, Amazon Nova). Other documents still count.
+  pdfUncounted?: boolean;
+
   image_gen?: boolean;
   video_gen?: boolean;
 

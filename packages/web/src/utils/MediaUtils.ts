@@ -7,6 +7,7 @@ import {
   videoMimeTypeToExtensions,
   mimeTypeToExtensions,
   extensionToMimeType,
+  modelMetadata,
 } from '@generative-ai-use-cases/common';
 import { fileTypeFromBuffer, fileTypeFromStream } from 'file-type';
 import { FileLimit } from 'generative-ai-use-cases';
@@ -65,13 +66,12 @@ export const getFileTypeFromMimeType = (mimeType: SupportedMimeType) => {
   return 'file';
 };
 
-// Bedrock takes at most 5 documents in a request. For Claude 4 and later and
-// Amazon Nova it does not count PDFs among them; other models (Llama, Mistral,
-// DeepSeek, Writer) reject a sixth PDF with "more than 5 documents" (#1921).
-const PDF_UNCOUNTED_MODEL = /\banthropic\.claude-(?!3-)|\bamazon\.nova-/;
-
+// Bedrock takes at most 5 documents in a request. Some models leave PDFs out
+// of that count (FeatureFlags pdfUncounted, set in model.ts from measurement);
+// others reject a sixth PDF with "more than 5 documents" (#1921). Models not
+// in the list count PDFs, and a request Bedrock still rejects shows its error.
 export const countsPdfsAsDocuments = (modelId: string) =>
-  !PDF_UNCOUNTED_MODEL.test(modelId);
+  !modelMetadata[modelId]?.flags.pdfUncounted;
 
 // Validate if MIME type and extension are compatible
 export const validateMimeTypeAndExtension = (

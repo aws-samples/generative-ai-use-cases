@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FileLimit } from 'generative-ai-use-cases';
+import { modelMetadata } from '@generative-ai-use-cases/common';
 import {
   AcceptedDotExtensions,
   countsPdfsAsDocuments,
@@ -119,5 +120,25 @@ describe('countsPdfsAsDocuments (#1921)', () => {
     expect(
       countsPdfsAsDocuments('us.anthropic.claude-3-7-sonnet-20250219-v1:0')
     ).toBe(true);
+  });
+
+  // A model ID GenU does not know (e.g. a custom inference profile)
+  it('counts PDFs for an unknown model', () => {
+    expect(countsPdfsAsDocuments('custom.unknown-model')).toBe(true);
+  });
+
+  // The flag lives in model.ts. Claude 4 and later and Nova are the measured
+  // families; a new entry of either family must set it, and no other model
+  // may set it without being measured first.
+  it('sets pdfUncounted on every Claude 4+ and Nova document model', () => {
+    const measuredFamily = /\banthropic\.claude-(?!3-)|\bamazon\.nova-/;
+    const mismatched = Object.entries(modelMetadata)
+      .filter(([, metadata]) => metadata.flags.doc)
+      .filter(
+        ([modelId, metadata]) =>
+          measuredFamily.test(modelId) !== !!metadata.flags.pdfUncounted
+      )
+      .map(([modelId]) => modelId);
+    expect(mismatched).toEqual([]);
   });
 });
