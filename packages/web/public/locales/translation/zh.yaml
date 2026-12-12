@@ -73,6 +73,7 @@ chat:
   share_conversation: 分享对话历史
   sharing: 分享中
   show_system_prompt: 显示系统提示
+  summarized_before: 对话超出了模型的上限，因此此处之前的内容以摘要形式发送。
   system_prompt: 系统提示
   title: 聊天
   unpin: 取消置顶
