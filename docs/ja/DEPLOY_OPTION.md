@@ -639,6 +639,8 @@ AgentCore ユースケースを有効化するためには、`docker` コマン�
 > ```
 >
 > このコマンドを実行することで、ホスト側の Linux Kernel に一時的な設定変更を行います。Binary Format Miscellaneous (binfmt_misc) に QEMU のカスタムハンドラを登録することで、ARM コンテナイメージをビルドできます。再起動で設定が元に戻るので、再度デプロイする際には、再実行が必要です。
+>
+> または、`agentCoreRuntimeArchitecture: 'X86_64'` (`agentCoreRuntimePlatformVersion: 'V2'` が必要) を指定すると、Runtime のイメージを x86_64 向けにビルドするため、このコマンドは不要です。
 
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 
@@ -722,6 +724,13 @@ V2 は、準備済みのエージェントのスナップショットから各�
 > - V2 では Runtime の作成・更新のたびにスナップショットを作成するため、デプロイ時の Runtime の作成・更新に数分かかります。
 > - V2 を利用できるリージョンは [AWS 公式ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) を確認してください。
 > - `V2` から `V1` に戻すこともできます。切り替えは Runtime をその場で更新します。
+
+`agentCoreRuntimeArchitecture` (`ARM64` または `X86_64`) で、Runtime の CPU アーキテクチャを指定します。指定しない場合は ARM64 です。`X86_64` は V2 でだけ使えるため、`agentCoreRuntimePlatformVersion: 'V2'` と一緒に指定してください。x86_64 のマシンからデプロイする場合、`X86_64` にすると、ARM64 のイメージをエミュレーションでビルドする必要がなくなります。
+
+> [!NOTE]
+>
+> - アーキテクチャはあとから変更できません。変更すると Runtime が作り直されます。
+> - `X86_64` を利用できるリージョンは [AWS 公式ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html) を確認してください。
 
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 

@@ -1,8 +1,9 @@
-# Use ARM64 base image for Bedrock AgentCore compatibility.
+# The CDK builds this image for the runtime's CPU architecture: linux/arm64,
+# or linux/amd64 when agentCoreRuntimeArchitecture is X86_64.
 # Amazon Linux 2023 provides a snapshot-safe OpenSSL, which AgentCore Runtime
 # platform version V2 needs: it starts every session from a snapshot of the
 # running agent, and this OpenSSL reseeds its random state after a restore.
-FROM --platform=linux/arm64 public.ecr.aws/amazonlinux/amazonlinux:2023
+FROM public.ecr.aws/amazonlinux/amazonlinux:2023
 
 WORKDIR /var/task
 

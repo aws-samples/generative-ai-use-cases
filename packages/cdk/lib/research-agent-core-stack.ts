@@ -34,6 +34,7 @@ export class ResearchAgentCoreStack extends Stack {
           webSearchExcludeDomains:
             params.researchAgentWebSearchExcludeDomains ?? undefined,
           runtimePlatformVersion: params.agentCoreRuntimePlatformVersion,
+          runtimeArchitecture: params.agentCoreRuntimeArchitecture,
           gatewayArns: params.agentCoreGatewayArns ?? undefined,
         }
       );

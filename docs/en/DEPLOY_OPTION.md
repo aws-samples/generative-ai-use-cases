@@ -623,6 +623,8 @@ To enable the AgentCore use case, the `docker` command must be executable.
 > ```
 >
 > Executing this command makes temporary configuration changes to the host's Linux Kernel. By registering QEMU custom handlers in Binary Format Miscellaneous (binfmt_misc), ARM container images can be built. The configuration reverts after a reboot, so re-execution is required when deploying again.
+>
+> Alternatively, set `agentCoreRuntimeArchitecture: 'X86_64'` (with `agentCoreRuntimePlatformVersion: 'V2'`): the runtime images are then built for x86_64 and this command is not needed.
 
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 
@@ -706,6 +708,13 @@ V2 starts each session from a snapshot of the prepared agent, so new sessions st
 > - V2 takes a snapshot each time a runtime is created or updated, so creating or updating a runtime during deployment takes several minutes.
 > - For the Regions where V2 is available, see the [AWS documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html).
 > - You can switch back from `V2` to `V1`. Switching updates the runtimes in place.
+
+`agentCoreRuntimeArchitecture` (`ARM64` or `X86_64`) sets the CPU architecture of the runtimes. When it is not set, they run on ARM64. `X86_64` is available on V2 only, so set it together with `agentCoreRuntimePlatformVersion: 'V2'`. When you deploy from an x86_64 machine, `X86_64` builds the runtime images without emulating ARM64.
+
+> [!NOTE]
+>
+> - The architecture cannot be changed later. Changing it replaces the runtimes.
+> - For the Regions where `X86_64` is available, see the [AWS documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html).
 
 **Edit [parameter.ts](/packages/cdk/parameter.ts)**
 

@@ -20,7 +20,10 @@ import {
 } from '@aws-cdk/aws-bedrock-agentcore-alpha';
 import { BucketInfo } from 'generative-ai-use-cases';
 import {
+  AgentCoreRuntimeArchitecture,
   AgentCoreRuntimePlatformVersion,
+  runtimeImagePlatform,
+  setRuntimeArchitecture,
   setRuntimePlatformVersion,
 } from '../utils/agent-core-runtime';
 import * as path from 'path';
@@ -65,6 +68,7 @@ export interface GenericAgentCoreProps {
   // Domains excluded from every web search, enforced by the runtime's tool
   webSearchExcludeDomains?: string[];
   runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
+  runtimeArchitecture?: AgentCoreRuntimeArchitecture | null;
 }
 
 interface RuntimeResources {
@@ -83,6 +87,7 @@ export class GenericAgentCore extends Construct {
   private readonly mainRegion: string;
   private readonly webSearchEnabled: boolean;
   private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
+  private readonly runtimeArchitecture?: AgentCoreRuntimeArchitecture | null;
 
   // Security Group ID that requires manual cleanup after AgentCore Runtime deletion
   // Used for CloudFormation Output to remind users of manual cleanup tasks
@@ -111,6 +116,7 @@ export class GenericAgentCore extends Construct {
     this.mainRegion = props.mainRegion;
     this.webSearchEnabled = webSearchEnabled;
     this.runtimePlatformVersion = props.runtimePlatformVersion;
+    this.runtimeArchitecture = props.runtimeArchitecture;
 
     // Create bucket first
     this._fileBucket = this.createFileBucket();
@@ -344,7 +350,8 @@ export class GenericAgentCore extends Construct {
     const runtime = new Runtime(this, `${type}AgentCoreRuntime`, {
       runtimeName: config.name,
       agentRuntimeArtifact: AgentRuntimeArtifact.fromAsset(
-        path.join(__dirname, `../../${config.dockerPath}`)
+        path.join(__dirname, `../../${config.dockerPath}`),
+        { platform: runtimeImagePlatform(this.runtimeArchitecture) }
       ),
       executionRole: role,
       networkConfiguration: networkConfig,
@@ -352,6 +359,7 @@ export class GenericAgentCore extends Construct {
       environmentVariables: config.environmentVariables,
     });
     setRuntimePlatformVersion(runtime, this.runtimePlatformVersion);
+    setRuntimeArchitecture(runtime, this.runtimeArchitecture);
     return runtime;
   }
 

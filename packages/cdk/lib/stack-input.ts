@@ -199,6 +199,10 @@ const baseStackInputSchema = z.object({
   // AgentCore decides: a new runtime gets the Region's default (V2 in most
   // Regions since November 2026) and an existing one keeps its version.
   agentCoreRuntimePlatformVersion: z.enum(['V1', 'V2']).nullish(),
+  // CPU architecture of the AgentCore Runtimes. Unset, they run on ARM64.
+  // X86_64 needs platform version V2, and cannot be changed in place: changing
+  // it replaces the runtimes.
+  agentCoreRuntimeArchitecture: z.enum(['ARM64', 'X86_64']).nullish(),
   // Research Agent Core Runtime
   researchAgentEnabled: z.boolean().default(false),
   createResearchAgentFargate: z.boolean().default(false),
@@ -272,6 +276,16 @@ const baseStackInputSchema = z.object({
 
 // Common Validator with refine
 export const stackInputSchema = baseStackInputSchema
+  .refine(
+    (data) =>
+      data.agentCoreRuntimeArchitecture !== 'X86_64' ||
+      data.agentCoreRuntimePlatformVersion === 'V2',
+    {
+      message:
+        "agentCoreRuntimeArchitecture 'X86_64' requires agentCoreRuntimePlatformVersion 'V2'",
+      path: ['agentCoreRuntimeArchitecture'],
+    }
+  )
   .refine(
     (data) => {
       // If searchApiKey is provided, searchEngine must also be provided

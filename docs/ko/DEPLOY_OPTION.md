@@ -599,6 +599,8 @@ AgentCore 사용 사례를 활성화하려면 `docker` 명령을 실행할 수 �
 > ```
 >
 > 이 명령을 실행하면 호스트 Linux 커널에 임시 구성 변경이 이루어집니다. Binary Format Miscellaneous (binfmt_misc)에 QEMU 에뮬레이터 사용자 정의 핸들러를 등록하여 ARM 컨테이너 이미지 빌드를 가능하게 합니다. 구성은 재부팅 후 원래 상태로 돌아가므로 재배포 전에 명령을 다시 실행해야 합니다.
+>
+> 또는 `agentCoreRuntimeArchitecture: 'X86_64'`(`agentCoreRuntimePlatformVersion: 'V2'` 필요)를 지정하면 Runtime 이미지를 x86_64용으로 빌드하므로 이 명령이 필요 없습니다.
 
 **[parameter.ts](/packages/cdk/parameter.ts) 편집**
 
@@ -680,6 +682,13 @@ V2는 준비된 에이전트의 스냅샷에서 각 세션을 시작하므로 �
 > - V2는 Runtime을 생성하거나 업데이트할 때마다 스냅샷을 만들기 때문에, 배포 시 Runtime 생성·업데이트에 몇 분이 걸립니다.
 > - V2를 사용할 수 있는 리전은 [AWS 공식 문서](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html)를 확인하세요.
 > - `V2`에서 `V1`로 되돌릴 수도 있습니다. 전환하면 Runtime이 그 자리에서 업데이트됩니다.
+
+`agentCoreRuntimeArchitecture`(`ARM64` 또는 `X86_64`)로 Runtime의 CPU 아키텍처를 지정합니다. 지정하지 않으면 ARM64입니다. `X86_64`는 V2에서만 사용할 수 있으므로 `agentCoreRuntimePlatformVersion: 'V2'`와 함께 지정하세요. x86_64 머신에서 배포하는 경우 `X86_64`로 하면 ARM64 이미지를 에뮬레이션으로 빌드할 필요가 없습니다.
+
+> [!NOTE]
+>
+> - 아키텍처는 나중에 변경할 수 없습니다. 변경하면 Runtime이 다시 만들어집니다.
+> - `X86_64`를 사용할 수 있는 리전은 [AWS 공식 문서](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)를 확인하세요.
 
 **[parameter.ts](/packages/cdk/parameter.ts) 편집**
 

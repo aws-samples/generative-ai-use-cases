@@ -19,7 +19,10 @@ import {
 } from '@aws-cdk/aws-bedrock-agentcore-alpha';
 import { BucketInfo } from 'generative-ai-use-cases';
 import {
+  AgentCoreRuntimeArchitecture,
   AgentCoreRuntimePlatformVersion,
+  runtimeImagePlatform,
+  setRuntimeArchitecture,
   setRuntimePlatformVersion,
 } from '../utils/agent-core-runtime';
 import * as path from 'path';
@@ -34,6 +37,7 @@ export interface ResearchAgentCoreProps {
   // Domains excluded from every web search, enforced by the runtime's tool
   webSearchExcludeDomains?: string[];
   runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
+  runtimeArchitecture?: AgentCoreRuntimeArchitecture | null;
 }
 
 export class ResearchAgentCore extends Construct {
@@ -41,6 +45,7 @@ export class ResearchAgentCore extends Construct {
   private readonly _runtime: Runtime;
   private readonly _role: Role;
   private readonly runtimePlatformVersion?: AgentCoreRuntimePlatformVersion | null;
+  private readonly runtimeArchitecture?: AgentCoreRuntimeArchitecture | null;
 
   constructor(scope: Construct, id: string, props: ResearchAgentCoreProps) {
     super(scope, id);
@@ -54,6 +59,7 @@ export class ResearchAgentCore extends Construct {
       webSearchExcludeDomains,
     } = props;
     this.runtimePlatformVersion = props.runtimePlatformVersion;
+    this.runtimeArchitecture = props.runtimeArchitecture;
 
     // Create bucket
     this._fileBucket = new Bucket(this, 'ResearchAgentFileBucket', {
@@ -124,7 +130,8 @@ export class ResearchAgentCore extends Construct {
     const runtime = new Runtime(this, 'ResearchAgentCoreRuntime', {
       runtimeName: `GenUResearchRuntime${env}`,
       agentRuntimeArtifact: AgentRuntimeArtifact.fromAsset(
-        path.join(__dirname, '../../lambda-python/research-agent-core-runtime')
+        path.join(__dirname, '../../lambda-python/research-agent-core-runtime'),
+        { platform: runtimeImagePlatform(this.runtimeArchitecture) }
       ),
       executionRole: this._role,
       networkConfiguration: RuntimeNetworkConfiguration.usingPublicNetwork(),
@@ -132,6 +139,7 @@ export class ResearchAgentCore extends Construct {
       environmentVariables,
     });
     setRuntimePlatformVersion(runtime, this.runtimePlatformVersion);
+    setRuntimeArchitecture(runtime, this.runtimeArchitecture);
     return runtime;
   }
 

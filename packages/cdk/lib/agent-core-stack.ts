@@ -42,6 +42,7 @@ export class AgentCoreStack extends Stack {
         webSearchExcludeDomains:
           params.agentBuilderWebSearchExcludeDomains ?? undefined,
         runtimePlatformVersion: params.agentCoreRuntimePlatformVersion,
+        runtimeArchitecture: params.agentCoreRuntimeArchitecture,
       });
 
       // Outputs read by GenerativeAiUseCasesStack via StackOutputs, also across Regions (only if values exist)
