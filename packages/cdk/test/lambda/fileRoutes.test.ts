@@ -3,7 +3,7 @@ import { RecordedMessage } from 'generative-ai-use-cases';
 import { handler as downloadHandler } from '../../lambda/getFileDownloadSignedUrl';
 import { handler as deleteHandler } from '../../lambda/deleteFile';
 import { handler as createMessagesHandler } from '../../lambda/createMessages';
-import { handler as startTranscriptionHandler } from '../../lambda/startTranscription';
+import { startTranscriptionJob } from '../../lambda/transcribeJobs';
 import { handler as deleteShareIdHandler } from '../../lambda/deleteShareId';
 import {
   batchCreateMessages,
@@ -257,7 +257,7 @@ describe('routes that take a file of the caller', () => {
     const ALICE_AUDIO = 'alice/u1/audio.mp3';
     const start = (audioUrl: string) =>
       invokeHandler(
-        startTranscriptionHandler,
+        startTranscriptionJob,
         event({
           user: 'alice',
           body: { audioUrl, speakerLabel: false, maxSpeakers: 1 },

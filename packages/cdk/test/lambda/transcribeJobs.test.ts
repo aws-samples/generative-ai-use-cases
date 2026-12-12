@@ -4,10 +4,12 @@ process.env.AUDIO_BUCKET_NAME = 'audio-bucket';
 process.env.TRANSCRIPT_BUCKET_NAME = 'transcript-bucket';
 process.env.AWS_REGION = 'us-east-1';
 
-import { handler as startHandler } from '../../lambda/startTranscription';
-import { handler as resultHandler } from '../../lambda/getTranscription';
-import { handler as listHandler } from '../../lambda/listTranscribeJobs';
-import { handler as deleteHandler } from '../../lambda/deleteTranscribeJob';
+import {
+  deleteTranscriptionJob,
+  getTranscriptionResult,
+  listTranscriptionJobs,
+  startTranscriptionJob,
+} from '../../lambda/transcribeJobs';
 import * as repository from '../../lambda/meetingMinutes/repository';
 import { InvokeParams, invokeHandler } from './api/testApp';
 
@@ -81,7 +83,7 @@ beforeEach(() => {
 describe('startTranscription', () => {
   const start = (body: object) =>
     invokeHandler(
-      startHandler,
+      startTranscriptionJob,
       event({ method: 'POST', body: { speakerLabel: false, ...body } })
     );
 
@@ -157,7 +159,10 @@ describe('startTranscription', () => {
 
 describe('getTranscription', () => {
   const result = () =>
-    invokeHandler(resultHandler, event({ path: { jobName: 'test-job' } }));
+    invokeHandler(
+      getTranscriptionResult,
+      event({ path: { jobName: 'test-job' } })
+    );
 
   const completedJob = {
     TranscriptionJobStatus: 'COMPLETED',
@@ -287,7 +292,7 @@ describe('getTranscription', () => {
 describe('deleteTranscribeJob', () => {
   const remove = () =>
     invokeHandler(
-      deleteHandler,
+      deleteTranscriptionJob,
       event({ method: 'DELETE', path: { jobName: 'job-1' } })
     );
   const finishedJob = { ...job, status: 'COMPLETED' };
@@ -363,7 +368,7 @@ describe('listTranscribeJobs', () => {
       { ...job, status: 'COMPLETED' },
     ]);
 
-    const res = await invokeHandler(listHandler, event({}));
+    const res = await invokeHandler(listTranscriptionJobs, event({}));
 
     expect(JSON.parse(res.body)).toEqual({
       jobs: [{ ...job, status: 'COMPLETED' }],
@@ -382,7 +387,7 @@ describe('listTranscribeJobs', () => {
     });
     mockS3Send.mockResolvedValue({});
 
-    const res = await invokeHandler(listHandler, event({}));
+    const res = await invokeHandler(listTranscriptionJobs, event({}));
 
     expect(JSON.parse(res.body).jobs[0].status).toBe('COMPLETED');
     expect(mocked.updateTranscribeJobStatus).toHaveBeenCalledWith({
@@ -398,7 +403,7 @@ describe('listTranscribeJobs', () => {
     mocked.listTranscribeJobs.mockResolvedValue([job]);
     mockTranscribeSend.mockRejectedValue(new Error('throttled'));
 
-    const res = await invokeHandler(listHandler, event({}));
+    const res = await invokeHandler(listTranscriptionJobs, event({}));
 
     expect(res.statusCode).toBe(200);
     expect(JSON.parse(res.body).jobs).toEqual([job]);
