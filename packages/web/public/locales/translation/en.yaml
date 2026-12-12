@@ -531,6 +531,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: Builder
   remove_from_sidebar: Remove from sidebar
+  resize_sections: Resize the sections (drag; double-click to reset)
   resize_sidebar: Resize sidebar
   tools: Tools
   use_cases: Use Cases
@@ -1218,7 +1219,7 @@ transcribe:
   job_list: Jobs
   job_no_jobs: No transcription jobs
   job_result_error: Failed to load the transcript
-  job_result_expired: The transcript has passed its retention period and was deleted.
+  job_result_expired: The transcript has been deleted.
   job_show_result: Show result
   job_status_COMPLETED: Completed
   job_status_FAILED: Failed
@@ -1230,7 +1231,7 @@ transcribe:
   reconnect_failed: Transcription stopped because reconnection failed. Please start the transcription again
   reconnecting: Transcription connection was interrupted. Reconnecting automatically
   result_placeholder: Speech recognition results will be displayed here
-  retention_notice: Audio is deleted when transcription ends. Each job shows until when its result is kept.
+  retention_notice: Audio is deleted when transcription ends. Results are kept until the job is deleted; a job with a retention period shows its date.
   screen_audio: Screen Audio
   screen_audio_error: Screen Audio Error
   screen_audio_notice: >-

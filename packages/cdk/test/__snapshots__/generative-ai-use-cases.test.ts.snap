@@ -6864,6 +6864,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
                 ],
               ],
             },
+            "FILE_EXPIRATION_DAYS": "",
             "GUARDRAIL_IDENTIFIER": {
               "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
             },
@@ -6897,7 +6898,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
             },
-            "TRANSCRIBE_RETENTION_DAYS": "7",
             "TRANSCRIPT_BUCKET_NAME": {
               "Ref": "TranscribeTranscriptBucketE67CAF92",
             },
@@ -15059,10 +15059,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Value": "genu",
           },
         ],
-        "TimeToLiveSpecification": {
-          "AttributeName": "ttl",
-          "Enabled": true,
-        },
       },
       "Type": "AWS::DynamoDB::Table",
       "UpdateReplacePolicy": "Delete",
@@ -16297,15 +16293,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
               "ServerSideEncryptionByDefault": {
                 "SSEAlgorithm": "AES256",
               },
-            },
-          ],
-        },
-        "LifecycleConfiguration": {
-          "Rules": [
-            {
-              "ExpirationInDays": 7,
-              "Id": "ExpireTranscript",
-              "Status": "Enabled",
             },
           ],
         },
@@ -20342,6 +20329,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
                 ],
               ],
             },
+            "FILE_EXPIRATION_DAYS": "",
             "GUARDRAIL_IDENTIFIER": {
               "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
             },
@@ -20375,7 +20363,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
             },
-            "TRANSCRIBE_RETENTION_DAYS": "7",
             "TRANSCRIPT_BUCKET_NAME": {
               "Ref": "TranscribeTranscriptBucketE67CAF92",
             },
@@ -29349,10 +29336,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Value": "genu",
           },
         ],
-        "TimeToLiveSpecification": {
-          "AttributeName": "ttl",
-          "Enabled": true,
-        },
       },
       "Type": "AWS::DynamoDB::Table",
       "UpdateReplacePolicy": "Delete",
@@ -30533,15 +30516,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
               "ServerSideEncryptionByDefault": {
                 "SSEAlgorithm": "AES256",
               },
-            },
-          ],
-        },
-        "LifecycleConfiguration": {
-          "Rules": [
-            {
-              "ExpirationInDays": 7,
-              "Id": "ExpireTranscript",
-              "Status": "Enabled",
             },
           ],
         },

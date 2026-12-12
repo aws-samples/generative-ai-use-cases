@@ -12,8 +12,6 @@ import { Construct } from 'constructs';
 import { ISecurityGroup, IVpc } from 'aws-cdk-lib/aws-ec2';
 
 export interface TranscribeProps {
-  /** Days a transcription result is kept (`transcribeRetentionDays`) */
-  readonly retentionDays: number;
   readonly userPool: UserPool;
   readonly idPool: IdentityPool;
   readonly allowedIpV4AddressRanges?: string[] | null;
@@ -55,14 +53,8 @@ export class Transcribe extends Construct {
       autoDeleteObjects: true,
       enforceSSL: true,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
-      // The same number of days as the job records in the main table, which
-      // are the only way to reach a result again.
-      lifecycleRules: [
-        {
-          id: 'ExpireTranscript',
-          expiration: Duration.days(props.retentionDays),
-        },
-      ],
+      // Results are kept until the user deletes the job. `fileExpirationDays`
+      // adds an expiration rule (see `expireUserFiles`).
     });
 
     this.audioBucket = audioBucket;

@@ -19,7 +19,6 @@ import * as cognito from 'aws-cdk-lib/aws-cognito';
 import { ICertificate } from 'aws-cdk-lib/aws-certificatemanager';
 import { ProcessedStackInput } from './stack-input';
 import { expireUserFiles } from './utils/file-expiration';
-import { transcribeRetentionDays } from '@generative-ai-use-cases/common';
 import {
   InterfaceVpcEndpoint,
   IVpc,
@@ -222,11 +221,7 @@ export class GenerativeAiUseCasesStack extends Stack {
     }
 
     // Transcribe
-    const transcribeRetentionDaysValue = transcribeRetentionDays(
-      params.fileExpirationDays
-    );
     const transcribe = new Transcribe(this, 'Transcribe', {
-      retentionDays: transcribeRetentionDaysValue,
       userPool: auth.userPool,
       idPool: auth.idPool,
       allowedIpV4AddressRanges: params.allowedIpV4AddressRanges,
@@ -292,7 +287,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       // Transcribe
       audioBucket: transcribe.audioBucket,
       transcriptBucket: transcribe.transcriptBucket,
-      transcribeRetentionDays: transcribeRetentionDaysValue,
+      fileExpirationDays: params.fileExpirationDays,
       // Speech to Speech
       speechToSpeechTaskFunctionArn:
         speechToSpeech.speechToSpeechTaskFunctionArn,

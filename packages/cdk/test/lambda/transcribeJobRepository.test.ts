@@ -6,9 +6,9 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import {
-  transcribeJobTtlSeconds,
   createTranscribeJob,
   deleteTranscribeJob,
+  fileExpirationDays,
   listTranscribeJobs,
   updateTranscribeJobStatus,
 } from '../../lambda/meetingMinutes/repository';
@@ -18,12 +18,19 @@ jest.mock('uuid', () => ({ v7: () => 'test-uuid' }));
 
 const ddbSend = jest.spyOn(DynamoDBDocumentClient.prototype, 'send');
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 beforeEach(() => {
   ddbSend.mockReset();
   jest.useRealTimers();
+  delete process.env.FILE_EXPIRATION_DAYS;
 });
 
-const item = (jobName: string, createdAt: number, ttl: number) => ({
+afterAll(() => {
+  delete process.env.FILE_EXPIRATION_DAYS;
+});
+
+const item = (jobName: string, createdAt: number) => ({
   id: 'transcribeJob#u1',
   createdDate: `transcribeJob#${jobName}`,
   jobName,
@@ -31,12 +38,25 @@ const item = (jobName: string, createdAt: number, ttl: number) => ({
   status: 'COMPLETED',
   speakerLabel: false,
   createdAt,
-  ttl,
+});
+
+describe('fileExpirationDays', () => {
+  test.each(['', 'abc', '0', '-2', '1.5'])(
+    'treats the setting %j as not set',
+    (value) => {
+      process.env.FILE_EXPIRATION_DAYS = value;
+      expect(fileExpirationDays()).toBeUndefined();
+    }
+  );
+
+  test('reads whole days', () => {
+    process.env.FILE_EXPIRATION_DAYS = '30';
+    expect(fileExpirationDays()).toBe(30);
+  });
 });
 
 describe('createTranscribeJob', () => {
-  test('keys the record by user and expires it with the transcript', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
+  test('keys the record by user and keeps it when files do not expire', async () => {
     ddbSend.mockResolvedValueOnce({} as never);
 
     const job = await createTranscribeJob({
@@ -48,53 +68,31 @@ describe('createTranscribeJob', () => {
     });
 
     const command = ddbSend.mock.calls[0][0] as PutCommand;
-    const expectedTtl =
-      Math.floor(new Date('2026-01-01T00:00:00Z').getTime() / 1000) +
-      transcribeJobTtlSeconds();
     expect(command.input.Item).toMatchObject({
       id: 'transcribeJob#u1',
       createdDate: 'transcribeJob#job-1',
-      ttl: expectedTtl,
     });
-    expect(job.expiresAt).toBe(expectedTtl);
-    // One week unless the stack sets a shorter retention
-    expect(transcribeJobTtlSeconds()).toBe(604800);
+    expect(job.expiresAt).toBeUndefined();
   });
 
-  test('follows the retention days the stack sets', async () => {
+  test('shows when the result expires under fileExpirationDays', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-01-01T00:00:00Z'));
-    process.env.TRANSCRIBE_RETENTION_DAYS = '3';
+    process.env.FILE_EXPIRATION_DAYS = '3';
     ddbSend.mockResolvedValueOnce({} as never);
 
-    try {
-      const job = await createTranscribeJob({
-        userId: 'u1',
-        jobName: 'job-1',
-        fileName: 'a.mp3',
-        status: 'IN_PROGRESS',
-        speakerLabel: false,
-      });
+    const job = await createTranscribeJob({
+      userId: 'u1',
+      jobName: 'job-1',
+      fileName: 'a.mp3',
+      status: 'IN_PROGRESS',
+      speakerLabel: false,
+    });
 
-      const created = Math.floor(
-        new Date('2026-01-01T00:00:00Z').getTime() / 1000
-      );
-      expect(job.expiresAt).toBe(created + 3 * 24 * 60 * 60);
-    } finally {
-      delete process.env.TRANSCRIBE_RETENTION_DAYS;
-    }
+    const created = Math.floor(
+      new Date('2026-01-01T00:00:00Z').getTime() / 1000
+    );
+    expect(job.expiresAt).toBe(created + 3 * 24 * 60 * 60);
   });
-
-  test.each(['', 'abc', '0', '-2'])(
-    'falls back to 7 days for the setting %j',
-    (value) => {
-      process.env.TRANSCRIBE_RETENTION_DAYS = value;
-      try {
-        expect(transcribeJobTtlSeconds()).toBe(7 * 24 * 60 * 60);
-      } finally {
-        delete process.env.TRANSCRIBE_RETENTION_DAYS;
-      }
-    }
-  );
 
   test('stores the language when one was chosen', async () => {
     ddbSend.mockResolvedValueOnce({} as never);
@@ -112,7 +110,9 @@ describe('createTranscribeJob', () => {
     expect(stored.languageCode).toBe('ja-JP');
   });
 
-  test('never stores transcript text, nor an undefined attribute', async () => {
+  test('stores neither transcript text, an expiry, nor an undefined attribute', async () => {
+    // The expiry follows the current setting, so it is not stored
+    process.env.FILE_EXPIRATION_DAYS = '3';
     ddbSend.mockResolvedValueOnce({} as never);
 
     await createTranscribeJob({
@@ -134,23 +134,15 @@ describe('createTranscribeJob', () => {
         'jobName',
         'speakerLabel',
         'status',
-        'ttl',
       ].sort()
     );
   });
 });
 
 describe('listTranscribeJobs', () => {
-  test('queries only the caller partition, newest first, without expired jobs', async () => {
-    jest.useFakeTimers().setSystemTime(new Date('2026-01-10T00:00:00Z'));
-    const now = Math.floor(Date.now() / 1000);
+  test('queries only the caller partition, newest first', async () => {
     ddbSend.mockResolvedValueOnce({
-      Items: [
-        item('old', 1_000, now + 100),
-        item('new', 2_000, now + 100),
-        // DynamoDB can still return an item after its TTL has passed
-        item('expired', 3_000, now - 1),
-      ],
+      Items: [item('old', 1_000), item('new', 2_000)],
     } as never);
 
     const jobs = await listTranscribeJobs('u1');
@@ -160,16 +152,70 @@ describe('listTranscribeJobs', () => {
       ':id': 'transcribeJob#u1',
     });
     expect(jobs.map((job) => job.jobName)).toEqual(['new', 'old']);
+    // Nothing expires without fileExpirationDays
+    expect(ddbSend).toHaveBeenCalledTimes(1);
+  });
+
+  test('drops and deletes jobs past fileExpirationDays', async () => {
+    const now = new Date('2026-01-10T00:00:00Z').getTime();
+    jest.useFakeTimers().setSystemTime(now);
+    process.env.FILE_EXPIRATION_DAYS = '3';
+    ddbSend
+      .mockResolvedValueOnce({
+        Items: [
+          item('recent', now - DAY_MS),
+          item('expired', now - 4 * DAY_MS),
+        ],
+      } as never)
+      .mockResolvedValueOnce({} as never);
+
+    const jobs = await listTranscribeJobs('u1');
+
+    expect(jobs.map((job) => job.jobName)).toEqual(['recent']);
+    const deleted = ddbSend.mock.calls[1][0] as DeleteCommand;
+    expect(deleted.input.Key).toEqual({
+      id: 'transcribeJob#u1',
+      createdDate: 'transcribeJob#expired',
+    });
+  });
+
+  test('applies a shorter setting to jobs recorded before it', async () => {
+    // The bucket's lifecycle rule applies to existing results too
+    const now = new Date('2026-01-10T00:00:00Z').getTime();
+    jest.useFakeTimers().setSystemTime(now);
+    process.env.FILE_EXPIRATION_DAYS = '1';
+    ddbSend
+      .mockResolvedValueOnce({ Items: [item('a', now - 2 * DAY_MS)] } as never)
+      .mockResolvedValueOnce({} as never);
+
+    expect(await listTranscribeJobs('u1')).toEqual([]);
+  });
+
+  test('still lists the rest when deleting an expired job fails', async () => {
+    const now = new Date('2026-01-10T00:00:00Z').getTime();
+    jest.useFakeTimers().setSystemTime(now);
+    process.env.FILE_EXPIRATION_DAYS = '3';
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    ddbSend
+      .mockResolvedValueOnce({
+        Items: [item('recent', now), item('expired', now - 4 * DAY_MS)],
+      } as never)
+      .mockRejectedValueOnce(new Error('throttled') as never);
+
+    const jobs = await listTranscribeJobs('u1');
+
+    expect(jobs.map((job) => job.jobName)).toEqual(['recent']);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   test('follows pagination', async () => {
-    const far = Math.floor(Date.now() / 1000) + 1000;
     ddbSend
       .mockResolvedValueOnce({
-        Items: [item('a', 1, far)],
+        Items: [item('a', 1)],
         LastEvaluatedKey: { id: 'x' },
       } as never)
-      .mockResolvedValueOnce({ Items: [item('b', 2, far)] } as never);
+      .mockResolvedValueOnce({ Items: [item('b', 2)] } as never);
 
     const jobs = await listTranscribeJobs('u1');
 

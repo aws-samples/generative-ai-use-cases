@@ -327,13 +327,15 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
                 }`}>
                 <div className="min-w-0">
                   <div className="truncate">{job.fileName}</div>
-                  <div className="text-xs text-gray-500">
-                    {t('transcribe.job_expires', {
-                      date: new Date(job.expiresAt * 1000).toLocaleDateString(
-                        i18n.resolvedLanguage
-                      ),
-                    })}
-                  </div>
+                  {job.expiresAt !== undefined && (
+                    <div className="text-xs text-gray-500">
+                      {t('transcribe.job_expires', {
+                        date: new Date(job.expiresAt * 1000).toLocaleDateString(
+                          i18n.resolvedLanguage
+                        ),
+                      })}
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span

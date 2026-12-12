@@ -2,7 +2,6 @@ import {
   MeetingMinutesCustomPrompt,
   TranscribeJob,
 } from 'generative-ai-use-cases';
-import { DEFAULT_TRANSCRIBE_RETENTION_DAYS } from '@generative-ai-use-cases/common';
 import { v7 as uuidv7 } from 'uuid';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import {
@@ -147,20 +146,28 @@ export const deleteMeetingMinutesCustomPrompt = async (
 // The partition key carries the user's Cognito sub, so every read and delete
 // is scoped to the caller by construction: a job name from another user finds
 // nothing. Only metadata is stored. The transcript stays in the Transcribe
-// output bucket, which expires after the same number of days
-// (`TRANSCRIBE_RETENTION_DAYS`, set by the stack from `fileExpirationDays`).
+// output bucket.
+//
+// A job is kept until the user deletes it. When `fileExpirationDays` is set,
+// the output bucket deletes results after that many days, and a job past the
+// same number of days is dropped from the list. The expiry is worked out from
+// the current setting each time rather than stored with the job, so a changed
+// setting applies to old jobs the same way the bucket's lifecycle rule does.
 
 const SECONDS_PER_DAY = 24 * 60 * 60;
 
-// Seconds a job record is kept. Read when a job is recorded, not at load time,
-// so the value follows the deployed setting.
-export const transcribeJobTtlSeconds = (): number => {
-  const days = Number(process.env.TRANSCRIBE_RETENTION_DAYS);
-  return (
-    (Number.isFinite(days) && days > 0
-      ? days
-      : DEFAULT_TRANSCRIBE_RETENTION_DAYS) * SECONDS_PER_DAY
-  );
+// `fileExpirationDays` of the deployment, or undefined when files are kept
+export const fileExpirationDays = (): number | undefined => {
+  const days = Number(process.env.FILE_EXPIRATION_DAYS);
+  return Number.isInteger(days) && days > 0 ? days : undefined;
+};
+
+// Epoch seconds after which a job's result is deleted, or undefined when kept
+const transcribeJobExpiresAt = (createdAt: number): number | undefined => {
+  const days = fileExpirationDays();
+  return days === undefined
+    ? undefined
+    : Math.floor(createdAt / 1000) + days * SECONDS_PER_DAY;
 };
 
 const transcribeJobPartitionKey = (userId: string) => `transcribeJob#${userId}`;
@@ -175,19 +182,24 @@ type TranscribeJobItem = {
   languageCode?: string;
   speakerLabel: boolean;
   createdAt: number;
-  // TTL attribute of the table, in epoch seconds
-  ttl: number;
 };
 
-const toTranscribeJob = (item: TranscribeJobItem): TranscribeJob => ({
-  jobName: item.jobName,
-  fileName: item.fileName,
-  status: item.status,
-  languageCode: item.languageCode,
-  speakerLabel: item.speakerLabel,
-  createdAt: item.createdAt,
-  expiresAt: item.ttl,
-});
+const toTranscribeJob = (item: TranscribeJobItem): TranscribeJob => {
+  const expiresAt = transcribeJobExpiresAt(item.createdAt);
+  return {
+    jobName: item.jobName,
+    fileName: item.fileName,
+    status: item.status,
+    languageCode: item.languageCode,
+    speakerLabel: item.speakerLabel,
+    createdAt: item.createdAt,
+    ...(expiresAt === undefined ? {} : { expiresAt }),
+  };
+};
+
+// True when the job's result has passed `fileExpirationDays`
+export const isTranscribeJobExpired = (job: TranscribeJob): boolean =>
+  job.expiresAt !== undefined && job.expiresAt <= Math.floor(Date.now() / 1000);
 
 export const createTranscribeJob = async ({
   userId,
@@ -215,7 +227,6 @@ export const createTranscribeJob = async ({
     ...(languageCode ? { languageCode } : {}),
     speakerLabel,
     createdAt,
-    ttl: Math.floor(createdAt / 1000) + transcribeJobTtlSeconds(),
   };
 
   await dynamoDbDocument.send(
@@ -246,10 +257,17 @@ export const listTranscribeJobs = async (
     exclusiveStartKey = res.LastEvaluatedKey;
   } while (exclusiveStartKey);
 
-  // DynamoDB expires items lazily, so a job past its time can still be listed
-  const now = Math.floor(Date.now() / 1000);
+  // A job whose result the bucket has deleted leaves the list and the table
+  const expired = jobs.filter(isTranscribeJobExpired);
+  await Promise.all(
+    expired.map((job) =>
+      deleteTranscribeJob(userId, job.jobName).catch((error) =>
+        console.warn('Failed to remove expired job %s:', job.jobName, error)
+      )
+    )
+  );
   return jobs
-    .filter((job) => job.expiresAt > now)
+    .filter((job) => !isTranscribeJobExpired(job))
     .sort((a, b) => b.createdAt - a.createdAt);
 };
 

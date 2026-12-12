@@ -20,9 +20,6 @@ export class Database extends Construct {
         type: ddb.AttributeType.STRING,
       },
       billingMode: ddb.BillingMode.PAY_PER_REQUEST,
-      // Items that carry `ttl` (epoch seconds) expire on their own. Only the
-      // transcription job records set it; chats and the rest are kept.
-      timeToLiveAttribute: 'ttl',
     });
 
     table.addGlobalSecondaryIndex({

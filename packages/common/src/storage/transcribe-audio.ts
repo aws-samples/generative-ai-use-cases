@@ -53,20 +53,3 @@ export const transcribeAudioKeyFromUrl = (
   const location = parseS3ObjectUrl(url);
   return location && location.bucket === audioBucket ? location.key : null;
 };
-
-/** Days a transcription result is kept when `fileExpirationDays` is not set. */
-export const DEFAULT_TRANSCRIBE_RETENTION_DAYS = 7;
-
-/**
- * Days a transcription result and its job list entry are kept.
- *
- * One value feeds both the lifecycle rule of the result bucket and the
- * time-to-live of the job record. With two separate values, a shorter
- * `fileExpirationDays` would delete the result while the list still offered it.
- */
-export const transcribeRetentionDays = (
-  fileExpirationDays?: number | null
-): number =>
-  fileExpirationDays
-    ? Math.min(DEFAULT_TRANSCRIBE_RETENTION_DAYS, fileExpirationDays)
-    : DEFAULT_TRANSCRIBE_RETENTION_DAYS;

@@ -369,6 +369,7 @@ drawer:
   generative_ai: (Generative AI)
   mode_builder: Trình tạo
   remove_from_sidebar: Xóa khỏi thanh bên
+  resize_sections: Đổi chiều cao các phần (kéo; nhấp đúp để đặt lại)
   resize_sidebar: Điều chỉnh độ rộng thanh bên
   tools: Công cụ
   use_cases: Use case
@@ -852,7 +853,7 @@ transcribe:
   job_list: Danh sách tác vụ
   job_no_jobs: Không có tác vụ phiên âm
   job_result_error: Không thể tải kết quả phiên âm
-  job_result_expired: Kết quả phiên âm đã quá thời hạn lưu và đã bị xóa.
+  job_result_expired: Kết quả phiên âm đã bị xóa.
   job_show_result: Hiển thị kết quả
   job_status_COMPLETED: Hoàn tất
   job_status_FAILED: Thất bại
@@ -864,7 +865,7 @@ transcribe:
   reconnect_failed: Phiên âm đã dừng vì kết nối lại thất bại. Vui lòng bắt đầu phiên âm lại
   reconnecting: Kết nối phiên âm bị gián đoạn. Đang tự động kết nối lại
   result_placeholder: Kết quả nhận dạng giọng nói sẽ được hiển thị ở đây
-  retention_notice: Âm thanh bị xóa khi phiên âm kết thúc. Mỗi tác vụ hiển thị thời hạn lưu kết quả.
+  retention_notice: Âm thanh bị xóa khi phiên âm kết thúc. Kết quả được lưu cho đến khi xóa tác vụ. Nếu có thời hạn lưu, ngày sẽ hiển thị ở mỗi tác vụ.
   screen_audio: Âm thanh màn hình
   screen_audio_error: Lỗi âm thanh màn hình
   screen_audio_notice: 'Đối với Windows: Chọn tab "Toàn bộ màn hình" và bật "Chia sẻ âm thanh hệ thống".<br/>Đối với Mac: Chọn "Chrome Tab" và bật "Also share tab audio".<br/>Chrome và Edge hoạt động. Firefox không hoạt động.'

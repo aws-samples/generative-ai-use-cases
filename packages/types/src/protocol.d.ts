@@ -233,8 +233,10 @@ export type TranscribeJob = {
   speakerLabel: boolean;
   // Epoch milliseconds
   createdAt: number;
-  // Epoch seconds after which the job and its result are gone
-  expiresAt: number;
+  // Epoch seconds after which the job and its result are deleted. Absent when
+  // `fileExpirationDays` is not set and the job is kept until the user
+  // deletes it.
+  expiresAt?: number;
 };
 
 export type ListTranscribeJobsResponse = {
