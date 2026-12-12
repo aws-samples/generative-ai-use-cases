@@ -27613,6 +27613,35 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "Type": "AWS::CloudFront::ResponseHeadersPolicy",
       "UpdateReplacePolicy": "Delete",
     },
+    "ApiSpaRoutingFunction4C6B5E71": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AutoPublish": true,
+        "FunctionCode": "var STATIC_DIRS = [\\"assets\\",\\"images\\",\\"locales\\",\\"geojson\\"];
+function handler(event) {
+  var request = event.request;
+  var first = request.uri.split('/')[1] || '';
+  if (first.indexOf('.') === -1 && STATIC_DIRS.indexOf(first) === -1) {
+    request.uri = '/index.html';
+  }
+  return request;
+}
+",
+        "FunctionConfig": {
+          "Comment": "us-east-1GenerativeAiUseCaRoutingFunctionD08A48DA",
+          "Runtime": "cloudfront-js-2.0",
+        },
+        "Name": "us-east-1GenerativeAiUseCaRoutingFunctionD08A48DA",
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::CloudFront::Function",
+      "UpdateReplacePolicy": "Delete",
+    },
     "ApiWafAssociation": {
       "DeletionPolicy": "Delete",
       "Properties": {
@@ -27659,21 +27688,20 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       },
       "Properties": {
         "DistributionConfig": {
-          "CustomErrorResponses": [
-            {
-              "ErrorCode": 403,
-              "ResponseCode": 200,
-              "ResponsePagePath": "/index.html",
-            },
-            {
-              "ErrorCode": 404,
-              "ResponseCode": 200,
-              "ResponsePagePath": "/index.html",
-            },
-          ],
           "DefaultCacheBehavior": {
             "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
             "Compress": true,
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "ApiSpaRoutingFunction4C6B5E71",
+                    "FunctionARN",
+                  ],
+                },
+              },
+            ],
             "ResponseHeadersPolicyId": {
               "Ref": "ApiSecurityHeadersPolicyA2894EB4",
             },
