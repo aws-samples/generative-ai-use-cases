@@ -33,7 +33,7 @@ const AuthWithUserpool: React.FC<Props> = (props) => {
   });
 
   I18n.putVocabularies(translations);
-  I18n.setLanguage(i18n.language === 'ja' ? 'ja' : 'en');
+  I18n.setLanguage(i18n.resolvedLanguage === 'ja' ? 'ja' : 'en');
 
   return (
     <Authenticator
