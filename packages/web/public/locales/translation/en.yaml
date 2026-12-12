@@ -531,6 +531,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: Builder
   remove_from_sidebar: Remove from sidebar
+  resize_sections: Resize the sections (drag; double-click to reset)
   resize_sidebar: Resize sidebar
   tools: Tools
   use_cases: Use Cases
