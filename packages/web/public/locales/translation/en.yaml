@@ -219,6 +219,11 @@ chat:
   save: Save
   saved_system_prompts: Saved System Prompts
   search_by_title: Search by title
+  search_history_content: Search titles and messages
+  search_history_empty: No matching chats
+  search_history_error: Could not search chat history. Try again.
+  search_history_more: Search older chats
+  search_history_retry: Retry
   set_default_system_prompt: Start new chats with this system prompt
   settings: Apply
   share: Share
