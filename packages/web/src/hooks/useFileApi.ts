@@ -5,6 +5,7 @@ import {
   GetFileDownloadSignedUrlRequest,
   GetFileDownloadSignedUrlResponse,
   DeleteFileResponse,
+  ListMyFilesResponse,
 } from 'generative-ai-use-cases';
 import {
   USER_FILE_PREFIX,
@@ -56,6 +57,11 @@ const useFileApi = () => {
         params: { key },
       });
     },
+    /** The caller's own files (My Files), fetched while `enabled`. */
+    listMyFiles: (enabled: boolean) =>
+      http.get<ListMyFilesResponse>(enabled ? 'file/list' : null, {
+        revalidateOnFocus: false,
+      }),
     getS3Uri: (s3Url: string) => {
       const location = parseS3ObjectUrl(s3Url);
       return location ? `s3://${location.bucket}/${location.key}` : s3Url;

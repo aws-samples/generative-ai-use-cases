@@ -207,6 +207,24 @@ export type DeleteFileRequest = {
 };
 export type DeleteFileResponse = null;
 
+/** A file in My Files: a chat attachment or a file an agent made. */
+export type MyFile = {
+  /** S3 URL (`s3://bucket/key`), passed to `GET /file/url` to download it. */
+  uri: string;
+  name: string;
+  kind: 'attachment' | 'agentOutput';
+  size: number;
+  /** ISO 8601 */
+  lastModified: string;
+};
+
+/** `GET /file/list`: the caller's own files, newest first. */
+export type ListMyFilesResponse = {
+  files: MyFile[];
+  /** True when there were more files than the list shows. */
+  truncated: boolean;
+};
+
 export type StartTranscriptionRequest = {
   audioUrl: string;
   speakerLabel: boolean;
@@ -297,6 +315,12 @@ export type GetSharedChatResponse = {
 export type GetFileUploadSignedUrlRequest = {
   filename?: string;
   mediaFormat: string;
+  /**
+   * `attachment` (the default): a file the user attaches in a chat, listed in
+   * My Files. `media`: an upload the user did not choose as a file, such as
+   * a frame of video analysis, not listed.
+   */
+  purpose?: 'attachment' | 'media';
 };
 
 export type GetFileUploadSignedUrlResponse = string;

@@ -600,6 +600,29 @@ model:
   parameters:
     reasoning_budget: 推理预算
     reasoning_effort: 思考深度
+my_files:
+  attach: 附加
+  attach_error: 无法附加文件。请重试。
+  description: 您之前附加的文件和智能体生成的文件。选择后可附加到此对话。
+  download: 下载
+  download_error: 无法下载文件。请重试。
+  download_file: '下载 {{name}}'
+  empty: 还没有文件。在聊天中附加的文件和智能体生成的文件会显示在这里。
+  from_computer: 从电脑
+  from_my_files: 从我的文件
+  kind: 类型
+  kind_agent_output: 智能体输出
+  kind_all: 全部
+  kind_attachment: 附件
+  load_error: 无法加载文件列表。
+  loading: 正在加载…
+  no_match: 没有符合条件的文件。
+  not_accepted: 此界面（模型）不支持附加此类文件
+  search_placeholder: 按文件名筛选
+  selected: '已选择 {{count}} 个'
+  title: 我的文件
+  too_large: '超过 {{max}}MB 的文件请从电脑附加'
+  truncated: '显示最新的 {{max}} 个文件。'
 navigation:
   agentChat: Agent聊天
   chat: 聊天

@@ -696,6 +696,29 @@ model:
   parameters:
     reasoning_budget: Token budget for extended thinking
     reasoning_effort: Thinking effort level
+my_files:
+  attach: Đính kèm
+  attach_error: Không thể đính kèm tệp. Vui lòng thử lại.
+  description: Các tệp bạn đã đính kèm trước đây và các tệp do tác tử tạo ra. Chọn để đính kèm vào cuộc trò chuyện này.
+  download: Tải xuống
+  download_error: Không thể tải xuống tệp. Vui lòng thử lại.
+  download_file: 'Tải xuống {{name}}'
+  empty: Chưa có tệp nào. Các tệp bạn đính kèm trong trò chuyện và các tệp do tác tử tạo ra sẽ hiển thị ở đây.
+  from_computer: Từ máy tính
+  from_my_files: Từ Tệp của tôi
+  kind: Loại
+  kind_agent_output: Đầu ra của tác tử
+  kind_all: Tất cả
+  kind_attachment: Tệp đính kèm
+  load_error: Không thể tải danh sách tệp.
+  loading: Đang tải…
+  no_match: Không có tệp nào phù hợp.
+  not_accepted: Màn hình (mô hình) này không hỗ trợ loại tệp này
+  search_placeholder: Lọc theo tên tệp
+  selected: 'Đã chọn {{count}}'
+  title: Tệp của tôi
+  too_large: 'Tệp lớn hơn {{max}}MB: vui lòng đính kèm từ máy tính'
+  truncated: 'Đang hiển thị {{max}} tệp mới nhất.'
 navigation:
   agentChat: Agent Chat
   chat: Chat
