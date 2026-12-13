@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
+import ReasoningSettingDialog from '../components/ReasoningSettingDialog';
+import useReasoningSetting from '../hooks/useReasoningSetting';
 import ChatMessage from '../components/ChatMessage';
 import Select from '../components/Select';
 import ScrollTopBottom from '../components/ScrollTopBottom';
@@ -77,6 +79,9 @@ const AgentCorePage: React.FC = () => {
   const { modelIds: availableModels, modelDisplayName } = MODELS;
   const modelId = getModelId();
 
+  const reasoningSetting = useReasoningSetting(modelId);
+  const [showSetting, setShowSetting] = useState(false);
+
   const [selectedArn, setSelectedArn] = useState('');
   const [sessionId] = useState(uuidv4());
 
@@ -137,6 +142,7 @@ const AgentCorePage: React.FC = () => {
         sessionId,
         prompt: content,
         files: filesToSend,
+        modelParameters: reasoningSetting.overrideModelParameters,
       });
       setContent('');
       clearFiles();
@@ -153,6 +159,7 @@ const AgentCorePage: React.FC = () => {
     sessionId,
     clearFiles,
     uploadedFiles,
+    reasoningSetting.overrideModelParameters,
   ]);
 
   // Handle reset
@@ -368,10 +375,23 @@ const AgentCorePage: React.FC = () => {
             fileUpload={fileUpload}
             fileLimit={fileLimit}
             accept={accept}
+            reasoning={reasoningSetting.reasoningToggle}
+            onReasoningSwitched={reasoningSetting.onReasoningSwitched}
+            reasoningEnabled={reasoningSetting.reasoningEnabled}
+            setting={reasoningSetting.reasoning}
+            settingLabel={reasoningSetting.settingLabel}
+            onSetting={() => setShowSetting(true)}
             canStop={writing}
           />
         </div>
       </div>
+      <ReasoningSettingDialog
+        isOpen={showSetting}
+        modelId={modelId}
+        modelParameters={reasoningSetting.overrideModelParameters}
+        onChange={reasoningSetting.setAndRememberModelParameters}
+        onClose={() => setShowSetting(false)}
+      />
     </>
   );
 };

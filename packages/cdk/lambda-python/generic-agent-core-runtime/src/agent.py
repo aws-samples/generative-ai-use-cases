@@ -11,7 +11,7 @@ from strands import Agent as StrandsAgent
 from strands.models import BedrockModel
 
 from . import sandbox
-from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
+from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_reasoning_request_fields, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .document_search import make_document_search_tool
 from .tools import ToolManager
 from .types import Message, ModelInfo
@@ -116,6 +116,11 @@ class AgentManager:
             max_tokens = get_max_tokens(model_id)
             if max_tokens:
                 bedrock_model_params["max_tokens"] = max_tokens
+
+            # "Think deeply" from the chat screen, as the chat applies it
+            reasoning_fields = get_reasoning_request_fields(model_info)
+            if reasoning_fields:
+                bedrock_model_params["additional_request_fields"] = reasoning_fields
 
             # Only enable caching for officially supported models
             if supports_prompt_cache(model_id):

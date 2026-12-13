@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
 import useChat from '../hooks/useChat';
@@ -23,9 +17,9 @@ import ScrollTopBottom from '../components/ScrollTopBottom';
 import useFollow from '../hooks/useFollow';
 import useChatPreferences, {
   pickInitialModelId,
-  sanitizeReasoningConfig,
 } from '../hooks/useChatPreferences';
 import useDropOverlay from '../hooks/useDropOverlay';
+import useReasoningSetting from '../hooks/useReasoningSetting';
 import usePreventNavigation from '../hooks/usePreventNavigation';
 import { PiShareFatFill, PiX } from 'react-icons/pi';
 import ButtonIcon from '../components/ButtonIcon';
@@ -40,12 +34,7 @@ import { getPrompter } from '../prompts';
 import { withCurrentDate } from '../utils/currentDate';
 import queryString from 'query-string';
 import useFiles from '../hooks/useFiles';
-import { effortLabel } from '../utils/reasoningEffort';
-import {
-  AdditionalModelRequestFields,
-  FileLimit,
-  SystemContext,
-} from 'generative-ai-use-cases';
+import { FileLimit, SystemContext } from 'generative-ai-use-cases';
 import ModelParameters from '../components/ModelParameters';
 import {
   AcceptedDotExtensions,
@@ -114,8 +103,6 @@ const useChatPageState = create<StateType>((set) => {
     },
   };
 });
-
-const DEFAULT_REASONING_BUDGET = 4096; // Claude 3.7 Sonnet recommended minimum value
 
 const ChatPage: React.FC = () => {
   const {
@@ -191,23 +178,17 @@ const ChatPage: React.FC = () => {
   const prompter = useMemo(() => {
     return getPrompter(modelId);
   }, [modelId]);
+  const { modelId: savedModelId, setModelId: saveModelId } =
+    useChatPreferences();
   const {
-    modelId: savedModelId,
-    setModelId: saveModelId,
-    setReasoningConfig: saveReasoningConfig,
-  } = useChatPreferences();
-  // Start from the reasoning settings the user last chose (#923). The effect
-  // below still adapts the type to the selected model's capabilities.
-  const [overrideModelParameters, setOverrideModelParameters] =
-    useState<AdditionalModelRequestFields>(() => ({
-      reasoningConfig: {
-        type: 'disabled',
-        budgetTokens: DEFAULT_REASONING_BUDGET,
-        ...sanitizeReasoningConfig(
-          useChatPreferences.getState().reasoningConfig
-        ),
-      },
-    }));
+    overrideModelParameters,
+    setAndRememberModelParameters,
+    reasoning,
+    reasoningToggle,
+    reasoningEnabled,
+    onReasoningSwitched,
+    settingLabel,
+  } = useReasoningSetting(modelId);
   const [showSetting, setShowSetting] = useState(false);
   const { t } = useTranslation();
   const [forceExpandPromptList, setForceExpandPromptList] = useState<
@@ -258,97 +239,8 @@ const ChatPage: React.FC = () => {
     () => ({ ...fileLimit, previousFileCount }),
     [fileLimit, previousFileCount]
   );
-  const reasoning = useMemo(() => {
-    return MODELS.getModelMetadata(modelId).flags.reasoning ?? false;
-  }, [modelId]);
-  const adaptiveThinking = useMemo(() => {
-    return MODELS.getModelMetadata(modelId).flags.adaptiveThinking ?? false;
-  }, [modelId]);
-  const adaptiveThinkingAlwaysOn = useMemo(() => {
-    return (
-      MODELS.getModelMetadata(modelId).flags.adaptiveThinkingAlwaysOn ?? false
-    );
-  }, [modelId]);
-  const xhighEffort = useMemo(() => {
-    return MODELS.getModelMetadata(modelId).flags.xhighEffort ?? false;
-  }, [modelId]);
-  const reasoningEnabled = useMemo(() => {
-    return (
-      overrideModelParameters.reasoningConfig.type === 'enabled' ||
-      overrideModelParameters.reasoningConfig.type === 'adaptive'
-    );
-  }, [overrideModelParameters]);
   // Currently, the settings modal is only used with the reasoning option
-  const setting = useMemo(() => {
-    return reasoning;
-  }, [reasoning]);
-
-  // Whether reasoning was force-enabled by an always-on model while the
-  // user had it disabled, so the disabled state can be restored later
-  const reasoningForcedByAlwaysOn = useRef(false);
-
-  // When model changes, update reasoning type if reasoning is already enabled.
-  // For models whose adaptive thinking is always on (e.g. Claude Sonnet 5),
-  // reasoning is force-enabled while the model is selected, and the user's
-  // original disabled state is restored when switching away.
-  useEffect(() => {
-    // Wait for the model. Before it is set the flags are all false, and
-    // normalizing against them would turn a restored 'xhigh' into 'high'.
-    if (!modelId) return;
-    setOverrideModelParameters((prev) => {
-      const config = prev.reasoningConfig;
-      const enabled = config.type === 'enabled' || config.type === 'adaptive';
-
-      let newType = config.type;
-      if (adaptiveThinkingAlwaysOn) {
-        if (!enabled) {
-          reasoningForcedByAlwaysOn.current = true;
-        }
-        newType = 'adaptive';
-      } else if (reasoningForcedByAlwaysOn.current) {
-        reasoningForcedByAlwaysOn.current = false;
-        newType = 'disabled';
-      } else if (enabled) {
-        newType = adaptiveThinking ? 'adaptive' : 'enabled';
-      }
-
-      // A model without xhigh gets high. Back on a model with xhigh, the
-      // user's saved xhigh comes back: the high was only this adjustment.
-      const savedEffort = sanitizeReasoningConfig(
-        useChatPreferences.getState().reasoningConfig
-      ).effort;
-      const newEffort =
-        config.effort === 'xhigh' && !xhighEffort
-          ? 'high'
-          : config.effort === 'high' && xhighEffort && savedEffort === 'xhigh'
-            ? 'xhigh'
-            : config.effort;
-      if (config.type === newType && config.effort === newEffort) {
-        return prev;
-      }
-      return {
-        ...prev,
-        reasoningConfig: { ...config, type: newType, effort: newEffort },
-      };
-    });
-  }, [modelId, adaptiveThinking, adaptiveThinkingAlwaysOn, xhighEffort]);
-
-  // Apply a reasoning change the user made and remember it (#923). Only
-  // explicit changes are saved; the per-model adjustments above are not, so
-  // a value the user chose (e.g. 'xhigh') is not overwritten by a model that
-  // cannot use it. When an always-on model forced reasoning on, the user's
-  // own "disabled" is stored instead.
-  const setAndRememberModelParameters = useCallback(
-    (params: AdditionalModelRequestFields) => {
-      setOverrideModelParameters(params);
-      saveReasoningConfig(
-        reasoningForcedByAlwaysOn.current
-          ? { ...params.reasoningConfig, type: 'disabled' }
-          : params.reasoningConfig
-      );
-    },
-    [saveReasoningConfig]
-  );
+  const setting = reasoning;
 
   // Only an explicit pick is remembered (#1391); a model chosen by default or
   // by a URL parameter does not replace the user's choice.
@@ -648,31 +540,6 @@ const ChatPage: React.FC = () => {
     }
   };
 
-  const onReasoningSwitched = useCallback(() => {
-    if (reasoningEnabled) {
-      setAndRememberModelParameters({
-        ...overrideModelParameters,
-        reasoningConfig: {
-          ...overrideModelParameters.reasoningConfig,
-          type: 'disabled',
-        },
-      });
-    } else {
-      setAndRememberModelParameters({
-        ...overrideModelParameters,
-        reasoningConfig: {
-          ...overrideModelParameters.reasoningConfig,
-          type: adaptiveThinking ? 'adaptive' : 'enabled',
-        },
-      });
-    }
-  }, [
-    reasoningEnabled,
-    adaptiveThinking,
-    overrideModelParameters,
-    setAndRememberModelParameters,
-  ]);
-
   const onDropFiles = useCallback(
     (files: File[]) => uploadFiles(files, chatFileLimit, accept),
     [uploadFiles, chatFileLimit, accept]
@@ -857,20 +724,14 @@ const ChatPage: React.FC = () => {
             fileUpload={fileUpload}
             fileLimit={chatFileLimit}
             accept={accept}
-            reasoning={reasoning && !adaptiveThinkingAlwaysOn}
+            reasoning={reasoningToggle}
             onReasoningSwitched={onReasoningSwitched}
             reasoningEnabled={reasoningEnabled}
             modelId={modelId}
             onModelChange={onChangeModel}
             modelOptions={modelOptions}
             setting={setting}
-            settingLabel={
-              setting &&
-              adaptiveThinking &&
-              overrideModelParameters.reasoningConfig.type !== 'disabled'
-                ? effortLabel(overrideModelParameters.reasoningConfig.effort)
-                : undefined
-            }
+            settingLabel={settingLabel}
             onSetting={() => {
               setShowSetting(true);
             }}

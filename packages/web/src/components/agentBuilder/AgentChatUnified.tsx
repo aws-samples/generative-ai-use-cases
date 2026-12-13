@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
 import InputChatContent from '../InputChatContent';
+import ReasoningSettingDialog from '../ReasoningSettingDialog';
+import useReasoningSetting from '../../hooks/useReasoningSetting';
 import ChatMessage from '../ChatMessage';
 import ScrollTopBottom from '../ScrollTopBottom';
 import useFollow from '../../hooks/useFollow';
@@ -135,6 +137,27 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     return accept.length > 0;
   }, [accept]);
 
+  // "Think deeply", as in the chat
+  const reasoningSetting = useReasoningSetting(modelId);
+  const [showSetting, setShowSetting] = useState(false);
+  const reasoningInputProps = {
+    reasoning: reasoningSetting.reasoningToggle,
+    onReasoningSwitched: reasoningSetting.onReasoningSwitched,
+    reasoningEnabled: reasoningSetting.reasoningEnabled,
+    setting: reasoningSetting.reasoning,
+    settingLabel: reasoningSetting.settingLabel,
+    onSetting: () => setShowSetting(true),
+  };
+  const reasoningSettingDialog = (
+    <ReasoningSettingDialog
+      isOpen={showSetting}
+      modelId={modelId}
+      modelParameters={reasoningSetting.overrideModelParameters}
+      onChange={reasoningSetting.setAndRememberModelParameters}
+      onClose={() => setShowSetting(false)}
+    />
+  );
+
   const handleSendMessage = useCallback(async () => {
     if (!chatContent.trim() || chatLoading) return;
 
@@ -163,6 +186,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
         prompt: chatContent,
         files: filesToSend,
         modelId,
+        modelParameters: reasoningSetting.overrideModelParameters,
       });
 
       setChatContent('');
@@ -184,6 +208,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     sessionId,
     uploadedFiles,
     clearFiles,
+    reasoningSetting.overrideModelParameters,
   ]);
 
   const handleResetChat = useCallback(() => {
@@ -413,7 +438,9 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
               fileLimit={fileLimit}
               accept={accept}
               fullWidth={true}
+              {...reasoningInputProps}
             />
+            {reasoningSettingDialog}
           </div>
         </div>
       </div>
@@ -457,8 +484,10 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
           fileUpload={fileUpload}
           fileLimit={fileLimit}
           accept={accept}
+          {...reasoningInputProps}
         />
       </div>
+      {reasoningSettingDialog}
     </div>
   );
 };
