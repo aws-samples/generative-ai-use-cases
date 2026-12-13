@@ -818,6 +818,11 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     displayName: 'GPT-6.2 Astra',
     defaultParams: OPENAI_DEFAULT_PARAMS,
   }),
+  ...withPrefixes('openai.gpt-6.3-astra', ['global', 'us'], {
+    flags: MODEL_FEATURE.TEXT_IMAGE_NO_SAMPLING,
+    displayName: 'GPT-6.3 Astra',
+    defaultParams: OPENAI_DEFAULT_PARAMS,
+  }),
   ...withPrefixes('openai.gpt-5.5', ['global', 'us'], {
     flags: MODEL_FEATURE.TEXT_IMAGE_NO_SAMPLING,
     displayName: 'GPT-5.5',
