@@ -1,5 +1,5 @@
 import {
-  USER_FILE_PREFIX,
+  isCurrentLayoutKey,
   isNormalizedKey,
   parseS3ObjectUrl,
   userFilePrefix,
@@ -173,7 +173,7 @@ export const planMigration = (input: PlanInput): Plan => {
   const legacyFile = (url: string) => {
     const location = parseS3ObjectUrl(url);
     if (!location || !sourceBuckets.has(location.bucket)) return null;
-    if (location.key.startsWith(USER_FILE_PREFIX)) return null;
+    if (isCurrentLayoutKey(location.key)) return null;
     return location;
   };
 

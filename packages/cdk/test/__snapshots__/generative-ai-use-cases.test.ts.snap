@@ -6850,9 +6850,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
                 ],
               ],
             },
-            "AUDIO_BUCKET_NAME": {
-              "Ref": "TranscribeAudioBucket39DFF290",
-            },
             "AWS_LAMBDA_EXEC_WRAPPER": "/opt/bootstrap",
             "BUCKET_NAME": {
               "Ref": "APIFileBucket8FB29855",
@@ -6887,6 +6884,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
                 ],
               ],
             },
+            "FILE_EXPIRATION_DAYS": "",
             "GUARDRAIL_IDENTIFIER": {
               "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
             },
@@ -6920,9 +6918,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
-            },
-            "TRANSCRIPT_BUCKET_NAME": {
-              "Ref": "TranscribeTranscriptBucketE67CAF92",
             },
             "USECASE_ID_INDEX_NAME": "UseCaseIdIndexName",
             "USECASE_TABLE_NAME": {
@@ -7248,146 +7243,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
                         ],
                       },
                       "/index/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetObject*",
-                "s3:GetBucket*",
-                "s3:List*",
-                "s3:DeleteObject*",
-                "s3:PutObject",
-                "s3:PutObjectLegalHold",
-                "s3:PutObjectRetention",
-                "s3:PutObjectTagging",
-                "s3:PutObjectVersionTagging",
-                "s3:Abort*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::GetAtt": [
-                    "TranscribeAudioBucket39DFF290",
-                    "Arn",
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::GetAtt": [
-                          "TranscribeAudioBucket39DFF290",
-                          "Arn",
-                        ],
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:Abort*",
-                "s3:DeleteObject*",
-                "s3:PutObject*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeAudioBucket39DFF290",
-                      },
-                    ],
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeAudioBucket39DFF290",
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetObject*",
-                "s3:GetBucket*",
-                "s3:List*",
-                "s3:DeleteObject*",
-                "s3:PutObject",
-                "s3:PutObjectLegalHold",
-                "s3:PutObjectRetention",
-                "s3:PutObjectTagging",
-                "s3:PutObjectVersionTagging",
-                "s3:Abort*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::GetAtt": [
-                    "TranscribeTranscriptBucketE67CAF92",
-                    "Arn",
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::GetAtt": [
-                          "TranscribeTranscriptBucketE67CAF92",
-                          "Arn",
-                        ],
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetBucket*",
-                "s3:GetObject*",
-                "s3:List*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeTranscriptBucketE67CAF92",
-                      },
-                    ],
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeTranscriptBucketE67CAF92",
-                      },
-                      "/*",
                     ],
                   ],
                 },
@@ -13059,6 +12914,16 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
               ],
               "ExposedHeaders": [],
               "MaxAge": 3000,
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 1,
+              "Id": "ExpireTranscriptionAudio",
+              "Prefix": "transient/transcription-audio/",
+              "Status": "Enabled",
             },
           ],
         },
@@ -20334,9 +20199,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
                 ],
               ],
             },
-            "AUDIO_BUCKET_NAME": {
-              "Ref": "TranscribeAudioBucket39DFF290",
-            },
             "AWS_LAMBDA_EXEC_WRAPPER": "/opt/bootstrap",
             "BUCKET_NAME": {
               "Ref": "APIFileBucket8FB29855",
@@ -20371,6 +20233,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
                 ],
               ],
             },
+            "FILE_EXPIRATION_DAYS": "",
             "GUARDRAIL_IDENTIFIER": {
               "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
             },
@@ -20404,9 +20267,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
             "TABLE_NAME": {
               "Ref": "DatabaseTableF104A135",
-            },
-            "TRANSCRIPT_BUCKET_NAME": {
-              "Ref": "TranscribeTranscriptBucketE67CAF92",
             },
             "USECASE_ID_INDEX_NAME": "UseCaseIdIndexName",
             "USECASE_TABLE_NAME": {
@@ -20702,146 +20562,6 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
                         ],
                       },
                       "/index/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetObject*",
-                "s3:GetBucket*",
-                "s3:List*",
-                "s3:DeleteObject*",
-                "s3:PutObject",
-                "s3:PutObjectLegalHold",
-                "s3:PutObjectRetention",
-                "s3:PutObjectTagging",
-                "s3:PutObjectVersionTagging",
-                "s3:Abort*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::GetAtt": [
-                    "TranscribeAudioBucket39DFF290",
-                    "Arn",
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::GetAtt": [
-                          "TranscribeAudioBucket39DFF290",
-                          "Arn",
-                        ],
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:Abort*",
-                "s3:DeleteObject*",
-                "s3:PutObject*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeAudioBucket39DFF290",
-                      },
-                    ],
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeAudioBucket39DFF290",
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetObject*",
-                "s3:GetBucket*",
-                "s3:List*",
-                "s3:DeleteObject*",
-                "s3:PutObject",
-                "s3:PutObjectLegalHold",
-                "s3:PutObjectRetention",
-                "s3:PutObjectTagging",
-                "s3:PutObjectVersionTagging",
-                "s3:Abort*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::GetAtt": [
-                    "TranscribeTranscriptBucketE67CAF92",
-                    "Arn",
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      {
-                        "Fn::GetAtt": [
-                          "TranscribeTranscriptBucketE67CAF92",
-                          "Arn",
-                        ],
-                      },
-                      "/*",
-                    ],
-                  ],
-                },
-              ],
-            },
-            {
-              "Action": [
-                "s3:GetBucket*",
-                "s3:GetObject*",
-                "s3:List*",
-              ],
-              "Effect": "Allow",
-              "Resource": [
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeTranscriptBucketE67CAF92",
-                      },
-                    ],
-                  ],
-                },
-                {
-                  "Fn::Join": [
-                    "",
-                    [
-                      "arn:aws:s3:::",
-                      {
-                        "Ref": "TranscribeTranscriptBucketE67CAF92",
-                      },
-                      "/*",
                     ],
                   ],
                 },
@@ -26483,6 +26203,16 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
               ],
               "ExposedHeaders": [],
               "MaxAge": 3000,
+            },
+          ],
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "ExpirationInDays": 1,
+              "Id": "ExpireTranscriptionAudio",
+              "Prefix": "transient/transcription-audio/",
+              "Status": "Enabled",
             },
           ],
         },
