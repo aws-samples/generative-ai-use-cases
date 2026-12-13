@@ -9,6 +9,8 @@ type Props = BaseProps & {
   children: React.ReactNode;
   onClose?: () => void;
   help?: string;
+  /** Width of the dialog; max-w-2xl when left out */
+  panelClassName?: string;
 };
 
 const ModalDialog: React.FC<Props> = (props) => {
@@ -46,7 +48,8 @@ const ModalDialog: React.FC<Props> = (props) => {
                 leave="ease-in duration-200"
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95">
-                <Dialog.Panel className="w-full max-w-2xl rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all">
+                <Dialog.Panel
+                  className={`w-full ${props.panelClassName ?? 'max-w-2xl'} rounded-2xl bg-white p-6 text-left align-middle shadow-xl transition-all`}>
                   <Dialog.Title
                     as="h3"
                     className="text-aws-font-color flex items-center border-b pb-2 text-lg font-medium leading-6">

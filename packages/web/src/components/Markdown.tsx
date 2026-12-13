@@ -12,7 +12,7 @@ import { default as ReactMarkdown } from 'react-markdown';
 import type { ExtraProps } from 'react-markdown';
 import type { ComponentProps } from 'react';
 import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
+import remarkMath from 'remark-math-extended';
 import rehypeKatex from 'rehype-katex';
 import remarkBreaks from 'remark-breaks';
 import remarkHtmlBreaks from '../utils/remarkHtmlBreaks';
@@ -367,7 +367,9 @@ const Markdown = memo(
           remarkPlugins={[
             remarkGfm,
             remarkBreaks,
-            remarkMath,
+            // \( \) and \[ \] as well as $$. A single $ stays text, so prices
+            // such as "$20 and $200" do not turn into math.
+            [remarkMath, { singleDollarTextMath: false }],
             remarkHtmlBreaks,
           ]}
           rehypePlugins={[rehypeKatex]}

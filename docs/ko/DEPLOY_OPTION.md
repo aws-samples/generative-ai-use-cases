@@ -303,8 +303,8 @@ S3 버킷에 RAG 파일을 업로드한 경우 백업하고 재배포 후 다시
 
 필터 설정은 [packages/common/src/custom/rag-knowledge-base.ts](/packages/common/src/custom/rag-knowledge-base.ts)에서 구성할 수 있습니다. 필요에 따라 사용자 정의하세요.
 
-- `dynamicFilters`: 애플리케이션 측에서 동적으로 필터를 생성하고 적용합니다. (예: 부서와 같은 사용자 속성을 기반으로 필터 생성 및 적용) 현재 Claude Sonnet 3.5만 지원합니다. (할당량으로 인해 스로틀링이 발생할 수 있음) Cognito Groups 또는 SAML IdP Groups를 Attributes에 매핑하여 사용할 수도 있습니다. (자세한 내용은 [Microsoft Entra ID와 SAML 통합](./SAML_WITH_ENTRA_ID.md) 참조)
-- `implicitFilters`: 지정된 경우 LLM이 사용자 질문을 기반으로 지정된 메타데이터에 대한 필터를 생성하고 적용합니다. (예: 사용자 질문에 언급된 연도로 필터링하여 해당 연도의 데이터만 검색) 빈 배열인 경우 필터가 적용되지 않습니다.
+- `dynamicFilters`: 애플리케이션 측에서 동적으로 필터를 생성하고 적용합니다. (예: 부서와 같은 사용자 속성을 기반으로 필터 생성 및 적용) Cognito Groups 또는 SAML IdP Groups를 Attributes에 매핑하여 사용할 수도 있습니다. (자세한 내용은 [Microsoft Entra ID와 SAML 통합](./SAML_WITH_ENTRA_ID.md) 참조)
+- `implicitFilters`: 지정된 경우 LLM이 사용자 질문을 기반으로 지정된 메타데이터에 대한 필터를 생성하고 적용합니다. (예: 사용자 질문에 언급된 연도로 필터링하여 해당 연도의 데이터만 검색) 빈 배열인 경우 필터가 적용되지 않습니다. 필터를 생성하는 모델은 `ragKnowledgeBaseImplicitFilterModelId`(기본값은 `global.anthropic.claude-sonnet-5-5`)로 지정하며, `modelRegion` 지역에서 활성화된 Anthropic Claude 모델이어야 합니다. `ragKnowledgeBaseId`로 기존 Knowledge Base를 사용하는 경우 GenU가 Knowledge Base 서비스 역할을 생성하지 않으므로, 추론 프로파일을 지정할 때는 해당 프로파일에 대한 `bedrock:GetInferenceProfile` 권한을 서비스 역할에 추가하세요. (할당량으로 인해 스로틀링이 발생할 수 있음)
 - `hiddenStaticExplicitFilters`: 애플리케이션 수준에서 필터를 적용합니다. (예: 기밀로 분류된 데이터 제외)
 - `userDefinedExplicitFilters`: 애플리케이션 UI에 표시되는 필터를 정의합니다.
 
@@ -1215,6 +1215,13 @@ const envs: Record<string, Partial<StackInput>> = {
 
 ## 보안 관련 설정
 
+### 대화 기록 복원(특정 시점으로 복구)
+
+대화 기록의 DynamoDB 테이블(채팅, 메시지, 저장한 시스템 프롬프트, 공유 링크)에서는 특정 시점으로 복구(PITR)가 항상 활성화되어 있습니다. 실수로 삭제하거나 변경한 대화 기록을 최근 35일 이내의 원하는 시점 상태로 되돌릴 수 있습니다. 별도 설정은 필요 없습니다.
+
+> [!NOTE]
+> 복원하면 새 테이블이 생성됩니다(원래 테이블을 덮어쓰지 않습니다). GenU는 복원한 테이블로 자동 전환되지 않으므로 필요한 항목을 원래 테이블에 다시 써 넣으세요. 절차는 [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html)을 참조하세요. PITR은 테이블 크기에 따라 요금이 부과됩니다.
+
 ### 자체 가입 비활성화
 
 `selfSignUpEnabled`를 `false`로 설정합니다. (기본값은 `true`)
@@ -1268,6 +1275,30 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### 로그인 유지 기간 변경
+
+`cognitoRefreshTokenValidityDays`에 로그인한 후 다시 로그인해야 할 때까지의 일수를 지정합니다(1~3650, 기본값은 `null`). `null`이면 Cognito의 기본값인 30일이 적용됩니다.
+
+로그인한 동안 앱은 Cognito 리프레시 토큰으로 ID 토큰을 자동으로 갱신합니다. 이 일수는 리프레시 토큰의 유효 기간이며, 로그인한 시점부터 계산합니다(사용해도 연장되지 않습니다). 이동이나 퇴직으로 더 이상 사용하지 않아야 하는 사람이 다시 로그인하지 않고 계속 사용할 수 있는 기간을 줄일 수 있습니다.
+
+특정 사용자를 바로 중지하려면 Cognito에서 사용자를 비활성화하고 [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html)으로 리프레시 토큰을 무효화합니다. 이미 발급된 ID 토큰(유효 기간 1일)은 만료될 때까지 사용할 수 있는 경우가 있습니다.
+
+기간을 짧게 해도 변경 전에 발급된 리프레시 토큰은 원래 만료일(기본값 30일)까지 유효합니다. 새 기간은 변경 후 로그인할 때부터 적용됩니다. 이미 로그인한 사용자에게도 바로 적용하려면 변경 후 AdminUserGlobalSignOut으로 로그아웃시켜 주세요.
+
+**[parameter.ts](/packages/cdk/parameter.ts) 편집**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> 기간을 짧게 하면 그 기간마다 다시 로그인해야 합니다. 예를 들어 `1`로 설정하면 로그인 24시간 후에 작업 중이라도 다시 로그인을 요구합니다. 브라우저 확장 프로그램이 같은 사용자 풀 클라이언트를 사용하는 경우에도 마찬가지입니다.
+
 ### AWS WAF 제한 활성화
 
 #### IP 주소 제한
@@ -1309,6 +1340,15 @@ const envs: Record<string, Partial<StackInput>> = {
 ```bash
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
+
+### API 호출 기록(API Gateway 액세스 로그)
+
+GenU API(API Gateway) 호출은 항상 CloudWatch Logs에 기록되며 1년 동안 보관됩니다. 별도 설정은 필요 없습니다.
+
+호출마다 다음 항목이 JSON 한 줄로 기록됩니다: 요청 ID, 시각, 사용자(Cognito `sub`), 소스 IP 주소, User-Agent, HTTP 메서드, 리소스 경로, 경로, 상태 코드, 응답 크기, 오류 메시지.
+
+> [!NOTE]
+> 채팅 등의 응답(스트리밍)은 API Gateway를 거치지 않고 Lambda를 직접 호출하므로 이 로그에 남지 않습니다. 모델 호출은 [사용자별, 사용 사례별 사용 현황](#사용자별-사용-사례별-사용-현황)의 태그로 사용자와 연결할 수 있습니다. 로그 그룹은 GenU 스택과 함께 생성되며 스택을 삭제하면 함께 삭제됩니다. 1년보다 오래 보관해야 하는 경우 S3 등으로 내보내 주세요.
 
 ### SAML 인증
 

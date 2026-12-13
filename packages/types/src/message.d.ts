@@ -99,6 +99,10 @@ export type FileLimit = {
   // Documents attached earlier in the same conversation. They are sent again
   // with every message, so they count toward maxFileCount (#1685).
   previousFileCount?: number;
+  // PDFs do not count toward maxFileCount, for models whose FeatureFlags set
+  // pdfUncounted (#1921). Set by fileLimitForModel from the model, not by
+  // the screens.
+  pdfUncounted?: boolean;
   maxFileSizeMB: number;
   // PDFs only. Bedrock accepts larger PDFs than other documents, which stay
   // at maxFileSizeMB (#1334). Falls back to maxFileSizeMB when not set.

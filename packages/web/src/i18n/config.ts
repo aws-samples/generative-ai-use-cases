@@ -33,6 +33,8 @@ i18n
     fallbackLng: 'en', // The fallback language. This language is used if no specified language file exists.
     returnEmptyString: false, // Allow definition with empty strings
     supportedLngs: Object.keys(supportedLngs),
+    nonExplicitSupportedLngs: true,
+    load: 'languageOnly',
     debug: true, // Messages will be displayed in the development console if true
 
     // The default is `escapeValue: true`

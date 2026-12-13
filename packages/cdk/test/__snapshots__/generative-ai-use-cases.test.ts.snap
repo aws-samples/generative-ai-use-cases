@@ -3302,7 +3302,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 2`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 300,
       },
       "Type": "AWS::Lambda::Function",
@@ -4108,7 +4108,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 2`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 900,
       },
       "Type": "AWS::Lambda::Function",
@@ -4337,7 +4337,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 3`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -6128,7 +6128,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -6305,6 +6305,20 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         },
       },
       "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApiAccessLogD4E3089A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 365,
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiAccountF2C87424": {
@@ -6722,6 +6736,15 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         "APIApiAccountF2C87424",
       ],
       "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "APIApiAccessLogD4E3089A",
+              "Arn",
+            ],
+          },
+          "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"requestTime\\":\\"$context.requestTime\\",\\"user\\":\\"$context.authorizer.claims.sub\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"userAgent\\":\\"$context.identity.userAgent\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"responseLength\\":\\"$context.responseLength\\",\\"error\\":\\"$context.error.message\\"}",
+        },
         "DeploymentId": {
           "Ref": "APIApiDeployment3A502123d76f3347453215183c92b5385a7eecb7",
         },
@@ -6867,6 +6890,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "INDEX_ID": {
               "Ref": "RagKendraIndexFEF3924C",
             },
@@ -6931,7 +6955,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -12664,7 +12688,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -13081,7 +13105,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -13214,7 +13238,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -13353,6 +13377,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
@@ -13381,7 +13406,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -14736,7 +14761,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 900,
       },
       "Type": "AWS::Lambda::Function",
@@ -14917,6 +14942,10 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "KeyType": "RANGE",
           },
         ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+          "RecoveryPeriodInDays": 35,
+        },
         "Tags": [
           {
             "Key": "app",
@@ -15789,7 +15818,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -16743,7 +16772,7 @@ exports[`GenerativeAiUseCases matches the snapshot 2`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 300,
       },
       "Type": "AWS::Lambda::Function",
@@ -17549,7 +17578,7 @@ exports[`GenerativeAiUseCases matches the snapshot 2`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 900,
       },
       "Type": "AWS::Lambda::Function",
@@ -17778,7 +17807,7 @@ exports[`GenerativeAiUseCases matches the snapshot 3`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -19525,7 +19554,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -19672,6 +19701,20 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         },
       },
       "Type": "AWS::ApiGateway::Method",
+      "UpdateReplacePolicy": "Delete",
+    },
+    "APIApiAccessLogD4E3089A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 365,
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiAccountF2C87424": {
@@ -20089,6 +20132,15 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         "APIApiAccountF2C87424",
       ],
       "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "APIApiAccessLogD4E3089A",
+              "Arn",
+            ],
+          },
+          "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"requestTime\\":\\"$context.requestTime\\",\\"user\\":\\"$context.authorizer.claims.sub\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"userAgent\\":\\"$context.identity.userAgent\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"responseLength\\":\\"$context.responseLength\\",\\"error\\":\\"$context.error.message\\"}",
+        },
         "DeploymentId": {
           "Ref": "APIApiDeployment3A5021233d85dc67e0ccf2b4fce6653f7b4204dc",
         },
@@ -20187,6 +20239,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "INDEX_ID": {
               "Ref": "RagKendraIndexFEF3924C",
             },
@@ -20251,7 +20304,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -25954,7 +26007,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -26341,7 +26394,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -26444,7 +26497,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -26553,6 +26606,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             },
             "GUARDRAIL_VERSION": "DRAFT",
             "IMAGE_GENERATION_MODEL_IDS": "[{\\"modelId\\":\\"stability.stable-diffusion-xl-v1\\",\\"region\\":\\"us-east-1\\"}]",
+            "IMPLICIT_FILTER_MODEL_ARN": "arn:aws:bedrock:us-east-1:123456890123:inference-profile/global.anthropic.claude-sonnet-5-5",
             "KNOWLEDGE_BASE_ID": {
               "Fn::ImportValue": "RagKnowledgeBaseStack:ExportsOutputRefKnowledgeBaseD054384B",
             },
@@ -26581,7 +26635,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",
@@ -27343,6 +27397,35 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "Type": "AWS::CloudFront::ResponseHeadersPolicy",
       "UpdateReplacePolicy": "Delete",
     },
+    "ApiSpaRoutingFunction4C6B5E71": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "AutoPublish": true,
+        "FunctionCode": "var STATIC_DIRS = [\\"assets\\",\\"images\\",\\"locales\\",\\"geojson\\"];
+function handler(event) {
+  var request = event.request;
+  var first = request.uri.split('/')[1] || '';
+  if (first.indexOf('.') === -1 && STATIC_DIRS.indexOf(first) === -1) {
+    request.uri = '/index.html';
+  }
+  return request;
+}
+",
+        "FunctionConfig": {
+          "Comment": "us-east-1GenerativeAiUseCaRoutingFunctionD08A48DA",
+          "Runtime": "cloudfront-js-2.0",
+        },
+        "Name": "us-east-1GenerativeAiUseCaRoutingFunctionD08A48DA",
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::CloudFront::Function",
+      "UpdateReplacePolicy": "Delete",
+    },
     "ApiWafAssociation": {
       "DeletionPolicy": "Delete",
       "Properties": {
@@ -27389,21 +27472,20 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       },
       "Properties": {
         "DistributionConfig": {
-          "CustomErrorResponses": [
-            {
-              "ErrorCode": 403,
-              "ResponseCode": 200,
-              "ResponsePagePath": "/index.html",
-            },
-            {
-              "ErrorCode": 404,
-              "ResponseCode": 200,
-              "ResponsePagePath": "/index.html",
-            },
-          ],
           "DefaultCacheBehavior": {
             "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6",
             "Compress": true,
+            "FunctionAssociations": [
+              {
+                "EventType": "viewer-request",
+                "FunctionARN": {
+                  "Fn::GetAtt": [
+                    "ApiSpaRoutingFunction4C6B5E71",
+                    "FunctionARN",
+                  ],
+                },
+              },
+            ],
             "ResponseHeadersPolicyId": {
               "Ref": "ApiSecurityHeadersPolicyA2894EB4",
             },
@@ -28868,7 +28950,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Timeout": 900,
       },
       "Type": "AWS::Lambda::Function",
@@ -29049,6 +29131,10 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "KeyType": "RANGE",
           },
         ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+          "RecoveryPeriodInDays": 35,
+        },
         "Tags": [
           {
             "Key": "app",
@@ -29897,7 +29983,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "Arn",
           ],
         },
-        "Runtime": "nodejs22.x",
+        "Runtime": "nodejs24.x",
         "Tags": [
           {
             "Key": "app",

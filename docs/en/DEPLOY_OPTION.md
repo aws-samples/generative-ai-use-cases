@@ -314,8 +314,8 @@ After saving, wait a moment and try accessing again.
 
 Filter settings can be configured in [packages/common/src/custom/rag-knowledge-base.ts](/packages/common/src/custom/rag-knowledge-base.ts). Customize as needed.
 
-- `dynamicFilters`: Dynamically creates and applies filters on the application side. (Example: Creating and applying filters based on user attributes such as department) Currently only supports Claude Sonnet 3.5. (Throttling may occur due to quotas) You can also map Cognito Groups or SAML IdP Groups to Attributes for use. (See [SAML Integration with Microsoft Entra ID](./SAML_WITH_ENTRA_ID.md) for details)
-- `implicitFilters`: If specified, the LLM creates and applies filters for the specified metadata based on the user's question. (Example: Filtering by year mentioned in the user's question to search only data from that year) If an empty array, no filters are applied.
+- `dynamicFilters`: Dynamically creates and applies filters on the application side. (Example: Creating and applying filters based on user attributes such as department) You can also map Cognito Groups or SAML IdP Groups to Attributes for use. (See [SAML Integration with Microsoft Entra ID](./SAML_WITH_ENTRA_ID.md) for details)
+- `implicitFilters`: If specified, the LLM creates and applies filters for the specified metadata based on the user's question. (Example: Filtering by year mentioned in the user's question to search only data from that year) If an empty array, no filters are applied. The filter is built by the model in `ragKnowledgeBaseImplicitFilterModelId` (default `global.anthropic.claude-sonnet-5-5`), which must be an Anthropic Claude model enabled in the `modelRegion` region. When you use an existing Knowledge Base with `ragKnowledgeBaseId`, GenU does not create the Knowledge Base service role, so if you specify an inference profile, add `bedrock:GetInferenceProfile` for that profile to your Knowledge Base service role. (Throttling may occur due to quotas)
 - `hiddenStaticExplicitFilters`: Applies filters at the application level. (Example: Excluding data classified as secret)
 - `userDefinedExplicitFilters`: Defines filters displayed in the application UI.
 
@@ -1062,6 +1062,7 @@ This solution supports the following text generation models. `{global|us|eu}.mod
 "{global|us}.openai.gpt-5.6-terra",
 "{global|us}.openai.gpt-6.2-sol",
 "{global|us}.openai.gpt-6.2-astra",
+"{global|us}.openai.gpt-6.3-astra",
 "{global|us}.openai.gpt-5.5",
 "{global|us}.openai.gpt-5.4",
 "{global|us}.xai.grok-4.7",
@@ -1355,6 +1356,13 @@ packages/web/src/assets/your-logo.svg
 
 ## Security-Related Settings
 
+### Restore the Chat History (Point-in-Time Recovery)
+
+Point-in-time recovery (PITR) is always on for the DynamoDB table of the chat history (chats, messages, saved system prompts and shared links). Chat history that was deleted or changed by mistake can be restored to any point in the last 35 days. No setting is needed.
+
+> [!NOTE]
+> A restore creates a new table; it does not overwrite the original one. GenU does not switch to the restored table, so copy the items you need back to the original table. See [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). PITR is charged by the size of the table.
+
 ### Disable Self-Signup
 
 Set `selfSignUpEnabled` to `false`. (Default is `true`)
@@ -1408,6 +1416,30 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### Change How Long a Sign-in Lasts
+
+Set `cognitoRefreshTokenValidityDays` to the number of days after signing in until the user has to sign in again (1 to 3650, default `null`). With `null`, Cognito's default of 30 days applies.
+
+While signed in, the app keeps renewing its ID token with the Cognito refresh token. This number of days is the refresh token's validity, counted from the sign-in (using the app does not extend it). A shorter period shortens how long someone who no longer should use GenU (for example after a transfer or leaving the company) can keep using it without signing in again.
+
+To stop a particular user right away, disable the user in Cognito and invalidate their refresh tokens with [AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html). ID tokens already issued (valid for 1 day) may still work until they expire.
+
+A shorter period does not shorten the refresh tokens issued before the change: they stay valid until their original expiry (30 days by default). The new period applies from the next sign-in. To apply it to users who are already signed in, sign them out with AdminUserGlobalSignOut after the change.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> A shorter period makes users sign in again that often. For example, with `1` users are asked to sign in again 24 hours after signing in, even in the middle of their work. The same applies to the browser extension if it uses the same user pool client.
+
 ### Enable AWS WAF Restrictions
 
 #### IP Address Restrictions
@@ -1449,6 +1481,15 @@ When you specify any of `allowedIpV4AddressRanges`, `allowedIpV6AddressRanges`, 
 ```bash
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
+
+### API Call Records (API Gateway Access Logs)
+
+The calls to the GenU API (API Gateway) are always recorded in CloudWatch Logs and kept for one year. No setting is needed.
+
+Each call is recorded as one line of JSON with: the request ID, the time, the user (the Cognito `sub`), the source IP address, the User-Agent, the HTTP method, the resource path, the path, the status code, the response length and the error message.
+
+> [!NOTE]
+> The streamed answers of the chat and other use cases call Lambda directly, not through API Gateway, so they are not in this log. Their model calls can be tied to the user with the tags in [Usage by User and Use Case](#usage-by-user-and-use-case). The log group is created with the GenU stack and deleted with it. To keep the logs longer than one year, export them to S3 or elsewhere.
 
 ### SAML Authentication
 

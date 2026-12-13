@@ -20,6 +20,12 @@ export class Database extends Construct {
         type: ddb.AttributeType.STRING,
       },
       billingMode: ddb.BillingMode.PAY_PER_REQUEST,
+      // The chat history (chats, messages, system prompts and shares) can be
+      // restored to any point in the last 35 days
+      pointInTimeRecoverySpecification: {
+        pointInTimeRecoveryEnabled: true,
+        recoveryPeriodInDays: 35,
+      },
     });
 
     table.addGlobalSecondaryIndex({

@@ -122,18 +122,18 @@ export const buildRefUrl = (
   }
 };
 
-const getImplicitFilters = (): ImplicitFilterConfiguration | undefined => {
-  // Currently only supports Claude 3.5 Sonnet
-  const modelId = 'anthropic.claude-3-5-sonnet-20240620-v1:0';
+// The model of ragKnowledgeBaseImplicitFilterModelId
+const IMPLICIT_FILTER_MODEL_ARN: string | undefined =
+  process.env.IMPLICIT_FILTER_MODEL_ARN;
 
-  if (implicitFilters.length === 0) {
+const getImplicitFilters = (): ImplicitFilterConfiguration | undefined => {
+  if (implicitFilters.length === 0 || !IMPLICIT_FILTER_MODEL_ARN) {
     return undefined;
-  } else {
-    return {
-      metadataAttributes: implicitFilters,
-      modelArn: `arn:aws:bedrock:${process.env.MODEL_REGION}::foundation-model/${modelId}`,
-    };
   }
+  return {
+    metadataAttributes: implicitFilters,
+    modelArn: IMPLICIT_FILTER_MODEL_ARN,
+  };
 };
 
 const getExplicitFilters = async (

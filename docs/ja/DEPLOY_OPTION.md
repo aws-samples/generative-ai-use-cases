@@ -327,8 +327,8 @@ S3 バケット内にアップロードした RAG 用のファイルが存在す
 
 フィルターの設定は [packages/common/src/custom/rag-knowledge-base.ts](/packages/common/src/custom/rag-knowledge-base.ts) で行えます。必要に応じてカスタマイズしてご利用ください。
 
-- `dynamicFilters` : 動的にアプリケーション側でフィルタを作成して適用します。（例: ユーザーの部署などの属性に応じてフィルタを作成して適用する）現状 Claude Sonnet ３.5 のみ対応しています。（クォータによりスロットリングが発生することがあります）Cognito Group や SAML IdP の Group を Attribute にマッピングして利用することも可能です。（詳細は [Microsoft Entra ID と SAML 連携](./SAML_WITH_ENTRA_ID.md) を参照）
-- `implicitFilters` : 指定されている場合は LLM がユーザーの質問に応じて指定されたメタデータに対してフィルタを作成して適用します。 (例: ユーザーの質問に含まれる年をフィルターに指定して、その年のデータのみを検索する) 空配列の場合はフィルタは適用されません。
+- `dynamicFilters` : 動的にアプリケーション側でフィルタを作成して適用します。（例: ユーザーの部署などの属性に応じてフィルタを作成して適用する）Cognito Group や SAML IdP の Group を Attribute にマッピングして利用することも可能です。（詳細は [Microsoft Entra ID と SAML 連携](./SAML_WITH_ENTRA_ID.md) を参照）
+- `implicitFilters` : 指定されている場合は LLM がユーザーの質問に応じて指定されたメタデータに対してフィルタを作成して適用します。 (例: ユーザーの質問に含まれる年をフィルターに指定して、その年のデータのみを検索する) 空配列の場合はフィルタは適用されません。フィルタを作るモデルは `ragKnowledgeBaseImplicitFilterModelId` (デフォルトは `global.anthropic.claude-sonnet-5-5`) で指定します。`modelRegion` リージョンで有効化された Anthropic Claude のモデルを指定してください。`ragKnowledgeBaseId` で既存の Knowledge Base を使う場合は GenU が Knowledge Base のサービスロールを作らないため、推論プロファイルを指定するときはそのプロファイルへの `bedrock:GetInferenceProfile` をサービスロールに追加してください。（クォータによりスロットリングが発生することがあります）
 - `hiddenStaticExplicitFilters` : アプリケーションレベルで適用したいフィルタを適用します。（例: データの分類が秘密のデータは除外する）
 - `userDefinedExplicitFilters` : アプリケーションの UI にて表示されるフィルターを定義します。
 
@@ -1078,6 +1078,7 @@ const envs: Record<string, Partial<StackInput>> = {
 "{global|us}.openai.gpt-5.6-terra",
 "{global|us}.openai.gpt-6.2-sol",
 "{global|us}.openai.gpt-6.2-astra",
+"{global|us}.openai.gpt-6.3-astra",
 "{global|us}.openai.gpt-5.5",
 "{global|us}.openai.gpt-5.4",
 "{global|us}.xai.grok-4.7",
@@ -1370,6 +1371,13 @@ packages/web/src/assets/your-logo.svg
 
 ## セキュリティ関連設定
 
+### 会話履歴の復元（ポイントインタイムリカバリ）
+
+会話履歴の DynamoDB テーブル（チャット、メッセージ、保存したシステムプロンプト、共有リンク）では、ポイントインタイムリカバリ（PITR）が常に有効です。誤って削除・変更した会話履歴を、過去 35 日以内の任意の時点の状態に戻せます。設定は不要です。
+
+> [!NOTE]
+> 復元は新しいテーブルとして作られます（元のテーブルは上書きされません）。GenU は復元したテーブルに自動では切り替わらないため、必要な項目を元のテーブルに書き戻してください。手順は [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html) を参照してください。PITR はテーブルのサイズに応じた料金がかかります。
+
 ### セルフサインアップを無効化する
 
 `selfSignUpEnabled` に `false` を指定します。(デフォルトは `true`)
@@ -1423,6 +1431,30 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+### ログインの有効期間を変更する
+
+`cognitoRefreshTokenValidityDays` に、一度ログインしてから再ログインが必要になるまでの日数を指定します（1〜3650、デフォルトは `null`）。`null` の場合は Cognito のデフォルトの 30 日です。
+
+ログイン中の画面は、Cognito のリフレッシュトークンで ID トークンを自動で更新して使い続けます。この日数はリフレッシュトークンの有効期間で、ログインした時点から数えます（使っても延びません）。異動や退職で利用をやめる人が、ログインし直さずに使い続けられる期間を短くできます。
+
+特定のユーザーをすぐに止めたい場合は、Cognito でユーザーを無効化し、[AdminUserGlobalSignOut](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_AdminUserGlobalSignOut.html) でリフレッシュトークンを無効にします。発行済みの ID トークン（有効期間 1 日）は、期限まで使える場合があります。
+
+日数を短くしても、変更する前に発行されたリフレッシュトークンは元の期限（デフォルトでは 30 日）まで有効です。新しい日数は、変更した後にログインしたときから適用されます。すでにログインしているユーザーにもすぐ適用したい場合は、変更した後に AdminUserGlobalSignOut でサインアウトさせてください。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    cognitoRefreshTokenValidityDays: 1,
+  },
+};
+```
+
+> [!NOTE]
+> 日数を短くすると、その日数ごとに再ログインが必要になります。たとえば `1` にすると、ログインから 24 時間後に、作業の途中でも再ログインを求められます。ブラウザ拡張機能も同じユーザープールクライアントを使う場合は同様です。
+
 ### AWS WAF による制限を有効化する
 
 #### IP アドレスによる制限
@@ -1464,6 +1496,15 @@ const envs: Record<string, Partial<StackInput>> = {
 ```bash
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
+
+### API の呼び出しの記録（API Gateway のアクセスログ）
+
+GenU の API（API Gateway）への呼び出しは、常に CloudWatch Logs に記録され、1 年間保存されます。設定は不要です。
+
+1 回の呼び出しごとに、次の項目が JSON で 1 行記録されます: リクエスト ID、日時、ユーザー（Cognito の `sub`）、送信元 IP アドレス、User-Agent、HTTP メソッド、リソースのパス、パス、ステータスコード、レスポンスのサイズ、エラーメッセージ。
+
+> [!NOTE]
+> チャットなどの回答（ストリーミング）は API Gateway を通らず Lambda を直接呼ぶため、このログには残りません。モデルの呼び出しは[ユーザー別・ユースケース別に集計する](#ユーザー別ユースケース別に集計する)のタグでユーザーと結び付けられます。ログは GenU のスタックと一緒に作られ、スタックを削除すると削除されます。1 年より長く残す必要がある場合は、S3 などへエクスポートしてください。
 
 ### SAML 認証
 

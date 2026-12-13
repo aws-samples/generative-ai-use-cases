@@ -114,6 +114,77 @@ describe('useFiles document count across a conversation (#1685)', () => {
   });
 });
 
+describe('useFiles PDFs left out of the document count (#1921)', () => {
+  const fileLimit = {
+    accept: { doc: ['.pdf', '.doc'], image: ['.png'], video: [] },
+    maxFileCount: 5,
+    maxFileSizeMB: 4.5,
+    maxImageFileCount: 20,
+    maxImageFileSizeMB: 3.75,
+    maxVideoFileCount: 1,
+    maxVideoFileSizeMB: 1000,
+  };
+  const accept = ['.pdf', '.doc'];
+  // Legacy .doc is sent to Bedrock as a document, so it counts toward the 5.
+  // (.docx is sent as its text on the chat path, #1820.)
+  const DOC = 'application/msword';
+  const doc = (name: string): UploadedFileType => ({
+    ...uploaded(name),
+    file: new File(['x'], name, { type: DOC }),
+    mimeType: DOC,
+  });
+  const check = async (
+    files: UploadedFileType[],
+    limit: { pdfUncounted?: boolean; previousFileCount?: number }
+  ) => {
+    const { result } = renderHook(() => useFiles('/chat/uncounted-pdf'));
+    act(() => result.current.restore(files));
+    await act(() =>
+      result.current.checkFiles({ ...fileLimit, ...limit }, accept)
+    );
+    return result.current.errorMessages;
+  };
+  const pdfs = (n: number) =>
+    Array.from({ length: n }, (_, i) => uploaded(`${i + 1}.pdf`));
+
+  it('allows more than 5 PDFs when the model does not count them', async () => {
+    expect(await check(pdfs(7), { pdfUncounted: true })).toEqual([]);
+    expect(
+      await check(pdfs(7), { pdfUncounted: true, previousFileCount: 5 })
+    ).toEqual([]);
+  });
+
+  it('still counts documents Bedrock reads as documents', async () => {
+    const files = [
+      ...pdfs(5),
+      ...['a', 'b', 'c', 'd', 'e', 'f'].map((n) => doc(`${n}.doc`)),
+    ];
+    // The message says the limit is on documents other than PDFs
+    expect(await check(files, { pdfUncounted: true })).toEqual([
+      'files.error.fileCountExceededExceptPdf',
+    ]);
+  });
+
+  it('says PDFs are left out when earlier documents fill the chat', async () => {
+    const files = [...pdfs(3), doc('a.doc')];
+    expect(
+      await check(files, { pdfUncounted: true, previousFileCount: 5 })
+    ).toEqual(['files.error.fileCountExceededInChatExceptPdf']);
+  });
+
+  it('allows 6 PDFs with 5 other documents', async () => {
+    const files = [
+      ...pdfs(6),
+      ...['a', 'b', 'c', 'd', 'e'].map((n) => doc(`${n}.doc`)),
+    ];
+    expect(await check(files, { pdfUncounted: true })).toEqual([]);
+  });
+
+  it('counts PDFs as before for other models', async () => {
+    expect(await check(pdfs(6), {})).toEqual(['files.error.fileCountExceeded']);
+  });
+});
+
 describe('useFiles PDF size limit (#1334)', () => {
   const fileLimit = {
     accept: { doc: ['.pdf', '.docx'], image: ['.png'], video: [] },

@@ -78,13 +78,16 @@ const DrawerBase: React.FC<Props> = (props) => {
           resizing ? 'select-none' : 'lg:transition-width lg:duration-200'
         }`}>
         <div className="flex h-full min-h-0 flex-col">
+          {/* Expanded, the mode tabs share one row with the sidebar button,
+              leaving more height for the history and the files below. In the
+              collapsed rail they stack under the button. */}
           <div
-            className={`flex-none flex-col gap-1 px-2 pb-2 pt-1 ${
-              collapsed ? 'items-center' : ''
+            className={`flex-none gap-1 px-2 pb-2 pt-1 ${
+              collapsed ? 'flex-col items-center' : 'flex-row items-center'
             } ${showModeTabs ? 'flex' : 'hidden lg:flex'}`}>
             <div
               className={`hidden lg:flex ${
-                collapsed ? 'justify-center' : 'justify-end'
+                collapsed ? 'justify-center' : 'order-last ml-auto'
               }`}>
               <button
                 type="button"

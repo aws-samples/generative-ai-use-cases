@@ -1,5 +1,7 @@
 import { Stack, Duration, RemovalPolicy } from 'aws-cdk-lib';
 import {
+  AccessLogField,
+  AccessLogFormat,
   AuthorizationType,
   CognitoUserPoolsAuthorizer,
   Cors,
@@ -8,8 +10,10 @@ import {
   RestApi,
   ResponseType,
   EndpointType,
+  LogGroupLogDestination,
   MethodOptions,
 } from 'aws-cdk-lib/aws-apigateway';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { LayerVersion, ILayerVersion } from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
@@ -31,6 +35,7 @@ import {
   BEDROCK_TEXT_MODELS,
   TRANSCRIPTION_AUDIO_EXPIRATION_DAYS,
   TRANSCRIPTION_AUDIO_PREFIX,
+  implicitFilters,
 } from '@generative-ai-use-cases/common';
 import { allowS3AccessWithSourceIpCondition } from '../utils/s3-access-policy';
 import {
@@ -38,6 +43,7 @@ import {
   LAMBDA_RUNTIME_NODEJS,
 } from '../../consts';
 import { warnModelEndOfLife } from '../utils/model-end-of-life';
+import { bedrockModelArn } from '../utils/model-id-utils';
 import {
   InterfaceVpcEndpoint,
   IVpc,
@@ -56,6 +62,8 @@ export interface BackendApiProps {
   // Vector store of the Knowledge Base; hybrid search needs OpenSearch
   readonly ragKnowledgeBaseStorageType?: 'opensearch' | 's3vectors' | 'managed';
   readonly rerankingModelId?: string | null;
+  // The model that builds the filter of implicitFilters
+  readonly implicitFilterModelId: string;
   readonly customAgents: Agent[];
   readonly crossAccountBedrockRoleArn?: string | null;
   readonly userPool: UserPool;
@@ -128,6 +136,7 @@ export class Api extends Construct {
       knowledgeBaseId,
       queryDecompositionEnabled,
       rerankingModelId,
+      implicitFilterModelId,
       vpc,
       securityGroups,
       apiGatewayVpcEndpoint,
@@ -171,6 +180,19 @@ export class Api extends Construct {
         modelIds: models.map((m) => m.modelId),
       });
     }
+    // The model is called only when implicitFilters is set
+    if (implicitFilters.length > 0) {
+      warnModelEndOfLife({
+        scope: this,
+        parameter: 'ragKnowledgeBaseImplicitFilterModelId',
+        modelIds: [implicitFilterModelId],
+      });
+    }
+    const implicitFilterModelArn = bedrockModelArn({
+      modelId: implicitFilterModelId,
+      region: modelRegion,
+      account: Stack.of(this).account,
+    });
 
     const duplicateModelIds = new Set(
       [...modelIds, ...imageGenerationModelIds, ...videoGenerationModelIds]
@@ -297,6 +319,7 @@ export class Api extends Construct {
         // Filter operators differ by vector store (cited document downloads).
         KNOWLEDGE_BASE_STORAGE_TYPE: props.ragKnowledgeBaseStorageType ?? '',
         RERANKING_MODEL_ID: rerankingModelId ?? '',
+        IMPLICIT_FILTER_MODEL_ARN: implicitFilterModelArn,
         // RAG Kendra
         INDEX_ID: props.kendraIndexId ?? '',
         LANGUAGE: props.kendraIndexLanguage ?? 'ja',
@@ -426,6 +449,7 @@ export class Api extends Construct {
           : {}),
         QUERY_DECOMPOSITION_ENABLED: JSON.stringify(queryDecompositionEnabled),
         RERANKING_MODEL_ID: rerankingModelId ?? '',
+        IMPLICIT_FILTER_MODEL_ARN: implicitFilterModelArn,
         // The RAG chat answers through agentic retrieval on a managed one
         KNOWLEDGE_BASE_MANAGED: JSON.stringify(
           props.ragKnowledgeBaseStorageType === 'managed'
@@ -698,9 +722,31 @@ export class Api extends Construct {
       scopePermissionToMethod: false,
     });
 
+    // Who called which API and when, kept for a year like the model call logs
+    const accessLogGroup = new LogGroup(this, 'ApiAccessLog', {
+      retention: RetentionDays.ONE_YEAR,
+    });
+
     const api = new RestApi(this, 'Api', {
       deployOptions: {
         stageName: 'api',
+        accessLogDestination: new LogGroupLogDestination(accessLogGroup),
+        accessLogFormat: AccessLogFormat.custom(
+          JSON.stringify({
+            requestId: AccessLogField.contextRequestId(),
+            requestTime: AccessLogField.contextRequestTime(),
+            // The Cognito sub, as in the usage tags of the model calls
+            user: AccessLogField.contextAuthorizerClaims('sub'),
+            ip: AccessLogField.contextIdentitySourceIp(),
+            userAgent: AccessLogField.contextIdentityUserAgent(),
+            httpMethod: AccessLogField.contextHttpMethod(),
+            resourcePath: AccessLogField.contextResourcePath(),
+            path: AccessLogField.contextPath(),
+            status: AccessLogField.contextStatus(),
+            responseLength: AccessLogField.contextResponseLength(),
+            error: AccessLogField.contextErrorMessage(),
+          })
+        ),
       },
       defaultIntegration: lambdaIntegration,
       defaultMethodOptions: commonAuthorizerProps,
