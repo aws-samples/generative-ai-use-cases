@@ -42,7 +42,6 @@ export class AgentCoreStack extends Stack {
         webSearchExcludeDomains:
           params.agentBuilderWebSearchExcludeDomains ?? undefined,
         agentMemoryEnabled: params.agentCoreMemoryEnabled,
-        agentMemoryExpirationDays: params.agentCoreMemoryExpirationDays,
       });
 
       // Outputs read by GenerativeAiUseCasesStack via StackOutputs, also across Regions (only if values exist)

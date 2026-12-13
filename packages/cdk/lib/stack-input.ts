@@ -182,9 +182,6 @@ const baseStackInputSchema = z.object({
   // the conversation (facts and preferences), per user and per agent.
   // Each agent still opts in from its own settings.
   agentCoreMemoryEnabled: z.boolean().default(false),
-  // Days the conversations and the facts and preferences drawn from them are
-  // kept (at least 31: AgentCore's shortest for the facts and preferences)
-  agentCoreMemoryExpirationDays: z.number().int().min(31).max(365).default(90),
   agentCoreGatewayArns: z.array(z.string()).nullish(),
   // Allow agents created in the agent builder to use AgentCore Web Search.
   // Available in the Regions listed in the AgentCore Web Search documentation.

@@ -15,7 +15,6 @@ const templateOf = (agentMemoryEnabled: boolean) => {
     createAgentBuilderRuntime: true,
     mainRegion: 'ap-northeast-1',
     agentMemoryEnabled,
-    agentMemoryExpirationDays: 60,
   });
   return Template.fromStack(stack);
 };
@@ -31,7 +30,7 @@ describe('Agent Builder memory', () => {
     const [memory] = Object.values(
       template.findResources('AWS::BedrockAgentCore::Memory')
     );
-    expect(memory.Properties.EventExpiryDuration).toBe(60);
+    expect(memory.Properties.EventExpiryDuration).toBe(90);
     const strategies = memory.Properties.MemoryStrategies;
     expect(strategies).toHaveLength(2);
     const namespaces = JSON.stringify(strategies);
@@ -48,26 +47,11 @@ describe('Agent Builder memory', () => {
     expect(
       facts.SemanticMemoryStrategy.RecordExpirySpecification
         .RecordExpiryDurationDays
-    ).toBe(60);
+    ).toBe(90);
     expect(
       preferences.UserPreferenceMemoryStrategy.RecordExpirySpecification
         .RecordExpiryDurationDays
-    ).toBe(60);
-  });
-
-  it('keeps the facts and preferences at least as long as AgentCore allows', () => {
-    const base = {
-      agentBuilderEnabled: true,
-      agentCoreMemoryEnabled: true,
-    };
-    expect(
-      stackInputSchema.safeParse({ ...base, agentCoreMemoryExpirationDays: 30 })
-        .success
-    ).toBe(false);
-    expect(
-      stackInputSchema.safeParse({ ...base, agentCoreMemoryExpirationDays: 31 })
-        .success
-    ).toBe(true);
+    ).toBe(90);
   });
 
   it('tells the Agent Builder runtime which memory to use', () => {

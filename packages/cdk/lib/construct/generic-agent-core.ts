@@ -27,6 +27,11 @@ import {
 } from '@generative-ai-use-cases/common';
 import { agentCoreRuntimeConfigParameterName } from '../../consts';
 
+// Days the conversations, and the facts and preferences drawn from them, are
+// kept. Users can delete them sooner from the chat. At least 31, AgentCore's
+// shortest for the facts and preferences.
+const AGENT_MEMORY_EXPIRATION_DAYS = 90;
+
 export interface AgentCoreRuntimeConfig {
   name: string;
   instructions?: string;
@@ -63,7 +68,6 @@ export interface GenericAgentCoreProps {
   webSearchExcludeDomains?: string[];
   // Memory for the Agent Builder runtime. Created only with that runtime.
   agentMemoryEnabled?: boolean;
-  agentMemoryExpirationDays?: number;
 }
 
 interface RuntimeResources {
@@ -122,10 +126,7 @@ export class GenericAgentCore extends Construct {
     this.webSearchEnabled = webSearchEnabled;
 
     if (createAgentBuilderRuntime && props.agentMemoryEnabled) {
-      this.agentMemory = this.createAgentMemory(
-        env,
-        props.agentMemoryExpirationDays ?? 90
-      );
+      this.agentMemory = this.createAgentMemory(env);
     }
 
     // Create bucket first
@@ -220,13 +221,13 @@ export class GenericAgentCore extends Construct {
    * stated, and the user's preferences. Both carry over to later
    * conversations, which a summary of one conversation would not.
    */
-  private createAgentMemory(env: string, expirationDays: number): Memory {
+  private createAgentMemory(env: string): Memory {
     // Letters, digits and underscores only, up to 48 characters
     const suffix = env.replace(/[^a-zA-Z0-9]/g, '');
     const memory = new Memory(this, 'AgentBuilderMemory', {
       memoryName: `GenUAgentBuilderMemory${suffix}`.slice(0, 48),
       description: 'Memory of Agent Builder agents, per user and per agent',
-      expirationDuration: Duration.days(expirationDays),
+      expirationDuration: Duration.days(AGENT_MEMORY_EXPIRATION_DAYS),
       memoryStrategies: [
         MemoryStrategy.usingSemantic({
           strategyName: 'genu_facts',
@@ -247,7 +248,7 @@ export class GenericAgentCore extends Construct {
       (strategy, i) =>
         cfnMemory.addPropertyOverride(
           `MemoryStrategies.${i}.${strategy}.RecordExpirySpecification.RecordExpiryDurationDays`,
-          expirationDays
+          AGENT_MEMORY_EXPIRATION_DAYS
         )
     );
     return memory;

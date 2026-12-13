@@ -715,7 +715,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 - 記憶は利用者ごと・エージェントごとに分かれます。利用者は、Runtime が検証した ID トークンの `sub` で区別されるので、ほかの利用者や別のエージェントの記憶とは混ざりません
 - 利用者はチャット画面の「記憶」ボタンから、自分の記憶を見たり、1 件ずつまたはすべて消したりできます
-- `agentCoreMemoryExpirationDays` (31〜365、既定は 90) は、会話の記録と、そこから作られた事実・好みを残す日数です。利用者はそれより前に消すこともできます
+- 会話の記録と、そこから作られた事実・好みは 90 日間残ります。利用者はそれより前に消すこともできます
 - `agentBuilderEnabled` が必要です。設定されていない場合はデプロイ時にエラーになります
 
 ```typescript
@@ -724,7 +724,6 @@ const envs: Record<string, Partial<StackInput>> = {
   dev: {
     agentBuilderEnabled: true,
     agentCoreMemoryEnabled: true,
-    agentCoreMemoryExpirationDays: 90,
   },
 };
 ```

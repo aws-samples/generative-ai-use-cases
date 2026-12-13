@@ -673,7 +673,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 - 메모리는 사용자별, 에이전트별로 나뉩니다. 사용자는 런타임이 검증한 ID 토큰의 `sub`로 구분되므로, 다른 사용자나 다른 에이전트의 메모리와 섞이지 않습니다
 - 사용자는 채팅 화면의 "메모리" 버튼에서 자신의 메모리를 보고, 하나씩 또는 모두 삭제할 수 있습니다
-- `agentCoreMemoryExpirationDays`(31~365, 기본값 90)는 대화 기록과 그로부터 만들어진 사실·선호를 보관하는 일수입니다. 사용자는 그 전에 삭제할 수도 있습니다
+- 대화 기록과 그로부터 만들어진 사실·선호는 90일간 보관됩니다. 사용자는 그 전에 삭제할 수도 있습니다
 - `agentBuilderEnabled`가 필요합니다. 설정하지 않으면 배포 시 오류가 발생합니다
 
 ```typescript
@@ -682,7 +682,6 @@ const envs: Record<string, Partial<StackInput>> = {
   dev: {
     agentBuilderEnabled: true,
     agentCoreMemoryEnabled: true,
-    agentCoreMemoryExpirationDays: 90,
   },
 };
 ```
