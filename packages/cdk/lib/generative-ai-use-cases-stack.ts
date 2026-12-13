@@ -193,6 +193,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       allowedIpV6AddressRanges: params.allowedIpV6AddressRanges,
       allowedSignUpEmailDomains: params.allowedSignUpEmailDomains,
       samlAuthEnabled: params.samlAuthEnabled,
+      refreshTokenValidityDays: params.cognitoRefreshTokenValidityDays,
     });
 
     // Database

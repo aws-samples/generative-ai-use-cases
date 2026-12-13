@@ -20,6 +20,8 @@ export interface AuthProps {
   readonly allowedIpV6AddressRanges?: string[] | null;
   readonly allowedSignUpEmailDomains?: string[] | null;
   readonly samlAuthEnabled: boolean;
+  // Days a sign-in lasts; unset keeps Cognito's default (30 days)
+  readonly refreshTokenValidityDays?: number | null;
 }
 
 export class Auth extends Construct {
@@ -49,6 +51,11 @@ export class Auth extends Construct {
 
     const client = userPool.addClient('client', {
       idTokenValidity: Duration.days(1),
+      ...(props.refreshTokenValidityDays
+        ? {
+            refreshTokenValidity: Duration.days(props.refreshTokenValidityDays),
+          }
+        : {}),
     });
 
     const idPool = new IdentityPool(this, 'IdentityPool', {
