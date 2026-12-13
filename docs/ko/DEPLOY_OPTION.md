@@ -304,7 +304,7 @@ S3 버킷에 RAG 파일을 업로드한 경우 백업하고 재배포 후 다시
 필터 설정은 [packages/common/src/custom/rag-knowledge-base.ts](/packages/common/src/custom/rag-knowledge-base.ts)에서 구성할 수 있습니다. 필요에 따라 사용자 정의하세요.
 
 - `dynamicFilters`: 애플리케이션 측에서 동적으로 필터를 생성하고 적용합니다. (예: 부서와 같은 사용자 속성을 기반으로 필터 생성 및 적용) Cognito Groups 또는 SAML IdP Groups를 Attributes에 매핑하여 사용할 수도 있습니다. (자세한 내용은 [Microsoft Entra ID와 SAML 통합](./SAML_WITH_ENTRA_ID.md) 참조)
-- `implicitFilters`: 지정된 경우 LLM이 사용자 질문을 기반으로 지정된 메타데이터에 대한 필터를 생성하고 적용합니다. (예: 사용자 질문에 언급된 연도로 필터링하여 해당 연도의 데이터만 검색) 빈 배열인 경우 필터가 적용되지 않습니다. 필터를 생성하는 모델은 `ragKnowledgeBaseImplicitFilterModelId`(기본값은 `global.anthropic.claude-sonnet-5-5`)로 지정하며, `modelRegion` 지역에서 활성화된 Anthropic Claude 모델이어야 합니다. (할당량으로 인해 스로틀링이 발생할 수 있음)
+- `implicitFilters`: 지정된 경우 LLM이 사용자 질문을 기반으로 지정된 메타데이터에 대한 필터를 생성하고 적용합니다. (예: 사용자 질문에 언급된 연도로 필터링하여 해당 연도의 데이터만 검색) 빈 배열인 경우 필터가 적용되지 않습니다. 필터를 생성하는 모델은 `ragKnowledgeBaseImplicitFilterModelId`(기본값은 `global.anthropic.claude-sonnet-5-5`)로 지정하며, `modelRegion` 지역에서 활성화된 Anthropic Claude 모델이어야 합니다. `ragKnowledgeBaseId`로 기존 Knowledge Base를 사용하는 경우 GenU가 Knowledge Base 서비스 역할을 생성하지 않으므로, 추론 프로파일을 지정할 때는 해당 프로파일에 대한 `bedrock:GetInferenceProfile` 권한을 서비스 역할에 추가하세요. (할당량으로 인해 스로틀링이 발생할 수 있음)
 - `hiddenStaticExplicitFilters`: 애플리케이션 수준에서 필터를 적용합니다. (예: 기밀로 분류된 데이터 제외)
 - `userDefinedExplicitFilters`: 애플리케이션 UI에 표시되는 필터를 정의합니다.
 
