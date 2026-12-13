@@ -1458,6 +1458,15 @@ When you specify any of `allowedIpV4AddressRanges`, `allowedIpV6AddressRanges`, 
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
 
+### API Call Records (API Gateway Access Logs)
+
+The calls to the GenU API (API Gateway) are always recorded in CloudWatch Logs and kept for one year. No setting is needed.
+
+Each call is recorded as one line of JSON with: the request ID, the time, the user (the Cognito `sub`), the source IP address, the User-Agent, the HTTP method, the resource path, the path, the status code, the response length and the error message.
+
+> [!NOTE]
+> The streamed answers of the chat and other use cases call Lambda directly, not through API Gateway, so they are not in this log. Their model calls can be tied to the user with the tags in [Usage by User and Use Case](#usage-by-user-and-use-case). The log group is created with the GenU stack and deleted with it. To keep the logs longer than one year, export them to S3 or elsewhere.
+
 ### SAML Authentication
 
 You can integrate with SAML authentication features provided by IdPs such as Google Workspace or Microsoft Entra ID (formerly Azure Active Directory). Here are detailed integration procedures:

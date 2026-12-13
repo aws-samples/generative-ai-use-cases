@@ -1317,6 +1317,15 @@ const envs: Record<string, Partial<StackInput>> = {
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
 
+### API 호출 기록(API Gateway 액세스 로그)
+
+GenU API(API Gateway) 호출은 항상 CloudWatch Logs에 기록되며 1년 동안 보관됩니다. 별도 설정은 필요 없습니다.
+
+호출마다 다음 항목이 JSON 한 줄로 기록됩니다: 요청 ID, 시각, 사용자(Cognito `sub`), 소스 IP 주소, User-Agent, HTTP 메서드, 리소스 경로, 경로, 상태 코드, 응답 크기, 오류 메시지.
+
+> [!NOTE]
+> 채팅 등의 응답(스트리밍)은 API Gateway를 거치지 않고 Lambda를 직접 호출하므로 이 로그에 남지 않습니다. 모델 호출은 [사용자별, 사용 사례별 사용 현황](#사용자별-사용-사례별-사용-현황)의 태그로 사용자와 연결할 수 있습니다. 로그 그룹은 GenU 스택과 함께 생성되며 스택을 삭제하면 함께 삭제됩니다. 1년보다 오래 보관해야 하는 경우 S3 등으로 내보내 주세요.
+
 ### SAML 인증
 
 Google Workspace 또는 Microsoft Entra ID (이전 Azure Active Directory)와 같은 IdP에서 제공하는 SAML 인증 기능과 통합할 수 있습니다. 자세한 통합 절차는 다음과 같습니다:

@@ -6307,6 +6307,20 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
       "Type": "AWS::ApiGateway::Method",
       "UpdateReplacePolicy": "Delete",
     },
+    "APIApiAccessLogD4E3089A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 365,
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
     "APIApiAccountF2C87424": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
@@ -6722,6 +6736,15 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         "APIApiAccountF2C87424",
       ],
       "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "APIApiAccessLogD4E3089A",
+              "Arn",
+            ],
+          },
+          "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"requestTime\\":\\"$context.requestTime\\",\\"user\\":\\"$context.authorizer.claims.sub\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"userAgent\\":\\"$context.identity.userAgent\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"responseLength\\":\\"$context.responseLength\\",\\"error\\":\\"$context.error.message\\"}",
+        },
         "DeploymentId": {
           "Ref": "APIApiDeployment3A502123d76f3347453215183c92b5385a7eecb7",
         },
@@ -19813,6 +19836,20 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "Type": "AWS::ApiGateway::Method",
       "UpdateReplacePolicy": "Delete",
     },
+    "APIApiAccessLogD4E3089A": {
+      "DeletionPolicy": "Delete",
+      "Properties": {
+        "RetentionInDays": 365,
+        "Tags": [
+          {
+            "Key": "app",
+            "Value": "genu",
+          },
+        ],
+      },
+      "Type": "AWS::Logs::LogGroup",
+      "UpdateReplacePolicy": "Delete",
+    },
     "APIApiAccountF2C87424": {
       "DeletionPolicy": "Delete",
       "DependsOn": [
@@ -20228,6 +20265,15 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         "APIApiAccountF2C87424",
       ],
       "Properties": {
+        "AccessLogSetting": {
+          "DestinationArn": {
+            "Fn::GetAtt": [
+              "APIApiAccessLogD4E3089A",
+              "Arn",
+            ],
+          },
+          "Format": "{\\"requestId\\":\\"$context.requestId\\",\\"requestTime\\":\\"$context.requestTime\\",\\"user\\":\\"$context.authorizer.claims.sub\\",\\"ip\\":\\"$context.identity.sourceIp\\",\\"userAgent\\":\\"$context.identity.userAgent\\",\\"httpMethod\\":\\"$context.httpMethod\\",\\"resourcePath\\":\\"$context.resourcePath\\",\\"path\\":\\"$context.path\\",\\"status\\":\\"$context.status\\",\\"responseLength\\":\\"$context.responseLength\\",\\"error\\":\\"$context.error.message\\"}",
+        },
         "DeploymentId": {
           "Ref": "APIApiDeployment3A5021233d85dc67e0ccf2b4fce6653f7b4204dc",
         },

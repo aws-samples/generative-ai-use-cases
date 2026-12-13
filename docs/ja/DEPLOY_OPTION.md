@@ -1473,6 +1473,15 @@ const envs: Record<string, Partial<StackInput>> = {
 npx -w packages/cdk cdk bootstrap --region us-east-1
 ```
 
+### API の呼び出しの記録（API Gateway のアクセスログ）
+
+GenU の API（API Gateway）への呼び出しは、常に CloudWatch Logs に記録され、1 年間保存されます。設定は不要です。
+
+1 回の呼び出しごとに、次の項目が JSON で 1 行記録されます: リクエスト ID、日時、ユーザー（Cognito の `sub`）、送信元 IP アドレス、User-Agent、HTTP メソッド、リソースのパス、パス、ステータスコード、レスポンスのサイズ、エラーメッセージ。
+
+> [!NOTE]
+> チャットなどの回答（ストリーミング）は API Gateway を通らず Lambda を直接呼ぶため、このログには残りません。モデルの呼び出しは[ユーザー別・ユースケース別に集計する](#ユーザー別ユースケース別に集計する)のタグでユーザーと結び付けられます。ログは GenU のスタックと一緒に作られ、スタックを削除すると削除されます。1 年より長く残す必要がある場合は、S3 などへエクスポートしてください。
+
 ### SAML 認証
 
 Google Workspace や Microsoft Entra ID (旧 Azure Active Directory) などの IdP が提供する SAML 認証機能と連携ができます。次に詳細な連携手順があります。こちらもご活用ください。

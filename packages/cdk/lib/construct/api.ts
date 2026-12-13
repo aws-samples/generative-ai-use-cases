@@ -1,5 +1,7 @@
 import { Stack, Duration, RemovalPolicy } from 'aws-cdk-lib';
 import {
+  AccessLogField,
+  AccessLogFormat,
   AuthorizationType,
   CognitoUserPoolsAuthorizer,
   Cors,
@@ -8,8 +10,10 @@ import {
   RestApi,
   ResponseType,
   EndpointType,
+  LogGroupLogDestination,
   MethodOptions,
 } from 'aws-cdk-lib/aws-apigateway';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { LayerVersion, ILayerVersion } from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
@@ -716,9 +720,31 @@ export class Api extends Construct {
       scopePermissionToMethod: false,
     });
 
+    // Who called which API and when, kept for a year like the model call logs
+    const accessLogGroup = new LogGroup(this, 'ApiAccessLog', {
+      retention: RetentionDays.ONE_YEAR,
+    });
+
     const api = new RestApi(this, 'Api', {
       deployOptions: {
         stageName: 'api',
+        accessLogDestination: new LogGroupLogDestination(accessLogGroup),
+        accessLogFormat: AccessLogFormat.custom(
+          JSON.stringify({
+            requestId: AccessLogField.contextRequestId(),
+            requestTime: AccessLogField.contextRequestTime(),
+            // The Cognito sub, as in the usage tags of the model calls
+            user: AccessLogField.contextAuthorizerClaims('sub'),
+            ip: AccessLogField.contextIdentitySourceIp(),
+            userAgent: AccessLogField.contextIdentityUserAgent(),
+            httpMethod: AccessLogField.contextHttpMethod(),
+            resourcePath: AccessLogField.contextResourcePath(),
+            path: AccessLogField.contextPath(),
+            status: AccessLogField.contextStatus(),
+            responseLength: AccessLogField.contextResponseLength(),
+            error: AccessLogField.contextErrorMessage(),
+          })
+        ),
       },
       defaultIntegration: lambdaIntegration,
       defaultMethodOptions: commonAuthorizerProps,
