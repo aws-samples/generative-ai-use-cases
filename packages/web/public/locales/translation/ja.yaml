@@ -50,6 +50,7 @@ agent_builder:
   arguments_placeholder: パッケージ名 引数1 引数2
   basic_information: 基本情報
   bedrock_agent_description: 特別な機能を持つ事前設定済みのBedrockエージェント
+  both_panel: 両方表示
   chat: チャット
   check_back_later_description: 公開エージェントについては後でもう一度確認してください
   clone: クローン
@@ -84,6 +85,7 @@ agent_builder:
   environment_variables: 環境変数
   environment_variables_label: 環境変数
   example_github: GitHub
+  expand_prompt: 広げて編集
   export: エクスポート
   external: 外部
   external_agent_description: 特別な機能を持つ事前設定済みの外部エージェント
@@ -95,6 +97,8 @@ agent_builder:
   failed_to_update_agent: エージェントの更新に失敗しました
   favorites: お気に入り
   filter_by_tag: タグでフィルター
+  generate_from_name_description: 「AIにより生成する」で、名前と説明からシステムプロンプトを作れます。
+  generate_needs_name_description: 先に名前と説明を入力してください。「AIにより生成する」で、そこからシステムプロンプトを作れます。
   generate_short: 生成
   generate_with_ai: AIにより生成する
   generating_prompt: システムプロンプトを生成中...
@@ -122,6 +126,8 @@ agent_builder:
   overwrite_prompt_message: すでにシステムプロンプトが入力されています。AIで生成したプロンプトで上書きしますか？
   overwrite_prompt_title: システムプロンプトの上書き確認
   preview: プレビュー
+  prompt_length: '{{lines}} 行・{{chars}} 文字'
+  prompt_position: '{{line}} 行目 / {{lines}} 行・{{chars}} 文字'
   public: 公開エージェント
   public_sharing_description: >-
     このエージェントを公開し、他のユーザーが発見して利用できるようにします。エージェントはすべてのユーザーに表示されますが、オリジナルを変更することはできません。

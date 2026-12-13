@@ -50,6 +50,7 @@ agent_builder:
   arguments_placeholder: package-name arg1 arg2
   basic_information: Basic Information
   bedrock_agent_description: Pre-configured Bedrock Agent with specialized capabilities
+  both_panel: Both Panels
   chat: chat
   check_back_later_description: Check back later for new public agents
   clone: Clone
@@ -83,6 +84,7 @@ agent_builder:
   environment_variables: Environment Variables
   environment_variables_label: Environment Variables
   example_github: GitHub
+  expand_prompt: Expand
   export: Export
   external: External
   external_agent_description: Pre-configured external agents with specialized capabilities
@@ -95,6 +97,8 @@ agent_builder:
   failed_to_update_agent: Failed to update agent
   favorites: Favorites
   filter_by_tag: Filter by tag
+  generate_from_name_description: Generate with AI writes the system prompt from the name and the description.
+  generate_needs_name_description: Fill in the name and the description first, and Generate with AI writes the system prompt from them.
   generate_short: Generate
   generate_with_ai: Generate with AI
   generating_prompt: Generating system prompt...
@@ -124,6 +128,8 @@ agent_builder:
   overwrite_prompt_message: A system prompt already exists. Do you want to overwrite it with AI-generated prompt?
   overwrite_prompt_title: Overwrite System Prompt Confirmation
   preview: Preview
+  prompt_length: '{{lines}} lines, {{chars}} characters'
+  prompt_position: 'Line {{line}} of {{lines}}, {{chars}} characters'
   public: Public Agents
   public_sharing_description: >-
     Make this agent available on public agent directories and be discovered and
