@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // i18n: return the key itself so assertions do not depend on translations
@@ -188,6 +188,56 @@ describe('AgentForm wide system prompt editor', () => {
     expect(onFormDataChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ systemPrompt: 'Be brief' })
     );
+  });
+
+  it('stops showing the cursor line once the dialog is closed with Escape', async () => {
+    render(
+      <AgentForm
+        initialData={{ systemPrompt: 'one\ntwo\nthree' }}
+        onSave={vi.fn()}
+        onCancel={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByTitle('agent_builder.expand_prompt'));
+    // The default text matcher folds the line breaks, so find the fields by
+    // their placeholder
+    await waitFor(() =>
+      expect(
+        screen.getAllByPlaceholderText('agent_builder.enter_system_prompt')
+      ).toHaveLength(2)
+    );
+    const fields = screen.getAllByPlaceholderText(
+      'agent_builder.enter_system_prompt'
+    ) as HTMLTextAreaElement[];
+
+    // The cursor at the start of "two" in the dialog
+    fields[1].setSelectionRange(4, 4);
+    fireEvent.select(fields[1]);
+    expect(
+      screen.getAllByText(
+        'agent_builder.prompt_position {"line":2,"lines":3,"chars":13}'
+      ).length
+    ).toBeGreaterThan(0);
+
+    // Escape closes the dialog without a blur event on its textarea
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.getAllByPlaceholderText('agent_builder.enter_system_prompt')
+      ).toHaveLength(1)
+    );
+    expect(
+      screen.queryByText(
+        'agent_builder.prompt_position {"line":2,"lines":3,"chars":13}'
+      )
+    ).toBeNull();
+    expect(
+      screen.getByText('agent_builder.prompt_length {"lines":3,"chars":13}')
+    ).toBeTruthy();
   });
 });
 

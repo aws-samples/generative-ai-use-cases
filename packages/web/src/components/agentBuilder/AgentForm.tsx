@@ -135,6 +135,25 @@ const AgentForm: React.FC<AgentFormProps> = ({
     onClick: trackCursor,
     onBlur: () => setCursorLine(null),
   };
+  // Escape closes the dialog without a blur on the textarea inside, so clear
+  // the cursor line here for every way of closing it
+  const closePromptEditor = () => {
+    setShowPromptEditor(false);
+    setCursorLine(null);
+  };
+  // The dialog's textarea keeps focus while the dialog fades out and gets the
+  // keyup of the Escape that closed it, so track the cursor only while open
+  const trackDialogCursor = (e: React.SyntheticEvent) => {
+    if (showPromptEditor) {
+      trackCursor(e);
+    }
+  };
+  const dialogCursorEvents = {
+    ...promptCursorEvents,
+    onSelect: trackDialogCursor,
+    onKeyUp: trackDialogCursor,
+    onClick: trackDialogCursor,
+  };
 
   // Load available MCP servers using the shared hook
   const availableMCPServers = useMCPServers();
@@ -419,10 +438,10 @@ const AgentForm: React.FC<AgentFormProps> = ({
       <ModalDialog
         isOpen={showPromptEditor}
         title={t('agent_builder.system_prompt')}
-        onClose={() => setShowPromptEditor(false)}
+        onClose={closePromptEditor}
         panelClassName="max-w-6xl">
         <div className="space-y-4">
-          <div {...promptCursorEvents}>
+          <div {...dialogCursorEvents}>
             <Textarea
               value={formData.systemPrompt}
               onChange={(value: string) =>
@@ -438,9 +457,7 @@ const AgentForm: React.FC<AgentFormProps> = ({
           </div>
           <div className="flex items-center justify-between">
             <span className="text-xs text-gray-500">{promptLength}</span>
-            <Button onClick={() => setShowPromptEditor(false)}>
-              {t('common.close')}
-            </Button>
+            <Button onClick={closePromptEditor}>{t('common.close')}</Button>
           </div>
         </div>
       </ModalDialog>
