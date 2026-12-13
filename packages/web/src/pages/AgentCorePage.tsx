@@ -7,13 +7,13 @@ import ScrollTopBottom from '../components/ScrollTopBottom';
 import useFollow from '../hooks/useFollow';
 import { create } from 'zustand';
 import BedrockIcon from '../assets/bedrock.svg?react';
-import { v4 as uuidv4 } from 'uuid';
+import useConversationSessionId from '../hooks/useConversationSessionId';
 import useFiles from '../hooks/useFiles';
 import { useTranslation } from 'react-i18next';
 import { useAgentCore } from '../hooks/useAgentCore';
 import { MODELS } from '../hooks/useModel';
-import { PiArrowLeft } from 'react-icons/pi';
-import ButtonIcon from '../components/ButtonIcon';
+import FloatingBackButton from '../components/FloatingBackButton';
+import { useLastChatPathState } from '../hooks/useLastChatPath';
 import useDropOverlay from '../hooks/useDropOverlay';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../utils/fileLimit';
@@ -78,7 +78,17 @@ const AgentCorePage: React.FC = () => {
   const modelId = getModelId();
 
   const [selectedArn, setSelectedArn] = useState('');
-  const [sessionId] = useState(uuidv4());
+  // Kept with the conversation, so coming back continues the same session
+  const { sessionId, renewSessionId } = useConversationSessionId(pathname);
+
+  // The sidebar's AgentCore leads back to this chat until the user goes back
+  // to the list
+  const { remember, forget } = useLastChatPathState();
+  useEffect(() => {
+    if (agentArn) {
+      remember('/agent-core', pathname);
+    }
+  }, [agentArn, pathname, remember]);
 
   const { clear: clearFiles, uploadFiles, uploadedFiles } = useFiles(pathname);
 
@@ -160,7 +170,8 @@ const AgentCorePage: React.FC = () => {
     clear();
     setContent('');
     clearFiles();
-  }, [clear, clearFiles, setContent]);
+    renewSessionId();
+  }, [clear, clearFiles, setContent, renewSessionId]);
 
   // Stop the answer being written; what was written so far is kept
   const onStop = useCallback(() => {
@@ -248,19 +259,18 @@ const AgentCorePage: React.FC = () => {
 
   return (
     <>
+      {agentArn && (
+        <FloatingBackButton
+          onClick={() => {
+            forget('/agent-core');
+            navigate('/agent-core');
+          }}
+        />
+      )}
       <div
         onDragOver={fileUpload ? handleDragOver : undefined}
         className={`${!isEmpty ? 'screen:pb-48' : ''} relative`}>
         <div className="invisible my-0 flex h-0 flex-col items-center justify-center lg:visible lg:my-5 lg:h-min print:visible print:my-5 print:h-min">
-          {agentArn && (
-            <div className="absolute left-5">
-              <ButtonIcon
-                onClick={() => navigate('/agent-core')}
-                title={t('common.back')}>
-                <PiArrowLeft />
-              </ButtonIcon>
-            </div>
-          )}
           <div className="text-xl font-semibold">{pageTitle}</div>
           {currentRuntime?.description && (
             <div className="mt-1 text-sm text-gray-500">

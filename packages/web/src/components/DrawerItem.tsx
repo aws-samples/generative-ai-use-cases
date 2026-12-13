@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { PiStar, PiStarFill } from 'react-icons/pi';
 import { useTranslation } from 'react-i18next';
 import useLocalStorageBoolean from '../hooks/useLocalStorageBoolean';
+import useLastChatPath from '../hooks/useLastChatPath';
 
 export type DrawerItemProps = BaseProps & {
   label: string;
@@ -30,6 +31,8 @@ const DrawerItem: React.FC<DrawerItemProps> = (props) => {
     `visibility_${props.to}`,
     true
   );
+  // Back to the chat the user last had open here, if any
+  const linkTo = useLastChatPath(props.to);
 
   // If the screen is narrow, close the Drawer when clicked
   const onClick = useCallback(() => {
@@ -75,10 +78,10 @@ const DrawerItem: React.FC<DrawerItemProps> = (props) => {
           <Link
             className={`hover:bg-aws-sky flex h-8 w-full items-center rounded p-2 ${
               collapsed ? 'justify-center' : ''
-            } ${location.pathname === props.to && 'bg-aws-sky'} ${
+            } ${(location.pathname === props.to || location.pathname === linkTo) && 'bg-aws-sky'} ${
               props.className
             }`}
-            to={props.to}
+            to={linkTo}
             title={collapsed ? props.label : undefined}
             aria-label={collapsed ? props.label : undefined}
             onClick={onClick}>
