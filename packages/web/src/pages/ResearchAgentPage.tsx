@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
+import ReasoningSettingDialog from '../components/ReasoningSettingDialog';
+import useReasoningSetting from '../hooks/useReasoningSetting';
 import ChatMessage from '../components/ChatMessage';
 import Select from '../components/Select';
 import ScrollTopBottom from '../components/ScrollTopBottom';
@@ -63,6 +65,9 @@ const ResearchAgentPage: React.FC = () => {
   const availableModels: string[] = modelIds.filter(isResearchAgentModel);
   const modelId: string = getModelId();
   const [sessionId] = useState(uuidv4());
+  // "Think deeply", as in the chat
+  const reasoningSetting = useReasoningSetting(modelId);
+  const [showSetting, setShowSetting] = useState(false);
   const { clear: clearFiles, uploadedFiles } = useFiles(pathname);
 
   useEffect(() => {
@@ -94,6 +99,7 @@ const ResearchAgentPage: React.FC = () => {
       type: 'bedrock' as const,
       modelId: modelId,
       region: import.meta.env.VITE_APP_MODEL_REGION,
+      modelParameters: reasoningSetting.overrideModelParameters,
     };
 
     // Use AgentCore Runtime
@@ -124,6 +130,7 @@ const ResearchAgentPage: React.FC = () => {
     clearFiles,
     uploadedFiles,
     modelId,
+    reasoningSetting.overrideModelParameters,
     setSelectedMode,
     setContent,
   ]);
@@ -236,9 +243,22 @@ const ResearchAgentPage: React.FC = () => {
             isEmpty={isEmpty}
             onSend={onSend}
             onReset={onReset}
+            reasoning={reasoningSetting.reasoningToggle}
+            onReasoningSwitched={reasoningSetting.onReasoningSwitched}
+            reasoningEnabled={reasoningSetting.reasoningEnabled}
+            setting={reasoningSetting.reasoning}
+            settingLabel={reasoningSetting.settingLabel}
+            onSetting={() => setShowSetting(true)}
           />
         </div>
       </div>
+      <ReasoningSettingDialog
+        isOpen={showSetting}
+        modelId={modelId}
+        modelParameters={reasoningSetting.overrideModelParameters}
+        onChange={reasoningSetting.setAndRememberModelParameters}
+        onClose={() => setShowSetting(false)}
+      />
     </>
   );
 };
