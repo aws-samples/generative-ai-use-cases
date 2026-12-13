@@ -55,7 +55,12 @@ Notes:
   `packages/cdk/lambda-python/generic-agent-core-runtime/src/user_files.py`;
   keep it in step with `agentOutputKey`.
 - `fileExpirationDays` adds `ExpireUserFiles` on `users/`. Transcription audio
-  expires after a day whether or not it is set.
+  expires after a day whether or not it is set. S3 runs lifecycle rules
+  asynchronously from the next midnight UTC, so "a day" can be nearly two.
+- Transcribe writes an empty `.write_access_check_file.temp` to the output
+  location of a job, here `users/<sub>/transcriptions/`. It is overwritten,
+  not added per job, is not listed by the app, and follows
+  `fileExpirationDays` like the results next to it.
 - A transcript used to generate meeting minutes is also saved as chat
   messages in DynamoDB, which `fileExpirationDays` does not delete.
 
