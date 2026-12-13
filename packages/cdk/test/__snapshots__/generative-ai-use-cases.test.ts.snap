@@ -15052,6 +15052,10 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
             "KeyType": "RANGE",
           },
         ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+          "RecoveryPeriodInDays": 35,
+        },
         "Tags": [
           {
             "Key": "app",
@@ -29319,6 +29323,10 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
             "KeyType": "RANGE",
           },
         ],
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true,
+          "RecoveryPeriodInDays": 35,
+        },
         "Tags": [
           {
             "Key": "app",

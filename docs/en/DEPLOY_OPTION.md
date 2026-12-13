@@ -1356,6 +1356,13 @@ packages/web/src/assets/your-logo.svg
 
 ## Security-Related Settings
 
+### Restore the Chat History (Point-in-Time Recovery)
+
+Point-in-time recovery (PITR) is always on for the DynamoDB table of the chat history (chats, messages, saved system prompts and shared links). Chat history that was deleted or changed by mistake can be restored to any point in the last 35 days. No setting is needed.
+
+> [!NOTE]
+> A restore creates a new table; it does not overwrite the original one. GenU does not switch to the restored table, so copy the items you need back to the original table. See [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html). PITR is charged by the size of the table.
+
 ### Disable Self-Signup
 
 Set `selfSignUpEnabled` to `false`. (Default is `true`)
