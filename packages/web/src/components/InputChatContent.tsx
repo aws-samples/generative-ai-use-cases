@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ButtonSend from './ButtonSend';
 import ButtonToggle from './ButtonToggle';
 import Textarea from './Textarea';
@@ -14,7 +14,15 @@ import {
   PiSpinnerGap,
   PiSlidersHorizontal,
   PiClockCountdownLight,
+  PiAt,
+  PiX,
 } from 'react-icons/pi';
+import {
+  filterMentionCandidates,
+  MentionCandidate,
+  mentionQuery,
+  removeMentionQuery,
+} from '../utils/mention';
 import useFiles from '../hooks/useFiles';
 import FileCard from './FileCard';
 import { FileLimit } from 'generative-ai-use-cases';
@@ -56,6 +64,17 @@ type Props = {
   modelOptions?: { value: string; label: string }[];
   /** Microphone button that turns speech into text in the input. */
   voiceInput?: boolean;
+  /**
+   * Mentions: typing "@" (or pressing the @ button) lists the matching
+   * candidates above the input. Choosing one calls onSelect (and removes the
+   * typed "@..." from the input); the chosen one is shown above the input,
+   * with the model it answers with, until it is cleared.
+   */
+  mention?: {
+    candidates: MentionCandidate[];
+    selected?: { label: string; model?: string } | null;
+    onSelect: (candidate: MentionCandidate | null) => void;
+  };
 } & (
   | {
       hideReset?: false;
@@ -83,6 +102,62 @@ const InputChatContent: React.FC<Props> = (props) => {
   );
   const voiceInputOffered = useShowVoiceInput(voice);
   const showVoiceInput = !!props.voiceInput && voiceInputOffered;
+
+  // "@" mentions
+  const query = props.mention ? mentionQuery(props.content) : null;
+  const mentionCandidates = useMemo(
+    () =>
+      props.mention && query !== null
+        ? filterMentionCandidates(props.mention.candidates, query)
+        : [],
+    [props.mention, query]
+  );
+  // Esc closes the list until the text changes
+  const [mentionDismissedAt, setMentionDismissedAt] = useState<string | null>(
+    null
+  );
+  const [activeMention, setActiveMention] = useState(0);
+  useEffect(() => {
+    setActiveMention(0);
+  }, [query]);
+  const mentionOpen =
+    mentionCandidates.length > 0 && mentionDismissedAt !== props.content;
+
+  const chooseMention = useCallback(
+    (candidate: MentionCandidate) => {
+      props.onChangeContent(removeMentionQuery(props.content));
+      props.mention?.onSelect(candidate);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [props.content, props.onChangeContent, props.mention]
+  );
+
+  const onMentionKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+      if (!mentionOpen) return false;
+      const count = mentionCandidates.length;
+      if (e.key === 'ArrowDown') {
+        setActiveMention((i) => (i + 1) % count);
+      } else if (e.key === 'ArrowUp') {
+        setActiveMention((i) => (i - 1 + count) % count);
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
+        chooseMention(mentionCandidates[activeMention] ?? mentionCandidates[0]);
+      } else if (e.key === 'Escape') {
+        setMentionDismissedAt(props.content);
+      } else {
+        return false;
+      }
+      e.preventDefault();
+      return true;
+    },
+    [
+      mentionOpen,
+      mentionCandidates,
+      activeMention,
+      chooseMention,
+      props.content,
+    ]
+  );
   const { pathname } = useLocation();
   const { loading: chatLoading, isEmpty: chatIsEmpty } = useChat(pathname);
   const {
@@ -175,7 +250,57 @@ const InputChatContent: React.FC<Props> = (props) => {
               ? 'mb-2'
               : 'mb-7'
         }`}>
+        {mentionOpen && (
+          <ul
+            role="listbox"
+            aria-label={t('inputs.mention')}
+            className="absolute bottom-full left-0 z-20 mb-1 max-h-64 w-72 overflow-y-auto rounded-lg border border-black/10 bg-white py-1 shadow-lg">
+            {mentionCandidates.map((candidate, idx) => (
+              <li
+                key={candidate.id}
+                role="option"
+                aria-selected={idx === activeMention}
+                className={`cursor-pointer px-3 py-1.5 text-sm ${
+                  idx === activeMention ? 'bg-gray-100' : ''
+                }`}
+                // Before the textarea loses focus
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  chooseMention(candidate);
+                }}
+                onMouseEnter={() => setActiveMention(idx)}>
+                <div className="truncate">{candidate.label}</div>
+                {candidate.tags && candidate.tags.length > 0 && (
+                  <div className="text-xs text-gray-500">
+                    {candidate.tags.join(' / ')}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="flex grow flex-col">
+          {props.mention?.selected && (
+            <div className="m-2 mb-0 flex">
+              <span className="border-aws-smile flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-xs">
+                {t('inputs.mention_to', {
+                  name: props.mention.selected.label,
+                })}
+                {props.mention.selected.model && (
+                  <span className="text-gray-500">
+                    {props.mention.selected.model}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  aria-label={t('inputs.mention_clear')}
+                  title={t('inputs.mention_clear')}
+                  onClick={() => props.mention?.onSelect(null)}>
+                  <PiX />
+                </button>
+              </span>
+            </div>
+          )}
           {props.fileUpload && uploadedFiles.length > 0 && (
             <div className="flex flex-wrap gap-2 p-2">
               {uploadedFiles.map((uploadedFile, idx) => {
@@ -248,6 +373,7 @@ const InputChatContent: React.FC<Props> = (props) => {
             onChange={props.onChangeContent}
             onPaste={props.fileUpload ? handlePaste : undefined}
             onEnter={disabledSend ? undefined : props.onSend}
+            onKeyDownFirst={props.mention ? onMentionKeyDown : undefined}
           />
         </div>
         <div className="m-2 flex justify-between gap-1">
@@ -280,6 +406,28 @@ const InputChatContent: React.FC<Props> = (props) => {
                     </div>
                   </label>
                 </div>
+              </Tooltip>
+            )}
+            {props.mention && (
+              <Tooltip
+                message={t('inputs.mention')}
+                position="center"
+                topPosition="-top-16"
+                nowrap>
+                <button
+                  type="button"
+                  aria-label={t('inputs.mention')}
+                  className="flex items-center justify-center rounded-xl border border-gray-400 bg-white p-2 align-bottom text-xl text-gray-400"
+                  // Starts a mention, which lists the candidates
+                  onClick={() =>
+                    props.onChangeContent(
+                      props.content === '' || /\s$/.test(props.content)
+                        ? `${props.content}@`
+                        : `${props.content} @`
+                    )
+                  }>
+                  <PiAt />
+                </button>
               </Tooltip>
             )}
             {props.reasoning && (
