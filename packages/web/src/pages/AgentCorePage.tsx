@@ -17,6 +17,7 @@ import ButtonIcon from '../components/ButtonIcon';
 import useDropOverlay from '../hooks/useDropOverlay';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../utils/fileLimit';
+import { fileLimitForModel } from '../utils/MediaUtils';
 
 // State management with zustand
 type StateType = {
@@ -101,8 +102,13 @@ const AgentCorePage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableModels]);
 
+  const fileLimit = useMemo(
+    () => fileLimitForModel(agentCoreFileLimit, modelId),
+    [modelId]
+  );
+
   // Accept file types based on model
-  const accept = useAcceptedExtensions(agentCoreFileLimit, modelId);
+  const accept = useAcceptedExtensions(fileLimit, modelId);
 
   // File upload enabled
   const fileUpload = useMemo(() => {
@@ -163,8 +169,8 @@ const AgentCorePage: React.FC = () => {
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
-    (files: File[]) => uploadFiles(files, agentCoreFileLimit, accept),
-    [uploadFiles, accept]
+    (files: File[]) => uploadFiles(files, fileLimit, accept),
+    [uploadFiles, fileLimit, accept]
   );
   const { isOver, hideOverlay, handleDragOver, handleDragLeave, handleDrop } =
     useDropOverlay(onDropFiles);
@@ -360,7 +366,7 @@ const AgentCorePage: React.FC = () => {
             }}
             onReset={onReset}
             fileUpload={fileUpload}
-            fileLimit={agentCoreFileLimit}
+            fileLimit={fileLimit}
             accept={accept}
             canStop={writing}
           />

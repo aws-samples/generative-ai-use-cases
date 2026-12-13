@@ -10,7 +10,13 @@ describe('chat system prompt', () => {
   });
 
   it('describes only what the chat renders', () => {
-    for (const fence of ['```mermaid', '```chart', '```svg', '$$...$$']) {
+    for (const fence of [
+      '```mermaid',
+      '```chart',
+      '```svg',
+      '\\( ... \\)',
+      '$$...$$',
+    ]) {
       expect(claudePrompter.systemContext('/chat')).toContain(fence);
     }
   });
@@ -22,5 +28,20 @@ describe('chat system prompt', () => {
     expect(claudePrompter.systemContext('/translate')).not.toContain(
       '## Formatting'
     );
+  });
+
+  it('asks for math the chat renders: no single $, \\lvert in tables', () => {
+    const prompt = claudePrompter.systemContext('/chat');
+    expect(prompt).toContain('never a single $');
+    expect(prompt).toContain('\\lvert');
+  });
+
+  it('asks the RAG answer for the same math', () => {
+    const prompt = claudePrompter.ragPrompt({
+      promptType: 'SYSTEM_CONTEXT',
+      referenceItems: [],
+    });
+    expect(prompt).toContain('never a single $');
+    expect(prompt).toContain('\\lvert');
   });
 });
