@@ -101,6 +101,7 @@ const AgentBuilderEditPage: React.FC = () => {
           codeExecutionEnabled: formData.codeExecutionEnabled,
           webSearchEnabled: formData.webSearchEnabled,
           documentSearchEnabled: formData.documentSearchEnabled,
+          browserEnabled: formData.browserEnabled,
           isPublic: formData.isPublic,
           tags: formData.tags,
           agentId,
@@ -122,6 +123,7 @@ const AgentBuilderEditPage: React.FC = () => {
           codeExecutionEnabled: formData.codeExecutionEnabled,
           webSearchEnabled: formData.webSearchEnabled,
           documentSearchEnabled: formData.documentSearchEnabled,
+          browserEnabled: formData.browserEnabled,
           isPublic: formData.isPublic,
           tags: formData.tags,
         });
@@ -292,6 +294,7 @@ const AgentBuilderEditPage: React.FC = () => {
                       webSearchEnabled: currentFormData.webSearchEnabled,
                       documentSearchEnabled:
                         currentFormData.documentSearchEnabled,
+                      browserEnabled: currentFormData.browserEnabled,
                       isPublic: currentFormData.isPublic,
                       tags: currentFormData.tags,
                       isMyAgent: true,

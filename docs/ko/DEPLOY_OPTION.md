@@ -696,6 +696,33 @@ const envs: Record<string, Partial<StackInput>> = {
 };
 ```
 
+#### Browser 도구 활성화
+
+`agentBuilderBrowserEnabled`를 활성화하면 Amazon Bedrock AgentCore의 Browser 도구가 추가되고, 사용자는 각 Agent에서 이 도구를 사용할지 선택할 수 있습니다. 브라우저는 AWS 측의 관리형 클라우드 브라우저에서 실행되므로, 사용자의 PC에 Chrome이나 Playwright를 설치할 필요가 없습니다.
+
+이를 통해 로그인이 필요한 페이지나 JavaScript로 렌더링되는 페이지처럼 웹 검색으로는 가져올 수 없는 정보에도 접근할 수 있습니다. Agent는 하나의 탭에서 작업하며 다음 동작을 사용할 수 있습니다. 각 동작 후에 도구는 페이지의 URL, 제목, 텍스트를 반환합니다.
+
+| 동작       | 내용                          |
+| ---------- | ----------------------------- |
+| `navigate` | `http` 또는 `https` URL 열기  |
+| `click`    | 요소 클릭 (Playwright 셀렉터) |
+| `type`     | 입력란에 텍스트 입력          |
+| `press`    | `Enter` 등의 키 누르기        |
+| `read`     | 현재 페이지를 다시 반환       |
+| `back`     | 이전 페이지로 돌아가기        |
+
+JavaScript 실행, Chrome DevTools Protocol 명령, 통신 가로채기, 쿠키 읽기·쓰기는 사용할 수 없습니다. `http`와 `https` 이외의 URL(`file:`, `javascript:` 등)은 거부됩니다.
+
+브라우저 세션은 하나의 요청에서 Agent가 처음 브라우저를 사용할 때 시작되고, 요청이 끝나면(오류로 끝난 경우도 포함) 중지됩니다. 중지에 실패하더라도 세션은 15분 후에 자동으로 종료됩니다.
+
+> [!WARNING]
+> 브라우저 도구는 **모든 URL에 접근할 수 있습니다**. 방문한 페이지에 악의적인 지시(프롬프트 인젝션)가 포함되어 있으면, Agent가 그 지시를 따를 수 있습니다. 예를 들어 대화 내용을 해당 페이지의 폼에 입력할 수 있습니다. 조직에서 브라우저 도구를 허용하지 않는 경우 `agentBuilderBrowserEnabled`를 비활성화한 상태로 두세요. 비활성화하면 런타임 실행 역할에 브라우저 권한이 부여되지 않으며, 에이전트 빌더에 이 옵션이 표시되지 않습니다.
+>
+> 접근할 수 있는 대상을 제한하려면, 네트워크 설정을 지정할 수 있는 AgentCore 커스텀 브라우저 사용을 검토하세요(이 구현은 AWS 관리형 브라우저를 사용합니다).
+
+> [!NOTE]
+> 브라우저 세션은 실행 시간에 따라 요금이 부과됩니다. 자세한 내용은 [Amazon Bedrock AgentCore 요금 페이지](https://aws.amazon.com/bedrock/agentcore/pricing/)를 참조하세요.
+
 ### Voice Chat 사용 사례 활성화
 
 > [!NOTE]

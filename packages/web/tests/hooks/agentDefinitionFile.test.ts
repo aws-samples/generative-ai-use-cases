@@ -20,6 +20,7 @@ const complete = {
   codeExecutionEnabled: true,
   webSearchEnabled: true,
   documentSearchEnabled: true,
+  browserEnabled: true,
 };
 
 describe('writing an agent out', () => {
@@ -51,6 +52,7 @@ describe('writing an agent out', () => {
       codeExecutionEnabled: false,
       webSearchEnabled: false,
       documentSearchEnabled: false,
+      browserEnabled: false,
     });
   });
 });
@@ -128,6 +130,19 @@ describe('reading an agent in', () => {
         systemPrompt: 'y',
         documentSearchEnabled: value,
       }).documentSearchEnabled;
+    expect(on(true)).toBe(true);
+    expect(on('true')).toBe(false);
+    expect(on(undefined)).toBe(false);
+  });
+
+  // The browser can reach any page and act on it, so it is read the same way
+  it('only enables the browser on a real true', () => {
+    const on = (value: unknown) =>
+      fromPortableAgent({
+        name: 'x',
+        systemPrompt: 'y',
+        browserEnabled: value,
+      }).browserEnabled;
     expect(on(true)).toBe(true);
     expect(on('true')).toBe(false);
     expect(on(undefined)).toBe(false);

@@ -136,6 +136,7 @@ describe('closedNetworkWarnings', () => {
           samlAuthEnabled: true,
           searchAgentEnabled: true,
           agentBuilderEnabled: true,
+          agentBuilderBrowserEnabled: true,
           mcpEnabled: true,
           allowedCountryCodes: ['JP'],
           hostName: 'genu',
@@ -161,6 +162,7 @@ describe('closedNetworkWarnings', () => {
         'genu:closedNetwork:saml',
         'genu:closedNetwork:searchAgent',
         'genu:closedNetwork:agentCoreInternetTools',
+        'genu:closedNetwork:agentCoreBrowser',
         'genu:closedNetwork:mcp',
         'genu:closedNetwork:waf',
         'genu:closedNetwork:customDomain',
@@ -189,6 +191,17 @@ describe('closedNetworkWarnings', () => {
         })
       )
     ).toEqual([]);
+  });
+});
+
+describe('closedNetworkWarnings for the AgentCore Browser tool', () => {
+  test('warns only when the agent builder can use the browser', () => {
+    const browser = (agentBuilderEnabled: boolean) =>
+      ids(
+        params({ agentBuilderEnabled, agentBuilderBrowserEnabled: true })
+      ).includes('genu:closedNetwork:agentCoreBrowser');
+    expect(browser(true)).toBe(true);
+    expect(browser(false)).toBe(false);
   });
 });
 
