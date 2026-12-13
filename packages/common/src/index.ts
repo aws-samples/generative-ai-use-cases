@@ -1,4 +1,5 @@
 export * from './application/model';
+export * from './application/compaction';
 export * from './application/media';
 export * from './application/textEncoding';
 export * from './application/transcribe';
