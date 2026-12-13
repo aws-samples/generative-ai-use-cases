@@ -8,10 +8,7 @@ import {
   AgentCoreGuardrail,
   GenericAgentCore,
 } from '../../lib/construct/generic-agent-core';
-import {
-  processedStackInputSchema,
-  stackInputSchema,
-} from '../../lib/stack-input';
+import { processedStackInputSchema } from '../../lib/stack-input';
 import { createStacks } from '../../lib/create-stacks';
 import { stackInput } from '../stack-input.fixture';
 
@@ -72,15 +69,6 @@ describe('Guardrail on the AgentCore agents', () => {
     });
   });
 
-  it('requires guardrailEnabled', () => {
-    expect(() =>
-      stackInputSchema.parse({
-        guardrailEnabled: false,
-        agentCoreGuardrailEnabled: true,
-      })
-    ).toThrow('agentCoreGuardrailEnabled requires guardrailEnabled=true');
-  });
-
   it('wires the guardrail from modelRegion to the runtimes in agentCoreRegion', () => {
     const app = new App({
       context: {
@@ -91,7 +79,6 @@ describe('Guardrail on the AgentCore agents', () => {
     const params = processedStackInputSchema.parse({
       ...stackInput,
       guardrailEnabled: true,
-      agentCoreGuardrailEnabled: true,
       modelRegion: 'ap-northeast-1',
       agentCoreRegion: 'us-east-1',
     });
@@ -104,7 +91,7 @@ describe('Guardrail on the AgentCore agents', () => {
     }
   });
 
-  it('leaves the runtimes alone when only guardrailEnabled is on', () => {
+  it('leaves the runtimes alone without guardrailEnabled', () => {
     const app = new App({
       context: {
         [BUNDLING_STACKS]: [],
@@ -113,7 +100,7 @@ describe('Guardrail on the AgentCore agents', () => {
     });
     const params = processedStackInputSchema.parse({
       ...stackInput,
-      guardrailEnabled: true,
+      guardrailEnabled: false,
     });
     const { agentCoreStack } = createStacks(app, params);
     for (const env of runtimeEnvironments(

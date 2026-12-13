@@ -105,10 +105,8 @@ export const createStacks = (app: cdk.App, params: ProcessedStackInput) => {
       })
     : null;
 
-  // The guardrail for the AgentCore agents, created in modelRegion
-  const agentCoreGuardrailIdentifier = params.agentCoreGuardrailEnabled
-    ? guardrailStack?.guardrailIdentifier
-    : undefined;
+  // The same guardrail as the chat, created in modelRegion
+  const agentCoreGuardrailIdentifier = guardrailStack?.guardrailIdentifier;
 
   // Agent Core Runtime (always create if either feature is enabled)
   const agentCoreStack =

@@ -129,6 +129,10 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentBuilder with web search
         },
         "AgentRuntimeName": "GenUAgentBuilderRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/agent-builder/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -385,6 +389,22 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentBuilder with web search
               "Sid": "BedrockModelInvocation",
             },
             {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:bedrock:us-east-1:123456890123:guardrail/",
+                    {
+                      "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+                    },
+                  ],
+                ],
+              },
+              "Sid": "BedrockApplyGuardrail",
+            },
+            {
               "Action": "iam:CreateServiceLinkedRole",
               "Condition": {
                 "StringEquals": {
@@ -523,6 +543,10 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentBuilder with web search
         },
         "AgentRuntimeName": "GenUGenericRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/generic/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -715,6 +739,10 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentCore with VPC) 1`] = `
         },
         "AgentRuntimeName": "GenUAgentBuilderRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/agent-builder/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -983,6 +1011,22 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentCore with VPC) 1`] = `
               "Sid": "BedrockModelInvocation",
             },
             {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:bedrock:us-east-1:123456890123:guardrail/",
+                    {
+                      "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+                    },
+                  ],
+                ],
+              },
+              "Sid": "BedrockApplyGuardrail",
+            },
+            {
               "Action": "iam:CreateServiceLinkedRole",
               "Condition": {
                 "StringEquals": {
@@ -1138,6 +1182,10 @@ exports[`GenerativeAiUseCases matches the snapshot (AgentCore with VPC) 1`] = `
         },
         "AgentRuntimeName": "GenUGenericRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/generic/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -5217,6 +5265,10 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 4`] = `
         },
         "AgentRuntimeName": "GenUAgentBuilderRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/agent-builder/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -5471,6 +5523,22 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 4`] = `
               "Sid": "BedrockModelInvocation",
             },
             {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:bedrock:us-east-1:123456890123:guardrail/",
+                    {
+                      "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+                    },
+                  ],
+                ],
+              },
+              "Sid": "BedrockApplyGuardrail",
+            },
+            {
               "Action": "iam:CreateServiceLinkedRole",
               "Condition": {
                 "StringEquals": {
@@ -5592,6 +5660,10 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 4`] = `
         },
         "AgentRuntimeName": "GenUGenericRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/closed-network/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -18768,6 +18840,10 @@ exports[`GenerativeAiUseCases matches the snapshot 4`] = `
         },
         "AgentRuntimeName": "GenUAgentBuilderRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/agent-builder/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",
@@ -19022,6 +19098,22 @@ exports[`GenerativeAiUseCases matches the snapshot 4`] = `
               "Sid": "BedrockModelInvocation",
             },
             {
+              "Action": "bedrock:ApplyGuardrail",
+              "Effect": "Allow",
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:aws:bedrock:us-east-1:123456890123:guardrail/",
+                    {
+                      "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+                    },
+                  ],
+                ],
+              },
+              "Sid": "BedrockApplyGuardrail",
+            },
+            {
               "Action": "iam:CreateServiceLinkedRole",
               "Condition": {
                 "StringEquals": {
@@ -19143,6 +19235,10 @@ exports[`GenerativeAiUseCases matches the snapshot 4`] = `
         },
         "AgentRuntimeName": "GenUGenericRuntime",
         "EnvironmentVariables": {
+          "GUARDRAIL_IDENTIFIER": {
+            "Fn::ImportValue": "GuardrailStack:ExportsOutputFnGetAttGuardrailguardrail03A76CF4GuardrailIdDBA991AF",
+          },
+          "GUARDRAIL_VERSION": "DRAFT",
           "MCP_CONFIG_PATH": "/var/task/mcp-configs/generic/mcp.json",
           "MODEL_MAX_TOKENS": "{\\"anthropic.claude-3-sonnet-20240229-v1:0\\":4096}",
           "RUNTIME_CONFIG_PARAMETER": "/generative-ai-use-cases/agent-core-runtime-config",

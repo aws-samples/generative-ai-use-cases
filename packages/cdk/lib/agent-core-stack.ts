@@ -12,7 +12,7 @@ export interface AgentCoreStackProps extends StackProps {
   // When provided, AgentCore Runtime is deployed inside this VPC and reuses its endpoints.
   readonly vpc?: IVpc;
   readonly subnets?: ISubnet[];
-  // The guardrail (in modelRegion) applied to the agents, when agentCoreGuardrailEnabled
+  // The guardrail (in modelRegion) applied to the agents, when guardrailEnabled
   readonly guardrailIdentifier?: string;
 }
 
