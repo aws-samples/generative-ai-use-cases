@@ -1,10 +1,11 @@
-import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Button from '../../components/Button';
 import AgentChatUnified from '../../components/agentBuilder/AgentChatUnified';
 import { useAgentBuilder } from '../../hooks/agentBuilder/useAgentBuilder';
 import { PiRobot as RobotIcon } from 'react-icons/pi';
+import { useLastChatPathState } from '../../hooks/useLastChatPath';
 
 const AgentBuilderChatPage: React.FC = () => {
   const { t } = useTranslation();
@@ -12,8 +13,19 @@ const AgentBuilderChatPage: React.FC = () => {
   const navigate = useNavigate();
 
   const { agent, loading, error } = useAgentBuilder(agentId);
+  const { pathname } = useLocation();
+  const { remember, forget } = useLastChatPathState();
+
+  // The sidebar's Agent Builder leads back to this chat until the user goes
+  // back to the list
+  useEffect(() => {
+    if (agent) {
+      remember('/agent-builder', pathname);
+    }
+  }, [agent, pathname, remember]);
 
   const handleBack = () => {
+    forget('/agent-builder');
     navigate('/agent-builder');
   };
 

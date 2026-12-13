@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAgentCore } from '../hooks/useAgentCore';
 import { MODELS } from '../hooks/useModel';
 import FloatingBackButton from '../components/FloatingBackButton';
+import { useLastChatPathState } from '../hooks/useLastChatPath';
 import useDropOverlay from '../hooks/useDropOverlay';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../utils/fileLimit';
@@ -79,6 +80,15 @@ const AgentCorePage: React.FC = () => {
   const [selectedArn, setSelectedArn] = useState('');
   // Kept with the conversation, so coming back continues the same session
   const { sessionId, renewSessionId } = useConversationSessionId(pathname);
+
+  // The sidebar's AgentCore leads back to this chat until the user goes back
+  // to the list
+  const { remember, forget } = useLastChatPathState();
+  useEffect(() => {
+    if (agentArn) {
+      remember('/agent-core', pathname);
+    }
+  }, [agentArn, pathname, remember]);
 
   const { clear: clearFiles, uploadFiles, uploadedFiles } = useFiles(pathname);
 
@@ -250,7 +260,12 @@ const AgentCorePage: React.FC = () => {
   return (
     <>
       {agentArn && (
-        <FloatingBackButton onClick={() => navigate('/agent-core')} />
+        <FloatingBackButton
+          onClick={() => {
+            forget('/agent-core');
+            navigate('/agent-core');
+          }}
+        />
       )}
       <div
         onDragOver={fileUpload ? handleDragOver : undefined}
