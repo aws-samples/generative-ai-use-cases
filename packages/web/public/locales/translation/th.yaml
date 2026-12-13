@@ -871,6 +871,7 @@ transcribe:
   direct_input_placeholder: โปรดป้อนข้อความต้นฉบับสำหรับรายงานการประชุมที่นี่...
   file_upload: อัปโหลดไฟล์
   job_delete: ลบ
+  job_delete_confirmation: 'ลบการถอดเสียงของ {{fileName}} หรือไม่ ผลการถอดเสียงจะถูกลบด้วยและไม่สามารถกู้คืนได้'
   job_delete_error: ลบไม่สำเร็จ
   job_deleted: 'ลบ {{fileName}} แล้ว'
   job_expires: 'เก็บไว้จนถึง {{date}}'

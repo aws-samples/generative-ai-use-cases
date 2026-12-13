@@ -757,6 +757,7 @@ transcribe:
   direct_input_placeholder: 여기에 회의록의 소스 텍스트를 입력해주세요...
   file_upload: 파일 업로드
   job_delete: 삭제
+  job_delete_confirmation: '{{fileName}}의 음성 인식을 삭제하시겠습니까? 음성 인식 결과도 삭제되며 되돌릴 수 없습니다.'
   job_delete_error: 삭제에 실패했습니다
   job_deleted: '{{fileName}}을(를) 삭제했습니다'
   job_expires: '{{date}}까지 보관'

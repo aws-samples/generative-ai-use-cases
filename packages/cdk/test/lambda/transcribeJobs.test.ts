@@ -189,6 +189,13 @@ describe('getTranscription', () => {
       event({ path: { jobName: 'test-job' } })
     );
 
+  beforeEach(() => {
+    mocked.findTranscribeJob.mockResolvedValue({
+      ...job,
+      jobName: 'test-job',
+    });
+  });
+
   const completedJob = {
     TranscriptionJobStatus: 'COMPLETED',
     Tags: [{ Key: 'userId', Value: 'alice' }],
@@ -319,6 +326,65 @@ describe('getTranscription', () => {
     await result();
 
     expect(mocked.updateTranscribeJobStatus).not.toHaveBeenCalled();
+    expect(mockS3Send).not.toHaveBeenCalled();
+  });
+
+  test('answers 404 without a record of the job under the caller', async () => {
+    // Another user's job name, or a job started before records existed
+    mocked.findTranscribeJob.mockResolvedValue(null);
+
+    const res = await result();
+
+    expect(res.statusCode).toBe(404);
+    expect(mocked.findTranscribeJob).toHaveBeenCalledWith('alice', 'test-job');
+    expect(mockTranscribeSend).not.toHaveBeenCalled();
+    expect(mockS3Send).not.toHaveBeenCalled();
+  });
+
+  test.each(['BadRequestException', 'NotFoundException'])(
+    'reads the result once Transcribe has deleted the job (%s)',
+    async (name) => {
+      // Transcribe deletes jobs after 90 days; the result stays
+      mockTranscribeSend.mockRejectedValue(
+        Object.assign(new Error("The requested job couldn't be found"), {
+          name,
+        })
+      );
+      mockS3Send.mockResolvedValue(output('ja-JP'));
+
+      const res = await result();
+
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).transcripts).toEqual([{ transcript: 'hi' }]);
+      expect(mockS3Send.mock.calls[0][0].input).toEqual({
+        Bucket: 'file-bucket',
+        Key: resultKey('test-job'),
+      });
+    }
+  );
+
+  test('keeps a failed job failed once Transcribe has deleted it', async () => {
+    mocked.findTranscribeJob.mockResolvedValue({
+      ...job,
+      jobName: 'test-job',
+      status: 'FAILED',
+    });
+    mockTranscribeSend.mockRejectedValue(
+      Object.assign(new Error('gone'), { name: 'BadRequestException' })
+    );
+
+    const res = await result();
+
+    expect(JSON.parse(res.body)).toEqual({ status: 'FAILED' });
+    expect(mockS3Send).not.toHaveBeenCalled();
+  });
+
+  test('passes other Transcribe failures on', async () => {
+    mockTranscribeSend.mockRejectedValue(
+      Object.assign(new Error('slow down'), { name: 'LimitExceededException' })
+    );
+
+    expect((await result()).statusCode).toBe(500);
     expect(mockS3Send).not.toHaveBeenCalled();
   });
 });

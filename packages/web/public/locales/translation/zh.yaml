@@ -738,6 +738,7 @@ transcribe:
   direct_input_placeholder: 请在此处输入会议记录的源文本...
   file_upload: 文件上传
   job_delete: 删除
+  job_delete_confirmation: '要删除 {{fileName}} 的转录吗？转录结果也会被删除，且无法恢复。'
   job_delete_error: 删除失败
   job_deleted: '已删除 {{fileName}}'
   job_expires: '保留至 {{date}}'

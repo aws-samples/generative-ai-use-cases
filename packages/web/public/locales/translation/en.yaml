@@ -1214,6 +1214,7 @@ transcribe:
   direct_input_placeholder: Please enter the source text for meeting minutes here...
   file_upload: File Upload
   job_delete: Delete
+  job_delete_confirmation: 'Delete the transcription of {{fileName}}? The transcript is deleted too and cannot be restored.'
   job_delete_error: Failed to delete the job
   job_deleted: 'Deleted {{fileName}}'
   job_expires: 'Kept until {{date}}'

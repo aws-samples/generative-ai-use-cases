@@ -848,6 +848,7 @@ transcribe:
   direct_input_placeholder: Vui lòng nhập nội dung nguồn cho biên bản cuộc họp tại đây...
   file_upload: Tải lên tệp
   job_delete: Xóa
+  job_delete_confirmation: 'Xóa bản phiên âm của {{fileName}}? Kết quả phiên âm cũng bị xóa và không thể khôi phục.'
   job_delete_error: Xóa thất bại
   job_deleted: 'Đã xóa {{fileName}}'
   job_expires: 'Lưu đến {{date}}'

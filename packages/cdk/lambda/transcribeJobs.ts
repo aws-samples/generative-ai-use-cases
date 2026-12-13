@@ -299,25 +299,36 @@ export const getTranscriptionResult = async (
   request: Request,
   response: Response
 ): Promise<void> => {
-  const transcribeClient = new TranscribeClient({});
   const s3Client = new S3Client({});
   const jobName = request.params.jobName;
   const userId = requireUserSub(request);
 
-  const res = await transcribeClient.send(
-    new GetTranscriptionJobCommand({ TranscriptionJobName: jobName })
-  );
-
-  if (
-    // Return Forbidden error if the user who started the job is different
-    res.TranscriptionJob?.Tags!.find(
-      (tag) => tag.Key === 'userId' && tag.Value !== userId
-    )
-  ) {
-    return sendJson(response, 403, { message: 'Forbidden' });
+  // The record under the caller's sub is what makes the job theirs. A job
+  // name from another user, or one started before records existed, finds
+  // nothing.
+  const job = await findTranscribeJob(userId, jobName);
+  if (!job) {
+    return sendJson(response, 404, { message: 'Transcription job not found' });
   }
 
-  const status = res.TranscriptionJob?.TranscriptionJobStatus;
+  // Transcribe deletes a job 90 days after it was created; the result in the
+  // file bucket stays. Without the job, the result itself tells whether the
+  // job completed.
+  let status: string | undefined;
+  let mediaFileUri: string | undefined;
+  try {
+    const res = await new TranscribeClient({}).send(
+      new GetTranscriptionJobCommand({ TranscriptionJobName: jobName })
+    );
+    status = res.TranscriptionJob?.TranscriptionJobStatus;
+    mediaFileUri = res.TranscriptionJob?.Media?.MediaFileUri;
+  } catch (error) {
+    const name = (error as { name?: string }).name;
+    if (name !== 'NotFoundException' && name !== 'BadRequestException') {
+      throw error;
+    }
+    status = job.status === 'FAILED' ? 'FAILED' : 'COMPLETED';
+  }
 
   if (status !== 'COMPLETED') {
     if (status && isFinished(status)) {
@@ -325,7 +336,7 @@ export const getTranscriptionResult = async (
         userId,
         jobName,
         status,
-        mediaFileUri: res.TranscriptionJob?.Media?.MediaFileUri,
+        mediaFileUri,
       });
     }
     return sendJson(response, 200, { status });
@@ -369,7 +380,7 @@ export const getTranscriptionResult = async (
     jobName,
     status,
     languageCode: output.results.language_code,
-    mediaFileUri: res.TranscriptionJob!.Media?.MediaFileUri,
+    mediaFileUri,
   });
 
   const transcription: GetTranscriptionResponse = {

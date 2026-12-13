@@ -22,6 +22,7 @@ import Select from '../Select';
 import Switch from '../Switch';
 import RangeSlider from '../RangeSlider';
 import ExpandableField from '../ExpandableField';
+import DialogConfirmDeleteTranscribeJob from './DialogConfirmDeleteTranscribeJob';
 import Textarea from '../Textarea';
 import useTranscribeJobs, {
   TranscribeResultExpiredError,
@@ -64,6 +65,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
   const [deletingJobNames, setDeletingJobNames] = useState<Set<string>>(
     () => new Set()
   );
+  const [jobToDelete, setJobToDelete] = useState<TranscribeJob | undefined>();
 
   // Language options
   const languageOptions = useMemo(
@@ -148,6 +150,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
 
   const onClickDelete = useCallback(
     async (job: TranscribeJob) => {
+      setJobToDelete(undefined);
       // The entry stays in the list until the delete returns; a second click
       // in the meantime would send a second delete
       setDeletingJobNames((names) => new Set(names).add(job.jobName));
@@ -371,7 +374,7 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
                     disabled={
                       !isFinished(job) || deletingJobNames.has(job.jobName)
                     }
-                    onClick={() => onClickDelete(job)}>
+                    onClick={() => setJobToDelete(job)}>
                     <PiTrash />
                   </ButtonIcon>
                 </div>
@@ -402,6 +405,13 @@ const MeetingMinutesFile: React.FC<MeetingMinutesFileProps> = ({
           readOnly
         />
       </div>
+
+      <DialogConfirmDeleteTranscribeJob
+        isOpen={jobToDelete !== undefined}
+        target={jobToDelete}
+        onDelete={onClickDelete}
+        onClose={() => setJobToDelete(undefined)}
+      />
     </div>
   );
 };

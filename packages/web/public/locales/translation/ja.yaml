@@ -1037,6 +1037,7 @@ transcribe:
   direct_input_placeholder: ここに議事録の元となるテキストを入力してください...
   file_upload: ファイルアップロード
   job_delete: 削除
+  job_delete_confirmation: '{{fileName}} の文字起こしを削除しますか？文字起こしの結果も削除され、元に戻せません。'
   job_delete_error: 削除に失敗しました
   job_deleted: '{{fileName}} を削除しました'
   job_expires: '{{date}} まで保持'
