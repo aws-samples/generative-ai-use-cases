@@ -370,6 +370,7 @@ drawer:
   generative_ai: Generative AI
   mode_builder: ตัวสร้าง
   remove_from_sidebar: นำออกจากแถบด้านข้าง
+  resize_sections: ปรับความสูงของส่วน (ลาก ดับเบิลคลิกเพื่อรีเซ็ต)
   resize_sidebar: ปรับความกว้างแถบด้านข้าง
   tools: เครื่องมือ
   use_cases: Use cases

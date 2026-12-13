@@ -294,6 +294,7 @@ drawer:
   generative_ai: (生成式 AI)
   mode_builder: 构建器
   remove_from_sidebar: 从侧边栏移除
+  resize_sections: 调整区域高度（拖动，双击恢复）
   resize_sidebar: 调整侧边栏宽度
   tools: 工具
   use_cases: 用例

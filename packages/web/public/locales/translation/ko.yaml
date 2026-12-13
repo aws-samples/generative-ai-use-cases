@@ -364,6 +364,7 @@ drawer:
   generative_ai: 생성형 AI
   mode_builder: 빌더
   remove_from_sidebar: 사이드바에서 제거
+  resize_sections: 구역 높이 조절 (드래그, 더블클릭으로 초기화)
   resize_sidebar: 사이드바 너비 조정
   tools: 도구
   use_cases: 사용 사례
