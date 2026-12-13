@@ -134,6 +134,23 @@ const MODEL_FEATURE: Record<string, FeatureFlags> = {
   SPEECH_TO_SPEECH: { speechToSpeech: true },
   // Additional Flags
   LIGHT: { light: true },
+  // PDF handling of document models (FeatureFlags pdfUncounted and
+  // maxPdfFileSizeMB). Bedrock does not document these per model, so they
+  // come from measurement through the Converse API; the other entries of the
+  // same family are assumed to behave the same.
+  //
+  // Claude 4 and later: PDFs are not counted toward the 5 documents (#1921),
+  // and a PDF can go past 4.5 MB until the request hits "Input is too long
+  // for requested model." (23.5 MB passed, 24.5 MB failed; about 32 MB of
+  // request body as base64). Attachments together hit the same limit, which
+  // the chat API checks with MAX_ATTACHMENT_BYTES (lambda/utils/attachments.ts).
+  // The screens cap PDFs at 20 MB today, which comes first. Measured:
+  // Claude Haiku 4.5, Sonnet 4.6, Haiku 5.5 and Sonnet 5.5.
+  CLAUDE_PDF: { pdfUncounted: true, maxPdfFileSizeMB: 23.5 },
+  // Amazon Nova: PDFs are not counted toward the 5 documents (#1921), and a
+  // PDF can go past 4.5 MB up to 25 MB as base64 (#1922: 18.74 MB passed,
+  // 18.76 MB failed). Measured: Nova Pro, Nova Lite and Nova 2 Lite.
+  NOVA_PDF: { pdfUncounted: true, maxPdfFileSizeMB: 18.7 },
   LEGACY: { legacy: true },
 };
 
@@ -221,7 +238,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     }
   ),
   ...withPrefixes('anthropic.claude-opus-4-5-20251101-v1:0', ['us', 'global'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Opus 4.5',
     contextWindow: CONTEXT_200K,
     defaultParams: CLAUDE_OPUS_4_5_DEFAULT_PARAMS,
@@ -230,12 +250,16 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     flags: {
       ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
       ...MODEL_FEATURE.LEGACY,
+      ...MODEL_FEATURE.CLAUDE_PDF,
     },
     displayName: 'Claude Opus 4.1',
     defaultParams: CLAUDE_OPUS_4_DEFAULT_PARAMS,
   },
   'us.anthropic.claude-opus-4-20250514-v1:0': {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Opus 4',
     defaultParams: CLAUDE_OPUS_4_DEFAULT_PARAMS,
   },
@@ -243,15 +267,20 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-opus-5-5',
     ['global', 'us', 'eu', 'au', 'jp'],
     {
-      flags:
-        MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Opus 5.5',
       contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_OPUS_5_5_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-opus-5', ['global', 'us', 'eu', 'au'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Opus 5',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_5_DEFAULT_PARAMS,
@@ -260,20 +289,29 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-haiku-5-5',
     ['global', 'us', 'eu', 'au', 'jp'],
     {
-      flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Haiku 5.5',
       contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_HAIKU_5_5_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-opus-4-8', ['global', 'us', 'eu', 'jp'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Opus 4.8',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_4_8_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-opus-4-7', ['global', 'us', 'eu', 'jp'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Opus 4.7',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_OPUS_4_7_DEFAULT_PARAMS,
@@ -282,38 +320,56 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-opus-4-6-v1',
     ['global', 'us', 'au', 'eu'],
     {
-      flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Opus 4.6',
       contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_OPUS_4_6_DEFAULT_PARAMS,
     }
   ),
   ...withPrefixes('anthropic.claude-sonnet-5-5', ['global', 'us'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Sonnet 5.5',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_SONNET_5_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-sonnet-5', ['global', 'us'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Sonnet 5',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_SONNET_5_DEFAULT_PARAMS,
   }),
   'global.anthropic.claude-fable-5': {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Fable 5',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
   },
   ...withPrefixes('anthropic.claude-fable-5-1', ['global', 'us'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Fable 5.1',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
   }),
   ...withPrefixes('anthropic.claude-fable-5-2', ['global', 'us'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
     displayName: 'Claude Fable 5.2',
     contextWindow: CONTEXT_1M,
     defaultParams: CLAUDE_FABLE_5_DEFAULT_PARAMS,
@@ -322,7 +378,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-sonnet-4-6',
     ['global', 'us', 'eu', 'au', 'jp'],
     {
-      flags: MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Sonnet 4.6',
       contextWindow: CONTEXT_1M,
       defaultParams: CLAUDE_SONNET_4_6_DEFAULT_PARAMS,
@@ -335,6 +394,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
       flags: {
         ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
         ...MODEL_FEATURE.LEGACY,
+        ...MODEL_FEATURE.CLAUDE_PDF,
       },
       displayName: 'Claude Sonnet 4.5',
       contextWindow: CONTEXT_200K,
@@ -345,7 +405,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-haiku-4-5-20251001-v1:0',
     ['global', 'us', 'eu', 'jp'],
     {
-      flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Haiku 4.5',
       contextWindow: CONTEXT_200K,
       defaultParams: CLAUDE_SONNET_4_DEFAULT_PARAMS,
@@ -355,7 +418,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     'anthropic.claude-sonnet-4-20250514-v1:0',
     ['global', 'us', 'eu', 'apac'],
     {
-      flags: MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+      flags: {
+        ...MODEL_FEATURE.TEXT_DOC_IMAGE_REASONING,
+        ...MODEL_FEATURE.CLAUDE_PDF,
+      },
       displayName: 'Claude Sonnet 4',
       defaultParams: CLAUDE_SONNET_4_DEFAULT_PARAMS,
     }
@@ -382,7 +448,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
   },
   // Amazon Nova
   'amazon.nova-pro-v1:0': {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE_VIDEO,
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_VIDEO,
+      ...MODEL_FEATURE.NOVA_PDF,
+    },
     displayName: 'Nova Pro',
     defaultParams: NOVA_DEFAULT_PARAMS,
   },
@@ -390,6 +459,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     flags: {
       ...MODEL_FEATURE.TEXT_DOC_IMAGE_VIDEO,
       ...MODEL_FEATURE.LIGHT,
+      ...MODEL_FEATURE.NOVA_PDF,
     },
     displayName: 'Nova Lite',
     defaultParams: NOVA_DEFAULT_PARAMS,
@@ -404,7 +474,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
   }),
 
   'us.amazon.nova-premier-v1:0': {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE,
+    flags: { ...MODEL_FEATURE.TEXT_DOC_IMAGE, ...MODEL_FEATURE.NOVA_PDF },
     displayName: 'Nova Premier',
     defaultParams: NOVA_DEFAULT_PARAMS,
   },
@@ -412,7 +482,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
   // If you want to use Video, please use amazon.nova-pro-v1:0 in us-east-1.
   // (Note: If RAG is enabled, it will be deleted when the region is changed)
   ...withPrefixes('amazon.nova-pro-v1:0', ['us', 'eu', 'apac'], {
-    flags: MODEL_FEATURE.TEXT_DOC_IMAGE,
+    flags: { ...MODEL_FEATURE.TEXT_DOC_IMAGE, ...MODEL_FEATURE.NOVA_PDF },
     displayName: 'Nova Pro',
     defaultParams: NOVA_DEFAULT_PARAMS,
   }),
@@ -420,6 +490,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     flags: {
       ...MODEL_FEATURE.TEXT_DOC_IMAGE,
       ...MODEL_FEATURE.LIGHT,
+      ...MODEL_FEATURE.NOVA_PDF,
     },
     displayName: 'Nova Lite',
     defaultParams: NOVA_DEFAULT_PARAMS,
@@ -428,6 +499,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     flags: {
       ...MODEL_FEATURE.TEXT_DOC_IMAGE,
       ...MODEL_FEATURE.LIGHT,
+      ...MODEL_FEATURE.NOVA_PDF,
     },
     displayName: 'Nova Lite 2',
     defaultParams: NOVA_2_DEFAULT_PARAMS,

@@ -283,17 +283,26 @@ const useFilesState = create<{
               })
             );
           }
+        } else if (
+          fileLimit.pdfUncounted &&
+          extension.toLowerCase() === 'pdf'
+        ) {
+          // Not one of the 5 documents for this model (#1921)
+          isFileNumberAllowed = true;
         } else {
           fileCount += 1;
           isFileNumberAllowed = fileCount <= (fileLimit.maxFileCount || 0);
           if (!isFileNumberAllowed) {
+            // When PDFs are left out of the count, say so: otherwise a user
+            // who attached many PDFs reads the limit as covering them too.
+            const exceptPdf = fileLimit.pdfUncounted ? 'ExceptPdf' : '';
             errorMessages.push(
               previousFileCount > 0
-                ? i18next.t('files.error.fileCountExceededInChat', {
+                ? i18next.t(`files.error.fileCountExceededInChat${exceptPdf}`, {
                     maxCount: fileLimit.maxFileCount,
                     previousCount: previousFileCount,
                   })
-                : i18next.t('files.error.fileCountExceeded', {
+                : i18next.t(`files.error.fileCountExceeded${exceptPdf}`, {
                     maxCount: fileLimit.maxFileCount,
                   })
             );
