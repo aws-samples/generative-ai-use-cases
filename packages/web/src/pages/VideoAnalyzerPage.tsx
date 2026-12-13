@@ -176,7 +176,13 @@ const VideoAnalyzerPage: React.FC = () => {
 
     canvas.toBlob(async (blob) => {
       const file = new File([blob!], 'tmp.png', { type: 'image/png' });
-      const signedUrl = (await getSignedUrl({ mediaFormat: 'png' })).data;
+      const signedUrl = (
+        await getSignedUrl({
+          mediaFormat: 'png',
+          // A frame, not a file the user chose: kept out of My Files
+          purpose: 'media',
+        })
+      ).data;
       await uploadFile(signedUrl, { file });
       const baseUrl = extractBaseURL(signedUrl);
       const fileId = uuidv4();

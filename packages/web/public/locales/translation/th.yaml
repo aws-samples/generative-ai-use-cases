@@ -712,6 +712,29 @@ model:
   parameters:
     reasoning_budget: งบประมาณการให้เหตุผล
     reasoning_effort: ระดับการคิด
+my_files:
+  attach: แนบ
+  attach_error: ไม่สามารถแนบไฟล์ได้ โปรดลองอีกครั้ง
+  description: ไฟล์ที่คุณเคยแนบและไฟล์ที่เอเจนต์สร้างให้ เลือกเพื่อแนบในการสนทนานี้
+  download: ดาวน์โหลด
+  download_error: ไม่สามารถดาวน์โหลดไฟล์ได้ โปรดลองอีกครั้ง
+  download_file: 'ดาวน์โหลด {{name}}'
+  empty: ยังไม่มีไฟล์ ไฟล์ที่คุณแนบในแชทและไฟล์ที่เอเจนต์สร้างจะแสดงที่นี่
+  from_computer: จากคอมพิวเตอร์
+  from_my_files: จากไฟล์ของฉัน
+  kind: ประเภท
+  kind_agent_output: ผลลัพธ์ของเอเจนต์
+  kind_all: ทั้งหมด
+  kind_attachment: ไฟล์แนบ
+  load_error: ไม่สามารถโหลดรายการไฟล์ได้
+  loading: กำลังโหลด…
+  no_match: ไม่มีไฟล์ที่ตรงกัน
+  not_accepted: หน้าจอนี้ (โมเดล) ไม่รองรับไฟล์ประเภทนี้
+  search_placeholder: กรองตามชื่อไฟล์
+  selected: 'เลือกแล้ว {{count}} ไฟล์'
+  title: ไฟล์ของฉัน
+  too_large: 'ไฟล์ที่ใหญ่กว่า {{max}}MB โปรดแนบจากคอมพิวเตอร์'
+  truncated: 'แสดงไฟล์ล่าสุด {{max}} ไฟล์'
 navigation:
   agentChat: Agent Chat
   chat: Chat

@@ -863,6 +863,8 @@ export class Api extends Construct {
     const fileUrl = file.addResource('url');
     fileUrl.addMethod('POST');
     fileUrl.addMethod('GET');
+    // The caller's own files (My Files).
+    file.addResource('list').addMethod('GET');
     // A key has slashes, so it is passed as `?key=`.
     file.addMethod('DELETE');
     // No longer routed; kept so the existing resource is not removed.
