@@ -76,6 +76,7 @@ const AgentBuilderChatPage: React.FC = () => {
     <AgentChatUnified
       agent={agent}
       layout="fullscreen"
+      keepConversation={true}
       showHeader={true}
       showAgentInfo={true}
       showEditButton={agent.isMyAgent} // Only show edit button if user owns the agent
