@@ -97,8 +97,6 @@ export interface BackendApiProps {
   readonly allowedIpV6AddressRanges?: string[];
   // CORS
   readonly webUrl?: string;
-  // Access logs of the REST API (days to keep them), or none
-  readonly accessLogRetentionDays?: number;
 }
 
 export class Api extends Construct {
@@ -717,35 +715,31 @@ export class Api extends Construct {
       scopePermissionToMethod: false,
     });
 
-    // Who called which API and when
-    const accessLogGroup = props.accessLogRetentionDays
-      ? new LogGroup(this, 'ApiAccessLog', {
-          retention: props.accessLogRetentionDays as RetentionDays,
-        })
-      : undefined;
+    // Who called which API and when, kept for a year like the model call logs
+    const accessLogGroup = new LogGroup(this, 'ApiAccessLog', {
+      retention: RetentionDays.ONE_YEAR,
+    });
 
     const api = new RestApi(this, 'Api', {
       deployOptions: {
         stageName: 'api',
-        ...(accessLogGroup && {
-          accessLogDestination: new LogGroupLogDestination(accessLogGroup),
-          accessLogFormat: AccessLogFormat.custom(
-            JSON.stringify({
-              requestId: AccessLogField.contextRequestId(),
-              requestTime: AccessLogField.contextRequestTime(),
-              // The Cognito sub, as in the usage tags of the model calls
-              user: AccessLogField.contextAuthorizerClaims('sub'),
-              ip: AccessLogField.contextIdentitySourceIp(),
-              userAgent: AccessLogField.contextIdentityUserAgent(),
-              httpMethod: AccessLogField.contextHttpMethod(),
-              resourcePath: AccessLogField.contextResourcePath(),
-              path: AccessLogField.contextPath(),
-              status: AccessLogField.contextStatus(),
-              responseLength: AccessLogField.contextResponseLength(),
-              error: AccessLogField.contextErrorMessage(),
-            })
-          ),
-        }),
+        accessLogDestination: new LogGroupLogDestination(accessLogGroup),
+        accessLogFormat: AccessLogFormat.custom(
+          JSON.stringify({
+            requestId: AccessLogField.contextRequestId(),
+            requestTime: AccessLogField.contextRequestTime(),
+            // The Cognito sub, as in the usage tags of the model calls
+            user: AccessLogField.contextAuthorizerClaims('sub'),
+            ip: AccessLogField.contextIdentitySourceIp(),
+            userAgent: AccessLogField.contextIdentityUserAgent(),
+            httpMethod: AccessLogField.contextHttpMethod(),
+            resourcePath: AccessLogField.contextResourcePath(),
+            path: AccessLogField.contextPath(),
+            status: AccessLogField.contextStatus(),
+            responseLength: AccessLogField.contextResponseLength(),
+            error: AccessLogField.contextErrorMessage(),
+          })
+        ),
       },
       defaultIntegration: lambdaIntegration,
       defaultMethodOptions: commonAuthorizerProps,

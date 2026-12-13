@@ -294,7 +294,6 @@ export class GenerativeAiUseCasesStack extends Stack {
       // IP restrictions
       allowedIpV4AddressRanges: params.allowedIpV4AddressRanges ?? undefined,
       allowedIpV6AddressRanges: params.allowedIpV6AddressRanges ?? undefined,
-      accessLogRetentionDays: params.apiAccessLogRetentionDays ?? undefined,
       // Knowledge Base data source bucket
       knowledgeBaseDataSourceBucketName:
         props.knowledgeBaseDataSourceBucketName,
