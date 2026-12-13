@@ -23,6 +23,7 @@ import useDropOverlay from '../../hooks/useDropOverlay';
 import useAcceptedExtensions from '../../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../../utils/fileLimit';
 import { fileLimitForModel } from '../../utils/MediaUtils';
+import { useSkillsForChat } from '../../hooks/agentBuilder/useAgentSkills';
 
 interface AgentChatProps {
   agent: AgentConfiguration;
@@ -85,6 +86,9 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
   const [chatContent, setChatContent] = useState('');
   const [initialized, setInitialized] = useState(false);
 
+  // Sent with every message, so wait for them before the first one
+  const { skills, isLoading: skillsLoading } = useSkillsForChat(agent);
+
   // Get models from MODELS
   const { modelIds: availableModels, modelDisplayName } = MODELS;
   const modelId = getModelId();
@@ -136,7 +140,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
   }, [accept]);
 
   const handleSendMessage = useCallback(async () => {
-    if (!chatContent.trim() || chatLoading) return;
+    if (!chatContent.trim() || chatLoading || skillsLoading) return;
 
     if (layout === 'fullscreen') {
       setFollowing(true);
@@ -163,6 +167,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
         prompt: chatContent,
         files: filesToSend,
         modelId,
+        skills,
       });
 
       setChatContent('');
@@ -179,6 +184,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     agent,
     modelId,
     chatLoading,
+    skillsLoading,
+    skills,
     setFollowing,
     invokeAgent,
     sessionId,
@@ -262,7 +269,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
             (webSearchEnabledByDeployment && agent.webSearchEnabled) ||
             (documentSearchEnabledByDeployment &&
               agent.documentSearchEnabled) ||
-            (agent.mcpServers && agent.mcpServers.length > 0)) && (
+            (agent.mcpServers && agent.mcpServers.length > 0) ||
+            skills.length > 0) && (
             <div className="flex flex-wrap justify-center gap-2">
               {/* Code Execution - only show when enabled */}
               {agent.codeExecutionEnabled && (
@@ -295,6 +303,16 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
                     {serverName}
                   </span>
                 ))}
+
+              {/* Skills */}
+              {skills.map((skill) => (
+                <span
+                  key={skill.name}
+                  title={skill.description}
+                  className="inline-block rounded bg-purple-100 px-2 py-1 text-xs font-medium text-purple-800">
+                  {skill.name}
+                </span>
+              ))}
             </div>
           )}
         </div>
@@ -401,7 +419,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
             <InputChatContent
               voiceInput
               content={chatContent}
-              disabled={chatLoading && !chatWriting}
+              disabled={(chatLoading && !chatWriting) || skillsLoading}
               onChangeContent={setChatContent}
               resetDisabled={chatIsEmpty}
               isEmpty={chatIsEmpty}
@@ -447,7 +465,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
         <InputChatContent
           voiceInput
           content={chatContent}
-          disabled={chatLoading && !chatWriting}
+          disabled={(chatLoading && !chatWriting) || skillsLoading}
           onChangeContent={setChatContent}
           resetDisabled={chatIsEmpty}
           isEmpty={chatIsEmpty}

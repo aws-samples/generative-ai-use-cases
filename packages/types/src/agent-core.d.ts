@@ -1,3 +1,4 @@
+import { AgentSkillInstructions } from './agent-builder';
 import { Model } from './message';
 
 export type AgentCoreConfiguration = {
@@ -16,6 +17,7 @@ export type AgentCoreRequest = StrandsRequest & {
   mode?: 'technical-research' | 'mini-research' | 'general-research';
   // The caller's Cognito id token. The runtime stores output files under its user.
   id_token?: string;
+  skills?: AgentSkillInstructions[];
 };
 
 export type AgentCoreStreamResponse = StrandsStreamEvent;

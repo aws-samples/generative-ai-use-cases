@@ -74,6 +74,7 @@ async def invocations(request: Request):
         code_execution_enabled = request_data.get("code_execution_enabled", False)
         web_search_enabled = request_data.get("web_search_enabled", False)
         document_search_enabled = request_data.get("document_search_enabled", False)
+        skills = request_data.get("skills")
 
         # Validate required fields
         if not model_info:
@@ -116,6 +117,7 @@ async def invocations(request: Request):
                     document_search_enabled=document_search_enabled,
                     # Only a token verified above searches documents as its user
                     id_token=request_data.get("id_token") if user_sub else None,
+                    skills=skills,
                 ):
                     yield chunk
             finally:

@@ -13,6 +13,7 @@ from strands.models import BedrockModel
 from . import sandbox
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .document_search import make_document_search_tool
+from .skills import skills_plugins
 from .tools import ToolManager
 from .types import Message, ModelInfo
 from .utils import (
@@ -66,6 +67,7 @@ class AgentManager:
         file_config: dict | None = None,
         document_search_enabled: bool | None = False,
         id_token: str | None = None,
+        skills: list[dict[str, Any]] | None = None,
     ) -> AsyncGenerator[str]:
         """Process a request and yield streaming responses as raw events"""
         try:
@@ -149,6 +151,7 @@ class AgentManager:
                 tools=tools,
                 callback_handler=self.iteration_limit_handler,
                 hooks=hooks,
+                plugins=skills_plugins(skills),
             )
 
             async for event in agent.stream_async(processed_prompt):

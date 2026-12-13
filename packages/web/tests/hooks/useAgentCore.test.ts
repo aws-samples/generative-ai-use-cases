@@ -66,6 +66,32 @@ describe('useAgentCore invokeAgentRuntime', () => {
     });
   });
 
+  it('sends the skills without their optional SKILL.md fields', async () => {
+    const { result } = renderHook(() => useAgentCore('/agent'));
+    await result.current.invokeAgentRuntime({
+      agentRuntimeArn: 'arn',
+      sessionId: 's1',
+      prompt: 'Read the PDF',
+      skills: [
+        {
+          name: 'pdf',
+          description: 'Use for PDFs',
+          instructions: 'Steps',
+          license: 'MIT',
+          metadata: { author: 'sales' },
+        } as never,
+      ],
+    } as never);
+
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        skills: [
+          { name: 'pdf', description: 'Use for PDFs', instructions: 'Steps' },
+        ],
+      })
+    );
+  });
+
   it("runs on the conversation's model when none is given", async () => {
     const { result } = renderHook(() => useAgentCore('/agent'));
     await result.current.invokeAgentRuntime({
