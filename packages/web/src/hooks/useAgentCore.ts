@@ -1,6 +1,9 @@
 import useChat from './useChat';
 import useAgentCoreApi from './useAgentCoreApi';
-import { AgentCoreRuntimeRequest } from 'generative-ai-use-cases';
+import {
+  AdditionalModelRequestFields,
+  AgentCoreRuntimeRequest,
+} from 'generative-ai-use-cases';
 import {
   AgentCoreConfiguration,
   UnrecordedMessage,
@@ -43,6 +46,8 @@ export type InvokeAgentRuntimeParams = {
   agentId?: string;
   // The model to run on; the conversation's when not given
   modelId?: string;
+  // "Think deeply" from the input, as in the chat
+  modelParameters?: AdditionalModelRequestFields;
   codeExecutionEnabled?: boolean;
   webSearchEnabled?: boolean;
   // Search the Knowledge Base (#1870)
@@ -74,6 +79,7 @@ const useAgentCore = (id: string) => {
     mcpServers,
     agentId,
     modelId,
+    modelParameters,
     codeExecutionEnabled,
     webSearchEnabled,
     documentSearchEnabled,
@@ -86,12 +92,13 @@ const useAgentCore = (id: string) => {
       throw new Error('No model ID provided. Please specify a model ID.');
     }
 
-    const model = findModelByModelId(targetModelId);
+    const found = findModelByModelId(targetModelId);
 
-    if (!model) {
+    if (!found) {
       throw new Error(`Model not found for ID: ${targetModelId}`);
     }
 
+    const model = modelParameters ? { ...found, modelParameters } : found;
     console.log('Using model:', model);
 
     // Get previous messages for context, excluding:
