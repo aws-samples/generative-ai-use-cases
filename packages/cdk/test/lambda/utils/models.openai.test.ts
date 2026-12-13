@@ -17,6 +17,8 @@ const OPENAI_GPT_IDS = [
   'us.openai.gpt-5.6-luna',
   'global.openai.gpt-5.6-terra',
   'us.openai.gpt-5.6-terra',
+  'global.openai.gpt-6.3-astra',
+  'us.openai.gpt-6.3-astra',
 ];
 
 const messages: UnrecordedMessage[] = [

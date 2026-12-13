@@ -1062,6 +1062,7 @@ This solution supports the following text generation models. `{global|us|eu}.mod
 "{global|us}.openai.gpt-5.6-terra",
 "{global|us}.openai.gpt-6.2-sol",
 "{global|us}.openai.gpt-6.2-astra",
+"{global|us}.openai.gpt-6.3-astra",
 "{global|us}.openai.gpt-5.5",
 "{global|us}.openai.gpt-5.4",
 "{global|us}.xai.grok-4.7",
