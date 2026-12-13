@@ -1217,18 +1217,7 @@ const envs: Record<string, Partial<StackInput>> = {
 
 ### 대화 기록 복원(특정 시점으로 복구)
 
-`chatHistoryPointInTimeRecoveryDays`에 일수(1~35)를 지정하면 대화 기록의 DynamoDB 테이블(채팅, 메시지, 저장한 시스템 프롬프트, 공유 링크)에서 특정 시점으로 복구(PITR)를 활성화합니다(기본값은 미설정으로 비활성화). 실수로 삭제하거나 변경한 대화 기록을 지정한 일수 이내의 원하는 시점 상태로 되돌릴 수 있습니다.
-
-**[parameter.ts](/packages/cdk/parameter.ts) 편집**
-
-```typescript
-// parameter.ts
-const envs: Record<string, Partial<StackInput>> = {
-  dev: {
-    chatHistoryPointInTimeRecoveryDays: 35,
-  },
-};
-```
+대화 기록의 DynamoDB 테이블(채팅, 메시지, 저장한 시스템 프롬프트, 공유 링크)에서는 특정 시점으로 복구(PITR)가 항상 활성화되어 있습니다. 실수로 삭제하거나 변경한 대화 기록을 최근 35일 이내의 원하는 시점 상태로 되돌릴 수 있습니다. 별도 설정은 필요 없습니다.
 
 > [!NOTE]
 > 복원하면 새 테이블이 생성됩니다(원래 테이블을 덮어쓰지 않습니다). GenU는 복원한 테이블로 자동 전환되지 않으므로 필요한 항목을 원래 테이블에 다시 써 넣으세요. 절차는 [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html)을 참조하세요. PITR은 테이블 크기에 따라 요금이 부과됩니다.

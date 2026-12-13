@@ -89,7 +89,6 @@
     "domainName": null,
     "hostedZoneId": null,
     "dashboard": false,
-    "chatHistoryPointInTimeRecoveryDays": null,
     "anonymousUsageTracking": true,
     "guardrailEnabled": false,
     "crossAccountBedrockRoleArn": "",

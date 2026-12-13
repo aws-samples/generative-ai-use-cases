@@ -1370,20 +1370,9 @@ packages/web/src/assets/your-logo.svg
 
 ## セキュリティ関連設定
 
-### 会話履歴を復元できるようにする（ポイントインタイムリカバリ）
+### 会話履歴の復元（ポイントインタイムリカバリ）
 
-`chatHistoryPointInTimeRecoveryDays` に日数（1〜35）を指定すると、会話履歴の DynamoDB テーブル（チャット、メッセージ、保存したシステムプロンプト、共有リンク）でポイントインタイムリカバリ（PITR）を有効にします（デフォルトは未設定で無効）。誤って削除・変更した会話履歴を、指定した日数さかのぼった任意の時点の状態に戻せます。
-
-**[parameter.ts](/packages/cdk/parameter.ts) を編集**
-
-```typescript
-// parameter.ts
-const envs: Record<string, Partial<StackInput>> = {
-  dev: {
-    chatHistoryPointInTimeRecoveryDays: 35,
-  },
-};
-```
+会話履歴の DynamoDB テーブル（チャット、メッセージ、保存したシステムプロンプト、共有リンク）では、ポイントインタイムリカバリ（PITR）が常に有効です。誤って削除・変更した会話履歴を、過去 35 日以内の任意の時点の状態に戻せます。設定は不要です。
 
 > [!NOTE]
 > 復元は新しいテーブルとして作られます（元のテーブルは上書きされません）。GenU は復元したテーブルに自動では切り替わらないため、必要な項目を元のテーブルに書き戻してください。手順は [Restoring a DynamoDB table to a point in time](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/PointInTimeRecovery.Tutorial.html) を参照してください。PITR はテーブルのサイズに応じた料金がかかります。
