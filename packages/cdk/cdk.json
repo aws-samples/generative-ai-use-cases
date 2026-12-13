@@ -34,6 +34,7 @@
     "ragKnowledgeBaseBinaryVector": false,
     "embeddingModelId": "amazon.titan-embed-text-v2:0",
     "rerankingModelId": null,
+    "ragKnowledgeBaseImplicitFilterModelId": "global.anthropic.claude-sonnet-5-5",
     "queryDecompositionEnabled": false,
     "selfSignUpEnabled": true,
     "allowedSignUpEmailDomains": null,
