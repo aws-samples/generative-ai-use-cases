@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { AgentConfiguration } from 'generative-ai-use-cases';
 import { useAgentCore } from '../useAgentCore';
+import { agentMemoryAvailable } from './useAgentMemory';
 
 export type InvokeAgentParams = {
   agent: AgentConfiguration;
@@ -39,6 +40,8 @@ const useAgentInvocation = (id: string) => {
         codeExecutionEnabled: agent.codeExecutionEnabled ?? false,
         webSearchEnabled: agent.webSearchEnabled ?? false,
         documentSearchEnabled: agent.documentSearchEnabled ?? false,
+        // Memory needs both the deployment and this agent to allow it
+        memoryEnabled: agentMemoryAvailable && !!agent.memoryEnabled,
       });
     },
     [getAgentBuilderRuntime, invokeAgentRuntime]

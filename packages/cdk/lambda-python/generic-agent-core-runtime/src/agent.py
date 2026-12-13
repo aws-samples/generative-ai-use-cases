@@ -10,7 +10,7 @@ import boto3
 from strands import Agent as StrandsAgent
 from strands.models import BedrockModel
 
-from . import sandbox
+from . import memory, sandbox
 from .config import extract_model_info, get_code_interpreter_prompt, get_max_iterations, get_max_tokens, get_system_prompt, supports_prompt_cache, supports_tools_cache
 from .document_search import make_document_search_tool
 from .tools import ToolManager
@@ -66,6 +66,7 @@ class AgentManager:
         file_config: dict | None = None,
         document_search_enabled: bool | None = False,
         id_token: str | None = None,
+        memory_enabled: bool | None = False,
     ) -> AsyncGenerator[str]:
         """Process a request and yield streaming responses as raw events"""
         try:
@@ -141,6 +142,10 @@ class AgentManager:
                 combined_system_prompt += "\n" + get_code_interpreter_prompt(paths)
                 hooks.append(sandbox.CodeInterpreterHook(code_interpreter))
 
+            # What this user told this agent before. Only for an agent that
+            # uses memory, and only for a caller the runtime could identify.
+            memory_manager = memory.manager(user_sub, agent_id, session_id) if memory_enabled else None
+
             # Create Strands agent and stream response
             agent = StrandsAgent(
                 system_prompt=combined_system_prompt,
@@ -149,11 +154,17 @@ class AgentManager:
                 tools=tools,
                 callback_handler=self.iteration_limit_handler,
                 hooks=hooks,
+                memory_manager=memory_manager,
             )
 
             async for event in agent.stream_async(processed_prompt):
                 if "event" in event:
                     yield json.dumps(event, ensure_ascii=False) + "\n"
+
+            # Send this turn to AgentCore before the request ends; the
+            # long-term memories are drawn from it in the background.
+            if memory_manager is not None:
+                await memory_manager.flush()
 
         except Exception as e:
             logger.error(f"Error processing agent request: {e}", exc_info=True)

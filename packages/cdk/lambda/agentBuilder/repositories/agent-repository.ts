@@ -291,6 +291,7 @@ export const createAgent = async (
     codeExecutionEnabled: content.codeExecutionEnabled ?? false,
     webSearchEnabled: content.webSearchEnabled ?? false,
     documentSearchEnabled: content.documentSearchEnabled ?? false,
+    memoryEnabled: content.memoryEnabled ?? false,
     tags: content.tags || [],
     isPublic: content.isPublic ?? false,
     starCount: 0,
@@ -376,6 +377,7 @@ export const updateAgent = async (
     codeExecutionEnabled: content.codeExecutionEnabled ?? false,
     webSearchEnabled: content.webSearchEnabled ?? false,
     documentSearchEnabled: content.documentSearchEnabled ?? false,
+    memoryEnabled: content.memoryEnabled ?? false,
     tags: content.tags || [],
     isPublic: isNowPublic,
     updatedAt: now,
@@ -394,7 +396,7 @@ export const updateAgent = async (
             TableName: TABLE_NAME,
             Key: { id: agent.id, dataType: agent.dataType },
             UpdateExpression:
-              'set #name = :name, description = :description, systemPrompt = :systemPrompt, modelId = :modelId, mcpServers = :mcpServers, codeExecutionEnabled = :codeExecutionEnabled, webSearchEnabled = :webSearchEnabled, documentSearchEnabled = :documentSearchEnabled, tags = :tags, isPublic = :isPublic, updatedAt = :updatedAt, createdByEmail = :createdByEmail',
+              'set #name = :name, description = :description, systemPrompt = :systemPrompt, modelId = :modelId, mcpServers = :mcpServers, codeExecutionEnabled = :codeExecutionEnabled, webSearchEnabled = :webSearchEnabled, documentSearchEnabled = :documentSearchEnabled, memoryEnabled = :memoryEnabled, tags = :tags, isPublic = :isPublic, updatedAt = :updatedAt, createdByEmail = :createdByEmail',
             ExpressionAttributeNames: { '#name': 'name' },
             ExpressionAttributeValues: {
               ':name': content.name,
@@ -405,6 +407,7 @@ export const updateAgent = async (
               ':codeExecutionEnabled': content.codeExecutionEnabled ?? false,
               ':webSearchEnabled': content.webSearchEnabled ?? false,
               ':documentSearchEnabled': content.documentSearchEnabled ?? false,
+              ':memoryEnabled': content.memoryEnabled ?? false,
               ':tags': content.tags || [],
               ':isPublic': isNowPublic,
               ':updatedAt': now,
