@@ -212,6 +212,8 @@ const baseStackInputSchema = z.object({
   // MCP
   mcpEnabled: z.boolean().default(false),
   // Guardrail
+  // Applied to the chat, the RAG chat and the AgentCore agents (the generic
+  // and Agent Builder runtimes)
   guardrailEnabled: z.boolean().default(false),
   // Usecase builder
   useCaseBuilderEnabled: z.boolean().default(true),
