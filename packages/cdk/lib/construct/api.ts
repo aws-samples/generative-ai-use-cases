@@ -14,6 +14,7 @@ import {
   MethodOptions,
 } from 'aws-cdk-lib/aws-apigateway';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
+import { keepOnStackDeletion } from '../utils/keep-on-stack-deletion';
 import { UserPool, UserPoolClient } from 'aws-cdk-lib/aws-cognito';
 import { LayerVersion, ILayerVersion } from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
@@ -81,6 +82,9 @@ export interface BackendApiProps {
   readonly securityGroups?: ISecurityGroup[];
   readonly apiGatewayVpcEndpoint?: InterfaceVpcEndpoint;
   readonly additionalApiGatewayVpcEndpoints?: IVpcEndpoint[];
+  // Set the role API Gateway writes logs with in this account and Region
+  // (#1949). Defaults to true.
+  readonly apiGatewayCloudWatchRoleEnabled?: boolean;
   // RAG
   readonly kendraIndexId?: string;
   readonly kendraIndexLanguage?: string;
@@ -722,6 +726,8 @@ export class Api extends Construct {
       scopePermissionToMethod: false,
     });
 
+    const cloudWatchRoleEnabled = props.apiGatewayCloudWatchRoleEnabled ?? true;
+
     // Who called which API and when, kept for a year like the model call logs
     const accessLogGroup = new LogGroup(this, 'ApiAccessLog', {
       retention: RetentionDays.ONE_YEAR,
@@ -755,7 +761,7 @@ export class Api extends Construct {
         allowMethods: Cors.ALL_METHODS,
         allowCredentials: true,
       },
-      cloudWatchRole: true,
+      cloudWatchRole: cloudWatchRoleEnabled,
       endpointConfiguration: vpc
         ? {
             types: [EndpointType.PRIVATE],
@@ -763,6 +769,17 @@ export class Api extends Construct {
           }
         : undefined,
     });
+
+    // API Gateway writes the logs of every API in the account and Region with
+    // one role, set by whichever stack deployed last (#1949). The role and that
+    // setting stay when this stack is deleted, as in the CDK default, so that
+    // the other GenU environments and APIs there keep writing their logs.
+    if (cloudWatchRoleEnabled) {
+      for (const id of ['CloudWatchRole', 'Account']) {
+        const child = api.node.tryFindChild(id);
+        if (child) keepOnStackDeletion(child);
+      }
+    }
 
     if (vpc) {
       api.grantInvokeFromVpcEndpointsOnly([
