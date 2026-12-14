@@ -1506,6 +1506,26 @@ GenU の API（API Gateway）への呼び出しは、常に CloudWatch Logs に�
 > [!NOTE]
 > チャットなどの回答（ストリーミング）は API Gateway を通らず Lambda を直接呼ぶため、このログには残りません。モデルの呼び出しは[ユーザー別・ユースケース別に集計する](#ユーザー別ユースケース別に集計する)のタグでユーザーと結び付けられます。ログは GenU のスタックと一緒に作られ、スタックを削除すると削除されます。1 年より長く残す必要がある場合は、S3 などへエクスポートしてください。
 
+#### API Gateway のログ用ロール
+
+API Gateway がログを書くためのロールは、アカウントとリージョンごとに 1 つの設定です。GenU はデプロイのときに、この設定を GenU が作ったロールにします。同じアカウントとリージョンのほかの GenU の環境や API Gateway も同じロールでログを書くため、GenU のスタックを削除しても、このロールと設定は残ります。
+
+この設定をアカウントでほかに管理している場合は、`apiGatewayCloudWatchRoleEnabled` を `false` にします（デフォルトは `true`）。GenU はロールを作らず、設定も変えません。このとき GenU のアクセスログが記録されるには、アカウントにログを書けるロールが設定されている必要があります。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    apiGatewayCloudWatchRoleEnabled: false,
+  },
+};
+```
+
+> [!NOTE]
+> 以前のバージョンでは、GenU のスタックを削除するとこのロールも削除されました。同じアカウントとリージョンの GenU の環境を削除したことがある場合、設定が削除されたロールを指したままで、ほかの API のログが記録されていないことがあります（デプロイし直しても直りません）。`aws apigateway get-account` の `cloudwatchRoleArn` のロールが存在しない場合は、`aws apigateway update-account --patch-operations op=replace,path=/cloudwatchRoleArn,value=<ロールの ARN>` で存在するロールに設定し直してください。
+
 ### SAML 認証
 
 Google Workspace や Microsoft Entra ID (旧 Azure Active Directory) などの IdP が提供する SAML 認証機能と連携ができます。次に詳細な連携手順があります。こちらもご活用ください。

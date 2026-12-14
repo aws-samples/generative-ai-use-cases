@@ -1350,6 +1350,26 @@ GenU API(API Gateway) 호출은 항상 CloudWatch Logs에 기록되며 1년 동�
 > [!NOTE]
 > 채팅 등의 응답(스트리밍)은 API Gateway를 거치지 않고 Lambda를 직접 호출하므로 이 로그에 남지 않습니다. 모델 호출은 [사용자별, 사용 사례별 사용 현황](#사용자별-사용-사례별-사용-현황)의 태그로 사용자와 연결할 수 있습니다. 로그 그룹은 GenU 스택과 함께 생성되며 스택을 삭제하면 함께 삭제됩니다. 1년보다 오래 보관해야 하는 경우 S3 등으로 내보내 주세요.
 
+#### API Gateway의 로그용 역할
+
+API Gateway가 로그를 쓰는 역할은 계정과 리전마다 하나의 설정입니다. GenU는 배포할 때 이 설정을 GenU가 만든 역할로 지정합니다. 같은 계정과 리전의 다른 GenU 환경이나 API Gateway도 같은 역할로 로그를 쓰므로, GenU 스택을 삭제해도 이 역할과 설정은 남습니다.
+
+이 설정을 계정에서 따로 관리하고 있다면 `apiGatewayCloudWatchRoleEnabled`를 `false`로 지정합니다(기본값은 `true`). GenU는 역할을 만들지 않고 설정도 바꾸지 않습니다. 이 경우 GenU의 액세스 로그가 기록되려면 계정에 로그를 쓸 수 있는 역할이 설정되어 있어야 합니다.
+
+**[parameter.ts](/packages/cdk/parameter.ts) 편집**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    apiGatewayCloudWatchRoleEnabled: false,
+  },
+};
+```
+
+> [!NOTE]
+> 이전 버전에서는 GenU 스택을 삭제하면 이 역할도 삭제되었습니다. 같은 계정과 리전의 GenU 환경을 삭제한 적이 있다면, 설정이 삭제된 역할을 가리킨 채로 남아 다른 API의 로그가 기록되지 않을 수 있습니다(다시 배포해도 해결되지 않습니다). `aws apigateway get-account`의 `cloudwatchRoleArn` 역할이 존재하지 않으면 `aws apigateway update-account --patch-operations op=replace,path=/cloudwatchRoleArn,value=<역할 ARN>`으로 존재하는 역할을 다시 지정해 주세요.
+
 ### SAML 인증
 
 Google Workspace 또는 Microsoft Entra ID (이전 Azure Active Directory)와 같은 IdP에서 제공하는 SAML 인증 기능과 통합할 수 있습니다. 자세한 통합 절차는 다음과 같습니다:
