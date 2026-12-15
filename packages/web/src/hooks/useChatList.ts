@@ -4,7 +4,7 @@ import { Chat } from 'generative-ai-use-cases';
 import usePagination from './usePagination';
 import { decomposeId } from '../utils/ChatUtils';
 
-const useChatList = () => {
+const useChatList = (revalidateFirstPage = true) => {
   const {
     listChats,
     deleteChat: deleteChatApi,
@@ -20,9 +20,13 @@ const useChatList = () => {
     flattenData: chats,
     mutate,
     isLoading,
+    isValidating,
+    error,
+    size,
+    setSize,
     canLoadMore,
     loadMore,
-  } = usePagination(listChats(), 100);
+  } = usePagination(listChats(revalidateFirstPage));
 
   const deleteChat = async (chatId: string) => {
     mutate(
@@ -133,6 +137,10 @@ const useChatList = () => {
 
   return {
     loading: isLoading,
+    isValidating,
+    error,
+    size,
+    setSize,
     chats,
     pinnedChats,
     setChatPinned,

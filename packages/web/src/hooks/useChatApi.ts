@@ -75,7 +75,7 @@ const useChatApi = () => {
         hasMore = !!exclusiveStartKey;
       }
     },
-    listChats: () => {
+    listChats: (revalidateFirstPage = true) => {
       const getKey = (
         pageIndex: number,
         previousPageData: ListChatsResponse
@@ -86,6 +86,7 @@ const useChatApi = () => {
       };
       return http.getPagination<ListChatsResponse>(getKey, {
         revalidateIfStale: false,
+        revalidateFirstPage,
       });
     },
     findChatById: (chatId?: string) => {
