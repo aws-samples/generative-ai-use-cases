@@ -819,6 +819,7 @@ export class Api extends Construct {
     const chats = api.root.addResource('chats');
     chats.addMethod('POST');
     chats.addMethod('GET');
+    chats.addResource('search').addMethod('POST');
     const chat = chats.addResource('{chatId}');
     chat.addMethod('GET');
     chat.addMethod('DELETE');
