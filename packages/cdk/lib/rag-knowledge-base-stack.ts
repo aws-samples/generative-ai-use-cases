@@ -260,12 +260,20 @@ export class RagKnowledgeBaseStack extends Stack {
 
     if (useOpenSearch) {
       const useNextGen = ragKnowledgeBaseOpenSearchGeneration === 'nextgen';
+      // A fixed-name collection cannot be replaced under the same name, so
+      // NextGen gets its own name. The policies cover both names.
+      const ossCollectionName = useNextGen
+        ? `${collectionName.slice(0, 29)}-ng`
+        : collectionName;
+      const policyCollectionNames = [
+        ...new Set([collectionName, ossCollectionName]),
+      ];
 
       // NextGen is set on the group. Min 0 OCU lets it scale to zero.
       let collectionGroup: oss.CfnCollectionGroup | undefined;
       if (useNextGen) {
         collectionGroup = new oss.CfnCollectionGroup(this, 'CollectionGroup', {
-          name: collectionName,
+          name: ossCollectionName,
           description: 'GenU NextGen Collection Group',
           generation: 'NEXTGEN',
           standbyReplicas: 'ENABLED',
@@ -279,11 +287,11 @@ export class RagKnowledgeBaseStack extends Stack {
       }
 
       collection = new oss.CfnCollection(this, 'Collection', {
-        name: collectionName,
+        name: ossCollectionName,
         description: 'GenU Collection',
         type: 'VECTORSEARCH',
         ...(useNextGen
-          ? { collectionGroupName: collectionName }
+          ? { collectionGroupName: ossCollectionName }
           : {
               standbyReplicas: ragKnowledgeBaseStandbyReplicas
                 ? 'ENABLED'
@@ -321,7 +329,7 @@ export class RagKnowledgeBaseStack extends Stack {
           {
             Rules: [
               {
-                Resource: [`collection/${collectionName}`],
+                Resource: policyCollectionNames.map((n) => `collection/${n}`),
                 Permission: [
                   'aoss:DescribeCollectionItems',
                   'aoss:CreateCollectionItems',
@@ -330,7 +338,7 @@ export class RagKnowledgeBaseStack extends Stack {
                 ResourceType: 'collection',
               },
               {
-                Resource: [`index/${collectionName}/*`],
+                Resource: policyCollectionNames.map((n) => `index/${n}/*`),
                 Permission: [
                   'aoss:UpdateIndex',
                   'aoss:DescribeIndex',
@@ -358,11 +366,11 @@ export class RagKnowledgeBaseStack extends Stack {
           {
             Rules: [
               {
-                Resource: [`collection/${collectionName}`],
+                Resource: policyCollectionNames.map((n) => `collection/${n}`),
                 ResourceType: 'collection',
               },
               {
-                Resource: [`collection/${collectionName}`],
+                Resource: policyCollectionNames.map((n) => `collection/${n}`),
                 ResourceType: 'dashboard',
               },
             ],
@@ -380,7 +388,7 @@ export class RagKnowledgeBaseStack extends Stack {
           policy: JSON.stringify({
             Rules: [
               {
-                Resource: [`collection/${collectionName}`],
+                Resource: policyCollectionNames.map((n) => `collection/${n}`),
                 ResourceType: 'collection',
               },
             ],
@@ -577,7 +585,9 @@ export class RagKnowledgeBaseStack extends Stack {
       ? `${collectionName}-s3vectors`
       : useManaged
         ? `${collectionName}-managed`
-        : collectionName;
+        : ragKnowledgeBaseOpenSearchGeneration === 'nextgen'
+          ? `${collectionName}-nextgen`
+          : collectionName;
 
     const knowledgeBase = useManaged
       ? new bedrock.CfnKnowledgeBase(this, 'KnowledgeBase', {

@@ -180,7 +180,7 @@ const envs: Record<string, Partial<StackInput>> = {
 - `nextgen`: [次世代の OpenSearch Serverless](https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-collection-groups.html)。Collection Group (最小 OCU 0) を作成し、10 分間リクエストがないと OCU が 0 になる (ストレージは課金される)。アイドル後の最初のリクエストは、容量の起動で数十秒待つことがある。Standby Replicas は常に有効になり、`ragKnowledgeBaseStandbyReplicas` の値は使われない。`ragKnowledgeBaseBinaryVector: true` とは併用できない。
 
 > [!WARNING]
-> `classic` と `nextgen` の切り替えでは Collection が作り直され、Knowledge Base も新しく作成されます (Knowledge Base ID が変わり、文書の再埋め込みが走ります)。切り替え後は Knowledge Base の同期を実行してください。
+> `classic` から `nextgen` への切り替えでは、新しい Collection (名前の末尾に `-ng` が付く) と新しい Knowledge Base が作成され、古いものは削除されます。Knowledge Base ID が変わり、文書の再埋め込みが走るため、切り替え後は Knowledge Base の同期を実行してください。`nextgen` から `classic` に戻す操作は検証していません。
 
 `ragKnowledgeBaseStandbyReplicas` は自動作成される OpenSearch Serverless の冗長化に関する値です。
 

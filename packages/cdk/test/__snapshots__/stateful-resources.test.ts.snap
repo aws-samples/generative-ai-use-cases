@@ -124,10 +124,10 @@ exports[`stateful resources NextGen OpenSearch Serverless knowledge base 1`] = `
     "UpdateReplacePolicy": "Delete",
   },
   "RagKnowledgeBaseStack/Collection": {
-    "CollectionGroupName": "generative-ai-use-cases-jp",
+    "CollectionGroupName": "generative-ai-use-cases-jp-ng",
     "DeletionPolicy": null,
     "EncryptionConfig": null,
-    "Name": "generative-ai-use-cases-jp",
+    "Name": "generative-ai-use-cases-jp-ng",
     "StandbyReplicas": null,
     "Tags": null,
     "Type": "VECTORSEARCH",
@@ -136,7 +136,7 @@ exports[`stateful resources NextGen OpenSearch Serverless knowledge base 1`] = `
   "RagKnowledgeBaseStack/CollectionGroup": {
     "DeletionPolicy": null,
     "Generation": "NEXTGEN",
-    "Name": "generative-ai-use-cases-jp",
+    "Name": "generative-ai-use-cases-jp-ng",
     "StandbyReplicas": "ENABLED",
     "Type": "AWS::OpenSearchServerless::CollectionGroup",
     "UpdateReplacePolicy": null,
