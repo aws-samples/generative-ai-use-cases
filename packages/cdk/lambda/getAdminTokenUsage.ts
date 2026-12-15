@@ -11,7 +11,8 @@ import {
   withEstimatedCost,
 } from './utils/tokenUsage';
 import { MODEL_PRICING_DATE } from './utils/modelPricing';
-import { lookupEmails } from './utils/userEmails';
+import { countRegisteredUsers, lookupEmails } from './utils/userEmails';
+import { adoptionOf, datesBefore } from './utils/adoption';
 
 export { clearEmailCache } from './utils/userEmails';
 
@@ -91,12 +92,24 @@ export const handler = async (
   }
   const only = userIds.length > 0 ? new Set(userIds) : undefined;
 
+  // The days before the range only tell which users of the first day or week
+  // are returning (adoption); they are not in any total.
+  const previousDates = datesBefore(startDate);
+
   // Each day is one query, paged by listTokenUsageForDate.
-  const records = (
-    await mapLimit(dates, LOOKUP_CONCURRENCY, listTokenUsageForDate)
-  )
-    .flat()
-    .filter((record) => !only || only.has(record.userId));
+  const [allRecords, registeredUsers] = await Promise.all([
+    mapLimit(
+      [...previousDates, ...dates],
+      LOOKUP_CONCURRENCY,
+      listTokenUsageForDate
+    ),
+    countRegisteredUsers(),
+  ]);
+  const selected = allRecords.map((day) =>
+    day.filter((record) => !only || only.has(record.userId))
+  );
+  const previousRecords = selected.slice(0, previousDates.length).flat();
+  const records = selected.slice(previousDates.length).flat();
 
   const users = totalsByUser(records);
   const emails = await lookupEmails(users.map((user) => user.userId));
@@ -115,6 +128,12 @@ export const handler = async (
       0
     ),
     pricingDate: MODEL_PRICING_DATE,
+    adoption: adoptionOf({
+      dates,
+      records,
+      previousRecords,
+      registeredUsers,
+    }),
   };
   return sendJson(response, 200, body);
 };

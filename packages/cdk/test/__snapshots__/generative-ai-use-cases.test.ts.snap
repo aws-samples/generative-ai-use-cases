@@ -7273,6 +7273,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
               "Action": [
                 "cognito-idp:AdminGetUser",
                 "cognito-idp:ListUsers",
+                "cognito-idp:DescribeUserPool",
               ],
               "Effect": "Allow",
               "Resource": {
@@ -20592,6 +20593,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
               "Action": [
                 "cognito-idp:AdminGetUser",
                 "cognito-idp:ListUsers",
+                "cognito-idp:DescribeUserPool",
               ],
               "Effect": "Allow",
               "Resource": {

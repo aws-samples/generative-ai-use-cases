@@ -16,6 +16,9 @@ jest.mock('../../lambda/repository');
 // Cognito: AdminGetUser answers from `emailFor`; ListUsers pages 60 at a time
 // over `poolUsers`.
 const cognitoSend = jest.fn();
+// DescribeUserPool (the number of users) is answered apart, so that the counts
+// of cognitoSend stay those of the email lookups.
+const describeUserPool = jest.fn();
 let poolUsers: string[] = [];
 const emailFor = jest.fn(
   async (id: string): Promise<string | undefined> => `${id}@example.com`
@@ -27,7 +30,11 @@ jest.mock('@aws-sdk/client-cognito-identity-provider', () => {
   return {
     ...actual,
     CognitoIdentityProviderClient: jest.fn().mockImplementation(() => ({
-      send: (...args: unknown[]) => cognitoSend(...args),
+      send: (...args: unknown[]) =>
+        (args[0] as { constructor: { name: string } }).constructor.name ===
+        'DescribeUserPoolCommand'
+          ? describeUserPool(...args)
+          : cognitoSend(...args),
     })),
   };
 });
@@ -96,6 +103,9 @@ beforeEach(() => {
       };
     }
   );
+  describeUserPool.mockResolvedValue({
+    UserPool: { EstimatedNumberOfUsers: 300 },
+  });
   clearEmailCache();
   process.env.MODEL_REGION = 'us-east-1';
   process.env.MODEL_IDS = '[]';
@@ -142,7 +152,8 @@ describe('GET /admin/token-usage', () => {
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
 
-    expect(listTokenUsageForDate).toHaveBeenCalledTimes(3);
+    // The 3 days, and the 7 days before them for the adoption
+    expect(listTokenUsageForDate).toHaveBeenCalledTimes(3 + 7);
     expect(body.daily.map((d: TokenUsageStats) => d.date)).toEqual([
       '2026-11-01',
       '2026-11-02',
@@ -346,7 +357,7 @@ describe('GET /admin/token-usage', () => {
       endDate: end.toISOString().slice(0, 10),
     });
     expect(res.statusCode).toBe(200);
-    expect(listTokenUsageForDate).toHaveBeenCalledTimes(MAX_DAYS);
+    expect(listTokenUsageForDate).toHaveBeenCalledTimes(MAX_DAYS + 7);
   });
 
   test('keeps a user whose email cannot be looked up', async () => {
@@ -358,5 +369,99 @@ describe('GET /admin/token-usage', () => {
     expect(JSON.parse(res.body).users).toEqual([
       expect.not.objectContaining({ email: expect.anything() }),
     ]);
+  });
+
+  describe('adoption', () => {
+    test('counts users, returning users and users per use case', async () => {
+      mocked(listTokenUsageForDate).mockImplementation(async (date) => {
+        const withUsecase = (record: TokenUsageStats, usecase: string) => ({
+          ...record,
+          executions: { ...record.executions, [`usecase#${usecase}`]: 1 },
+        });
+        if (date === '2026-10-30') return [stats(date, 'alice', 1, 1)];
+        if (date === '2026-11-01')
+          return [
+            withUsecase(stats(date, 'alice', 1, 1), 'chat'),
+            withUsecase(stats(date, 'bob', 1, 1), 'chat'),
+          ];
+        if (date === '2026-11-02')
+          return [withUsecase(stats(date, 'bob', 1, 1), 'minutes')];
+        return [];
+      });
+
+      const res = await call({
+        startDate: '2026-11-01',
+        endDate: '2026-11-02',
+      });
+      const { adoption } = JSON.parse(res.body);
+
+      expect(adoption).toEqual({
+        registeredUsers: 300,
+        activeUsers: 2,
+        granularity: 'day',
+        series: [
+          // alice also used it on 10-30, before the range
+          {
+            startDate: '2026-11-01',
+            endDate: '2026-11-01',
+            users: 2,
+            returningUsers: 1,
+          },
+          {
+            startDate: '2026-11-02',
+            endDate: '2026-11-02',
+            users: 1,
+            returningUsers: 1,
+          },
+        ],
+        // alice used it in the 7 days before and came back
+        retention: { previousUsers: 1, retainedUsers: 1 },
+        usecases: [
+          { usecase: 'chat', users: 2, firstHalfUsers: 2, secondHalfUsers: 0 },
+          {
+            usecase: 'minutes',
+            users: 1,
+            firstHalfUsers: 0,
+            secondHalfUsers: 1,
+          },
+        ],
+      });
+      // The days before the range are not in the totals
+      expect(JSON.parse(res.body).users).toHaveLength(2);
+    });
+
+    test('counts only the selected users', async () => {
+      mocked(listTokenUsageForDate).mockImplementation(async (date) => [
+        stats(date, 'alice', 1, 1),
+        stats(date, 'bob', 1, 1),
+      ]);
+      const res = await call({
+        startDate: '2026-11-01',
+        endDate: '2026-11-01',
+        userIds: 'alice',
+      });
+      const { adoption } = JSON.parse(res.body);
+      expect(adoption.activeUsers).toBe(1);
+      expect(adoption.series[0]).toMatchObject({ users: 1, returningUsers: 1 });
+    });
+
+    test('leaves out the registered users when Cognito cannot be read', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      describeUserPool.mockRejectedValue(new Error('AccessDenied'));
+      const res = await call({
+        startDate: '2026-11-01',
+        endDate: '2026-11-01',
+      });
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body).adoption).not.toHaveProperty(
+        'registeredUsers'
+      );
+    });
+
+    test('reads the number of users once for repeated requests', async () => {
+      await call({ startDate: '2026-11-01', endDate: '2026-11-01' });
+      await call({ startDate: '2026-11-01', endDate: '2026-11-01' });
+      expect(describeUserPool).toHaveBeenCalledTimes(1);
+    });
   });
 });

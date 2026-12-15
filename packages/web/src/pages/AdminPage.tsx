@@ -36,6 +36,9 @@ const CostTimeSeriesChart = lazy(
 const UsecaseDistributionChart = lazy(
   () => import('../components/charts/UsecaseDistributionChart')
 );
+const AdoptionSection = lazy(
+  () => import('../components/admin/AdoptionSection')
+);
 
 // The API reads at most 93 days per request.
 const RANGES = ['7', '30', '90'] as const;
@@ -563,6 +566,10 @@ const AdminPage: React.FC = () => {
               />
             </Suspense>
           </div>
+
+          <Suspense fallback={<div>{t('common.loading')}</div>}>
+            {usage.adoption && <AdoptionSection adoption={usage.adoption} />}
+          </Suspense>
 
           <div className="mt-4 text-xs text-gray-500">
             {t('admin.scope_note')}

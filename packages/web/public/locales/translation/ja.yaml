@@ -1,33 +1,51 @@
 admin:
   active_users: 利用ユーザー数
+  adoption_heading: 定着
+  adoption_rate: 利用率
+  adoption_rate_note: '{{active}} / {{registered}} 人（期間中に使った人 ÷ 登録している人）'
   clear_filter: 全ユーザーに戻す
   cost: コスト
   cost_note: コストは、各モデルを呼び出しているリージョンの AWS の定価（オンデマンド、USD）で計算しています。割引、Savings Plans、無料枠は反映されません。実際の請求額は AWS Cost Explorer で確認してください。
+  decreased: 減少
   description: GenU が記録している全ユーザーのトークン利用量です。詳しい分析は、Bedrock のモデル呼び出しログを CloudWatch Logs Insights で集計してください。
   download_csv: CSV をダウンロード
   executions: 実行回数
   filter_selected: '選択した {{users}} 人で集計'
   filtered_to_users: '選択した {{users}} 人の集計を表示しています'
+  first_to_second_half: 前半 → 後半
+  half_change: '{{first}} → {{second}}'
+  increased: 増加
   last_active: 最終利用日
   last_n_days: '過去 {{days}} 日'
   load_failed: 利用量を読み込めませんでした。
   model: モデル
   models_heading: モデル別
+  new_or_back_users: 新しく／戻ってきた人
   next: 次へ
   no_price: 価格不明
   page_range: '{{total}} 人中 {{from}}〜{{to}} 人目'
   period: 期間
+  period_days: '{{label}}（{{days}} 日）'
   previous: 前へ
   pricing_note: '{{date}} 時点の定価'
-  scope_note: GenU がチャットのメッセージと一緒に保存したテキスト生成の分だけを数えています。エージェント（Bedrock Agents、AgentCore）や画像・動画の生成は含みません。
+  retention_rate: 継続率
+  retention_rate_note: '{{retained}} / {{previous}} 人（直近 7 日の前の 7 日に使った人のうち、直近 7 日にも使った人）'
+  returning_note: 「前の 7 日にも使った人」と、それ以外の「新しく使い始めた、または久しぶりに戻ってきた人」です。
+  returning_users: 前の 7 日にも使った人
+  scope_note: GenU がチャットのメッセージと一緒に保存したテキスト生成の分（AgentCore のエージェントを含む）を数えています。Bedrock Agents と画像・動画の生成は含みません。
   search_users: ユーザーを検索
   select_page: このページのユーザーをすべて選択
   title: 管理
   tokens: トークン（入力・出力・キャッシュ）
   too_many_selected: '選択できるのは {{max}} 人までです'
   unpriced_models: '定価がないためコストに含めていないモデル: {{models}}'
+  usecase: ユースケース
+  usecase_users_heading: ユースケース別の利用者数
   user: ユーザー
+  users: 人数
   users_heading: ユーザー別
+  users_per_day: 利用者数（日ごと）
+  users_per_week: 利用者数（週ごと）
 agent:
   drop_files: ファイルをドロップしてアップロード
   title: Agent チャット
