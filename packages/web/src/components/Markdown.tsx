@@ -365,7 +365,9 @@ const Markdown = memo(
           className={`${className ?? ''} prose max-w-full`}
           children={children}
           remarkPlugins={[
-            remarkGfm,
+            // Strikethrough only with ~~. A single ~ stays text, so ranges such
+            // as "1~3 days, 5~10 items" do not strike out the text between them.
+            [remarkGfm, { singleTilde: false }],
             remarkBreaks,
             // \( \) and \[ \] as well as $$. A single $ stays text, so prices
             // such as "$20 and $200" do not turn into math.
