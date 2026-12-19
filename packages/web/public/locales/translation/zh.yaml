@@ -43,15 +43,22 @@ chat:
   context_gauge_new_chat: 开始新的聊天
   context_gauge_warning: 对话越来越长了。
   continue_output: 继续输出
+  create_and_move: 创建并移动
   create_link: 创建链接
   create_link_message: 通过创建链接，您将向所有可以登录此应用程序的用户公开对话历史。
   create_system_prompt: 创建系统提示
+  current_folder: 当前文件夹
   delete_chat_confirmation: 是否删除聊天"{{title}}"？
   delete_confirmation: 删除确认
+  delete_folder: 删除文件夹
+  delete_folder_confirmation: '要删除文件夹"{{name}}"吗？其中的聊天不会被删除，会回到按日期排列的历史记录中。'
   delete_link: 删除链接
   delete_link_message: 通过删除链接，您可以停止公开对话历史。
   drop_files: 请拖放文件
+  folder_chat_count: '{{count}} 个聊天'
+  folder_name: 文件夹名称
   history: 对话历史
+  history_folders: 文件夹
   history_last_30_days: 过去 30 天
   history_last_7_days: 过去 7 天
   history_pinned: 已置顶
@@ -59,11 +66,15 @@ chat:
   history_yesterday: 昨天
   initialize: 初始化
   more_actions: 更多操作
+  move_to_folder: 移动到文件夹
+  new_folder: 新建文件夹
   open_link: 打开链接
   pin: 置顶
   pinned: 已置顶
   prompt_examples: 提示示例
+  remove_from_folder: 移出文件夹
   rename: 重命名
+  rename_folder: 重命名文件夹
   save: 保存
   saved_system_prompts: 已保存的系统提示
   search_by_title: 按标题搜索

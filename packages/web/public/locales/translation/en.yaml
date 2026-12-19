@@ -197,19 +197,26 @@ chat:
   context_gauge_new_chat: Start a new chat
   context_gauge_warning: The conversation is getting long.
   continue_output: Continue output
+  create_and_move: Create and move
   create_link: Create Link
   create_link_message: >-
     By creating a link, you will share the conversation history with all users
     who can log in to this application.
   create_system_prompt: Create System Prompt
+  current_folder: Current folder
   delete_chat_confirmation: Are you sure you want to delete the chat "{{title}}"?
   delete_confirmation: Delete Confirmation
+  delete_folder: Delete folder
+  delete_folder_confirmation: 'Delete the folder "{{name}}"? The chats in it are not deleted; they go back to the history by date.'
   delete_link: Delete Link
   delete_link_message: You can stop sharing the conversation history by deleting the link.
   drop_files: Drop files here
+  folder_chat_count: '{{count}} chats'
+  folder_name: Folder name
   hint_cmd_enter: ⌘ + Enter to Submit
   hint_ctrl_enter: Ctrl + Enter to Submit
   history: History
+  history_folders: Folders
   history_last_30_days: Previous 30 days
   history_last_7_days: Previous 7 days
   history_pinned: Pinned
@@ -217,11 +224,15 @@ chat:
   history_yesterday: Yesterday
   initialize: Initialize
   more_actions: More actions
+  move_to_folder: Move to folder
+  new_folder: New folder
   open_link: Open Link
   pin: Pin
   pinned: Pinned
   prompt_examples: Prompt Examples
+  remove_from_folder: Remove from folder
   rename: Rename
+  rename_folder: Rename folder
   save: Save
   saved_system_prompts: Saved System Prompts
   search_by_title: Search by title
