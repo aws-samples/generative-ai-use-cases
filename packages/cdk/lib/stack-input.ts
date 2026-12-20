@@ -11,6 +11,9 @@ const baseStackInputSchema = z.object({
   selfSignUpEnabled: z.boolean().default(true),
   allowedSignUpEmailDomains: z.array(z.string()).nullish(),
   samlAuthEnabled: z.boolean().default(false),
+  // How many days a sign-in lasts (the refresh token's validity). Unset keeps
+  // Cognito's default of 30 days.
+  cognitoRefreshTokenValidityDays: z.number().int().min(1).max(3650).nullish(),
   samlCognitoDomainName: z.string().nullish(),
   samlCognitoFederatedIdentityProviderName: z.string().nullish(),
   // Frontend
@@ -152,6 +155,10 @@ const baseStackInputSchema = z.object({
   ragKnowledgeBaseBinaryVector: z.boolean().default(false),
   queryDecompositionEnabled: z.boolean().default(false),
   rerankingModelId: z.string().nullish(),
+  // The model that builds the filter of implicitFilters from the question
+  ragKnowledgeBaseImplicitFilterModelId: z
+    .string()
+    .default('global.anthropic.claude-sonnet-5-5'),
   // Agent
   agentEnabled: z.boolean().default(false),
   agentFoundationModel: z

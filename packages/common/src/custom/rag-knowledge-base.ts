@@ -54,8 +54,8 @@ export const getDynamicFilters = (
 };
 
 // Implicit Filter
-// Parsed by AI, not shown to user (Claude Sonnet 3.5 is used and may cause throttling error)
-// Apply filters automatically by AI based on the request (Claude Sonnet 3.5 is used. It may cause throttling error)
+// Parsed by AI, not shown to user (the model in ragKnowledgeBaseImplicitFilterModelId is used and may cause throttling error)
+// Apply filters automatically by AI based on the request (the model in ragKnowledgeBaseImplicitFilterModelId is used. It may cause throttling error)
 export const implicitFilters: MetadataAttributeSchema[] = [
   // Example 1: Filter by year
   // {

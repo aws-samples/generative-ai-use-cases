@@ -50,6 +50,7 @@ agent_builder:
   arguments_placeholder: パッケージ名 引数1 引数2
   basic_information: 基本情報
   bedrock_agent_description: 特別な機能を持つ事前設定済みのBedrockエージェント
+  both_panel: 両方表示
   browser: ブラウザ操作
   browser_description: >-
     このエージェントがマネージドなクラウドブラウザを操作して、ページの遷移、フォーム入力、コンテンツの抽出を行えるようにします。ログインが必要なページや JavaScript で描画されるページに有効です。任意の URL に到達でき、JavaScript の実行も含むため、必要な場合のみ有効にしてください。
@@ -88,6 +89,7 @@ agent_builder:
   environment_variables: 環境変数
   environment_variables_label: 環境変数
   example_github: GitHub
+  expand_prompt: 広げて編集
   export: エクスポート
   external: 外部
   external_agent_description: 特別な機能を持つ事前設定済みの外部エージェント
@@ -99,6 +101,8 @@ agent_builder:
   failed_to_update_agent: エージェントの更新に失敗しました
   favorites: お気に入り
   filter_by_tag: タグでフィルター
+  generate_from_name_description: 「AIにより生成する」で、名前と説明からシステムプロンプトを作れます。
+  generate_needs_name_description: 先に名前と説明を入力してください。「AIにより生成する」で、そこからシステムプロンプトを作れます。
   generate_short: 生成
   generate_with_ai: AIにより生成する
   generating_prompt: システムプロンプトを生成中...
@@ -126,6 +130,8 @@ agent_builder:
   overwrite_prompt_message: すでにシステムプロンプトが入力されています。AIで生成したプロンプトで上書きしますか？
   overwrite_prompt_title: システムプロンプトの上書き確認
   preview: プレビュー
+  prompt_length: '{{lines}} 行・{{chars}} 文字'
+  prompt_position: '{{line}} 行目 / {{lines}} 行・{{chars}} 文字'
   public: 公開エージェント
   public_sharing_description: >-
     このエージェントを公開し、他のユーザーが発見して利用できるようにします。エージェントはすべてのユーザーに表示されますが、オリジナルを変更することはできません。
@@ -474,6 +480,7 @@ drawer:
   generative_ai: (生成 AI)
   mode_builder: ビルダー
   remove_from_sidebar: サイドバーから削除
+  resize_sections: 区切りの高さを変える（ドラッグ、ダブルクリックで元に戻す）
   resize_sidebar: サイドバーの幅を調整
   tools: ツール
   use_cases: ユースケース
@@ -507,7 +514,9 @@ feedback:
 files:
   error:
     fileCountExceeded: ファイル数は {{maxCount}} 個以下にしてください。
+    fileCountExceededExceptPdf: PDF 以外の書類は {{maxCount}} 個以下にしてください。
     fileCountExceededInChat: この会話では、これまでに書類を {{previousCount}} 個添付しています。1つの会話で添付できる書類は {{maxCount}} 個までです。添付を減らすか、新しいチャットを開始してください。
+    fileCountExceededInChatExceptPdf: この会話では、これまでに PDF 以外の書類を {{previousCount}} 個添付しています。1つの会話で添付できる PDF 以外の書類は {{maxCount}} 個までです。添付を減らすか、新しいチャットを開始してください。
     fileSizeExceeded: ファイルサイズは {{maxSize}} MB 以下にしてください。
     imageCountExceeded: 画像数は {{maxCount}} 個以下にしてください。
     invalidExtension: '{{fileName}} は許可されていない拡張子です。許可されている拡張子は {{acceptedExtensions}} です。'
@@ -1039,22 +1048,42 @@ transcribe:
   direct_input_instruction: 下の「文字起こし」エリアに議事録の元となるテキストを直接入力してください。
   direct_input_placeholder: ここに議事録の元となるテキストを入力してください...
   file_upload: ファイルアップロード
+  job_delete: 削除
+  job_delete_confirmation: '{{fileName}} の文字起こしを削除しますか？文字起こしの結果も削除され、元に戻せません。'
+  job_delete_error: 削除に失敗しました
+  job_deleted: '{{fileName}} を削除しました'
+  job_expires: '{{date}} まで保持'
+  job_list: ジョブ一覧
+  job_no_jobs: 文字起こしジョブはありません
+  job_result_error: 文字起こし結果の取得に失敗しました
+  job_result_expired: 文字起こしの結果は削除されています。
+  job_show_result: 結果を表示
+  job_status_COMPLETED: 完了
+  job_status_FAILED: 失敗
+  job_status_IN_PROGRESS: 処理中
+  job_status_QUEUED: 待機中
   max_speakers: Max Speakers
   max_speakers_help: 認識する話者の最大数
   mic_input: マイク入力
   reconnect_failed: 文字起こしの再接続に失敗したため、停止しました。もう一度文字起こしを開始してください
   reconnecting: 文字起こしの接続が切断されたため、自動的に再接続しています
   result_placeholder: 音声認識結果がここに表示されます
+  retention_notice: 音声は文字起こしの終了後に削除されます。結果は、ジョブを削除するまで保持されます。保持期限がある場合は、各ジョブに日付が表示されます。
   screen_audio: スクリーン音声
   screen_audio_error: スクリーン音声エラー
   screen_audio_notice: 'Windows の場合:「画面全体」タブより、「システム音声も共有する」を ON にしてください。Mac の場合:「Chrome Tab」から、「Also share tab audio」を ON にしてください。Chrome と Edge は動作します。Firefox は動作しません。'
   select_input_method: マイク入力 or ファイルアップロードから選択してください
+  selected_files: '{{count}} 件のファイルを選択中'
   speaker_names: 話し手の名前（カンマ区切り）
   speaker_recognition: 話者認識
+  start_bulk: '文字起こしを開始（{{count}} 件）'
   start_recording: 文字起こしを開始する
   stop_recording: 文字起こしを停止する
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a ファイルが利用可能です
   title: 音声認識
+  upload_error: アップロードに失敗しました
+  upload_uploading: アップロード中
+  upload_waiting: 待機中
   voice_transcription: 音声文字起こし
 translate:
   additional_context: 追加コンテキスト

@@ -12,7 +12,7 @@ import { default as ReactMarkdown } from 'react-markdown';
 import type { ExtraProps } from 'react-markdown';
 import type { ComponentProps } from 'react';
 import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
+import remarkMath from 'remark-math-extended';
 import rehypeKatex from 'rehype-katex';
 import remarkBreaks from 'remark-breaks';
 import remarkHtmlBreaks from '../utils/remarkHtmlBreaks';
@@ -365,9 +365,13 @@ const Markdown = memo(
           className={`${className ?? ''} prose max-w-full`}
           children={children}
           remarkPlugins={[
-            remarkGfm,
+            // Strikethrough only with ~~. A single ~ stays text, so ranges such
+            // as "1~3 days, 5~10 items" do not strike out the text between them.
+            [remarkGfm, { singleTilde: false }],
             remarkBreaks,
-            remarkMath,
+            // \( \) and \[ \] as well as $$. A single $ stays text, so prices
+            // such as "$20 and $200" do not turn into math.
+            [remarkMath, { singleDollarTextMath: false }],
             remarkHtmlBreaks,
           ]}
           rehypePlugins={[rehypeKatex]}

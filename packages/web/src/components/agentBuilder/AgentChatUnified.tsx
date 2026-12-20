@@ -127,12 +127,7 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
   }, [agent?.name, agent?.description, agent?.systemPrompt, initialized]);
 
   const fileLimit = useMemo(
-    () =>
-      fileLimitForModel(
-        agentCoreFileLimit,
-        modelId,
-        MODELS.getModelMetadata(modelId).flags.maxImageCount
-      ),
+    () => fileLimitForModel(agentCoreFileLimit, modelId),
     [modelId]
   );
 
