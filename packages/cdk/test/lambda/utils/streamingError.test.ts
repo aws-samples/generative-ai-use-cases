@@ -7,7 +7,8 @@ const validation = (message: string) => {
 };
 
 describe('classifyStreamingError', () => {
-  // Messages as Bedrock returns them (from production logs in #1672).
+  // Messages as Bedrock returns them (from production logs in #1672, and
+  // requests over the context window of Nova, gpt-oss and Mistral in #1895).
   it.each([
     [
       'The document file name can only contain alphanumeric characters, whitespace characters, hyphens, parentheses, and square brackets. The name can\u0027t contain more than one consecutive whitespace character.',
@@ -43,6 +44,18 @@ describe('classifyStreamingError', () => {
     ],
     ['Input is too long for requested model.', 'CONTEXT_TOO_LONG'],
     [
+      'The model returned the following errors: Input Tokens Exceeded: Number of input tokens exceeds maximum length. Please update the input to try again.',
+      'CONTEXT_TOO_LONG',
+    ],
+    [
+      'The model returned the following errors: validation_error: ErrorEvent { error: APIError { type: "BadRequestError", code: Some(400), message: "Input length (160073) exceeds model\'s maximum context length (131072).", param: None } }',
+      'CONTEXT_TOO_LONG',
+    ],
+    [
+      'The model returned the following errors: validation_error: ErrorEvent { error: APIError { type: "BadRequestError", code: Some(400), message: "This model\'s maximum context length is 262144 tokens. However, you requested 8192 output tokens and your prompt contains 300010 input tokens, for a total of 308202 tokens. Please reduce the length of the input prompt or the number of requested output tokens. (parameter=input_tokens, value=300010)", param: None } }',
+      'CONTEXT_TOO_LONG',
+    ],
+    [
       'The model returned the following errors: messages: text content blocks must be non-empty',
       'EMPTY_MESSAGE',
     ],
@@ -68,6 +81,16 @@ describe('classifyStreamingError', () => {
       classifyStreamingError({
         message:
           'The model returned the following errors: prompt is too long: 1011576 tokens > 1000000 maximum',
+      })
+    ).toBe('CONTEXT_TOO_LONG');
+  });
+
+  it('classifies a Nova exception event thrown mid-stream', () => {
+    // Nova reports an over-long input as an exception event in the stream.
+    expect(
+      classifyStreamingError({
+        message:
+          'The model returned the following errors: Input Tokens Exceeded: Number of input tokens exceeds maximum length. Please update the input to try again.',
       })
     ).toBe('CONTEXT_TOO_LONG');
   });
