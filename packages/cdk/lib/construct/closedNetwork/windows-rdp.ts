@@ -13,6 +13,7 @@ const VPC_ENDPOINTS: Record<string, ec2.InterfaceVpcEndpointAwsService> = {
 export interface WindowsRdpProps {
   readonly vpc: ec2.IVpc;
   readonly subnetIds?: string[] | null;
+  readonly createVpcEndpoints?: boolean;
   readonly vpcEndpointAvailabilityZones?: string[] | null;
   readonly instanceType: string;
 }
@@ -34,56 +35,57 @@ export class WindowsRdp extends Construct {
       vpc: props.vpc,
     });
 
-    const vpcEndpointSecurityGroup = new ec2.SecurityGroup(
-      this,
-      'WindowsVpcEndpointSg',
-      {
-        vpc: props.vpc,
-      }
-    );
-
-    vpcEndpointSecurityGroup.addIngressRule(
-      ec2.Peer.ipv4(props.vpc.vpcCidrBlock),
-      ec2.Port.tcp(443)
-    );
-
-    // Same AZ selection as the other Interface VPC Endpoints (closedNetworkVpcEndpointAzs)
-    const endpointSubnetFilters: ec2.SubnetFilter[] = [];
-    if (props.subnetIds) {
-      endpointSubnetFilters.push(ec2.SubnetFilter.byIds(props.subnetIds));
-    }
-    const azFilter = endpointAzFilter(
-      props.vpc,
-      props.vpcEndpointAvailabilityZones
-    );
-    if (azFilter) {
-      endpointSubnetFilters.push(azFilter);
-    }
-
-    for (const [name, service] of Object.entries(VPC_ENDPOINTS)) {
-      const vpcEndpoint = new ec2.InterfaceVpcEndpoint(
+    if (props.createVpcEndpoints !== false) {
+      const vpcEndpointSecurityGroup = new ec2.SecurityGroup(
         this,
-        `VpcEndpoint${name}`,
+        'WindowsVpcEndpointSg',
         {
           vpc: props.vpc,
-          service,
-          subnets: props.subnetIds
-            ? { subnetFilters: endpointSubnetFilters }
-            : {
-                subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-                subnetFilters: endpointSubnetFilters,
-              },
-          securityGroups: [vpcEndpointSecurityGroup],
-          privateDnsEnabled: true,
         }
       );
 
-      windowsSecurityGroup.connections.allowFrom(
-        vpcEndpoint,
+      vpcEndpointSecurityGroup.addIngressRule(
+        ec2.Peer.ipv4(props.vpc.vpcCidrBlock),
         ec2.Port.tcp(443)
       );
-    }
 
+      // Same AZ selection as the other Interface VPC Endpoints (closedNetworkVpcEndpointAzs)
+      const endpointSubnetFilters: ec2.SubnetFilter[] = [];
+      if (props.subnetIds) {
+        endpointSubnetFilters.push(ec2.SubnetFilter.byIds(props.subnetIds));
+      }
+      const azFilter = endpointAzFilter(
+        props.vpc,
+        props.vpcEndpointAvailabilityZones
+      );
+      if (azFilter) {
+        endpointSubnetFilters.push(azFilter);
+      }
+
+      for (const [name, service] of Object.entries(VPC_ENDPOINTS)) {
+        const vpcEndpoint = new ec2.InterfaceVpcEndpoint(
+          this,
+          `VpcEndpoint${name}`,
+          {
+            vpc: props.vpc,
+            service,
+            subnets: props.subnetIds
+              ? { subnetFilters: endpointSubnetFilters }
+              : {
+                  subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
+                  subnetFilters: endpointSubnetFilters,
+                },
+            securityGroups: [vpcEndpointSecurityGroup],
+            privateDnsEnabled: true,
+          }
+        );
+
+        windowsSecurityGroup.connections.allowFrom(
+          vpcEndpoint,
+          ec2.Port.tcp(443)
+        );
+      }
+    }
     const role = new iam.Role(this, 'WindowsRole', {
       assumedBy: new iam.ServicePrincipal('ec2.amazonaws.com'),
     });

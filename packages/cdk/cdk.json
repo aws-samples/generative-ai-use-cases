@@ -99,6 +99,7 @@
     "closedNetworkVpcIpv4Cidr": "10.0.0.0/16",
     "closedNetworkVpcId": null,
     "closedNetworkSubnetIds": null,
+    "closedNetworkCreateVpcEndpoints": true,
     "closedNetworkVpcEndpointAzs": null,
     "closedNetworkApiGatewayVpcEndpointIds": null,
     "closedNetworkCertificateArn": null,

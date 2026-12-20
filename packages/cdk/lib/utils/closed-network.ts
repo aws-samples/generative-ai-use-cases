@@ -27,6 +27,7 @@ type ClosedNetworkParams = Pick<
   | 'allowedCountryCodes'
   | 'hostName'
   | 'domainName'
+  | 'closedNetworkCreateVpcEndpoints'
   | 'closedNetworkCreateTestEnvironment'
   | 'closedNetworkCreateResolverEndpoint'
 >;
@@ -230,10 +231,26 @@ export const closedNetworkWarnings = (
       'hostName / domainName are ignored in closed network mode. Use closedNetworkDomainName and closedNetworkCertificateArn instead.'
     );
   }
+  if (!params.closedNetworkCreateVpcEndpoints) {
+    const endpoints = new Set<string>(
+      requiredClosedNetworkVpcEndpoints(params)
+    );
+    if (params.closedNetworkCreateTestEnvironment) {
+      endpoints.add('Ssm');
+      endpoints.add('SsmMessages');
+      endpoints.add('Ec2Messages');
+    }
+    add(
+      'vpcEndpoints',
+      `closedNetworkCreateVpcEndpoints=false. Provide these interface endpoints: ${[...endpoints].join(', ')}. Gateway endpoints: S3, DynamoDB.`
+    );
+  }
   if (params.closedNetworkCreateTestEnvironment) {
     add(
       'testEnvironment',
-      'A Windows EC2 instance and 3 VPC endpoints are created for testing (closedNetworkCreateTestEnvironment). They are billed while they exist; set it to false when clients reach GenU from your own network.'
+      !params.closedNetworkCreateVpcEndpoints
+        ? 'A Windows EC2 instance is created for testing and billed while it exists (closedNetworkCreateTestEnvironment).'
+        : 'A Windows EC2 instance and 3 VPC endpoints are created for testing (closedNetworkCreateTestEnvironment). They are billed while they exist; set it to false when clients reach GenU from your own network.'
     );
   }
   return warnings;
