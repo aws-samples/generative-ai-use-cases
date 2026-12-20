@@ -33,6 +33,9 @@ import {
   BEDROCK_VIDEO_GEN_MODELS,
   BEDROCK_RERANKING_MODELS,
   BEDROCK_TEXT_MODELS,
+  TRANSCRIPTION_AUDIO_EXPIRATION_DAYS,
+  TRANSCRIPTION_AUDIO_PREFIX,
+  implicitFilters,
 } from '@generative-ai-use-cases/common';
 import { allowS3AccessWithSourceIpCondition } from '../utils/s3-access-policy';
 import {
@@ -40,6 +43,7 @@ import {
   LAMBDA_RUNTIME_NODEJS,
 } from '../../consts';
 import { warnModelEndOfLife } from '../utils/model-end-of-life';
+import { bedrockModelArn } from '../utils/model-id-utils';
 import {
   InterfaceVpcEndpoint,
   IVpc,
@@ -58,6 +62,8 @@ export interface BackendApiProps {
   // Vector store of the Knowledge Base; hybrid search needs OpenSearch
   readonly ragKnowledgeBaseStorageType?: 'opensearch' | 's3vectors' | 'managed';
   readonly rerankingModelId?: string | null;
+  // The model that builds the filter of implicitFilters
+  readonly implicitFilterModelId: string;
   readonly customAgents: Agent[];
   readonly crossAccountBedrockRoleArn?: string | null;
   readonly userPool: UserPool;
@@ -86,9 +92,8 @@ export interface BackendApiProps {
   readonly useCaseBuilderTable?: Table;
   readonly useCaseIdIndexName?: string;
   readonly agentBuilderRuntimeArn?: string;
-  // Transcribe
-  readonly audioBucket?: Bucket;
-  readonly transcriptBucket?: Bucket;
+  // Days after which user files and transcription results are deleted
+  readonly fileExpirationDays?: number | null;
   // Speech to Speech
   readonly speechToSpeechTaskFunctionArn?: string;
   readonly speechToSpeechModelIds?: ModelConfiguration[];
@@ -131,6 +136,7 @@ export class Api extends Construct {
       knowledgeBaseId,
       queryDecompositionEnabled,
       rerankingModelId,
+      implicitFilterModelId,
       vpc,
       securityGroups,
       apiGatewayVpcEndpoint,
@@ -174,6 +180,19 @@ export class Api extends Construct {
         modelIds: models.map((m) => m.modelId),
       });
     }
+    // The model is called only when implicitFilters is set
+    if (implicitFilters.length > 0) {
+      warnModelEndOfLife({
+        scope: this,
+        parameter: 'ragKnowledgeBaseImplicitFilterModelId',
+        modelIds: [implicitFilterModelId],
+      });
+    }
+    const implicitFilterModelArn = bedrockModelArn({
+      modelId: implicitFilterModelId,
+      region: modelRegion,
+      account: Stack.of(this).account,
+    });
 
     const duplicateModelIds = new Set(
       [...modelIds, ...imageGenerationModelIds, ...videoGenerationModelIds]
@@ -201,6 +220,14 @@ export class Api extends Construct {
       allowedHeaders: ['*'],
       exposedHeaders: [],
       maxAge: 3000,
+    });
+    // Audio uploaded for transcription is a working copy. The job deletes it
+    // when it ends; this removes what that misses, whether or not
+    // `fileExpirationDays` is set.
+    fileBucket.addLifecycleRule({
+      id: 'ExpireTranscriptionAudio',
+      prefix: TRANSCRIPTION_AUDIO_PREFIX,
+      expiration: Duration.days(TRANSCRIPTION_AUDIO_EXPIRATION_DAYS),
     });
 
     // Bedrock SDK modules to bundle into Lambda functions
@@ -292,15 +319,17 @@ export class Api extends Construct {
         // Filter operators differ by vector store (cited document downloads).
         KNOWLEDGE_BASE_STORAGE_TYPE: props.ragKnowledgeBaseStorageType ?? '',
         RERANKING_MODEL_ID: rerankingModelId ?? '',
+        IMPLICIT_FILTER_MODEL_ARN: implicitFilterModelArn,
         // RAG Kendra
         INDEX_ID: props.kendraIndexId ?? '',
         LANGUAGE: props.kendraIndexLanguage ?? 'ja',
         // Use Case Builder / Agent Builder
         USECASE_TABLE_NAME: props.useCaseBuilderTable?.tableName ?? '',
         USECASE_ID_INDEX_NAME: props.useCaseIdIndexName ?? '',
-        // Transcribe
-        AUDIO_BUCKET_NAME: props.audioBucket?.bucketName ?? '',
-        TRANSCRIPT_BUCKET_NAME: props.transcriptBucket?.bucketName ?? '',
+        // Transcription: the job list hides jobs whose result the bucket has deleted
+        FILE_EXPIRATION_DAYS: props.fileExpirationDays
+          ? String(props.fileExpirationDays)
+          : '',
         // Speech to Speech
         SPEECH_TO_SPEECH_TASK_FUNCTION_ARN:
           props.speechToSpeechTaskFunctionArn ?? '',
@@ -329,34 +358,6 @@ export class Api extends Construct {
     // Grant DynamoDB access for Use Case Builder table
     if (props.useCaseBuilderTable) {
       props.useCaseBuilderTable.grantReadWriteData(apiHandler);
-    }
-
-    // Grant S3 access for Transcribe buckets
-    if (props.audioBucket && apiHandler.role) {
-      props.audioBucket.grantReadWrite(apiHandler);
-      // Add IP restrictions for audio bucket
-      allowS3AccessWithSourceIpCondition(
-        props.audioBucket.bucketName,
-        apiHandler.role,
-        'write',
-        {
-          ipv4: props.allowedIpV4AddressRanges || [],
-          ipv6: props.allowedIpV6AddressRanges || [],
-        }
-      );
-    }
-    if (props.transcriptBucket && apiHandler.role) {
-      props.transcriptBucket.grantReadWrite(apiHandler);
-      // Add IP restrictions for transcript bucket
-      allowS3AccessWithSourceIpCondition(
-        props.transcriptBucket.bucketName,
-        apiHandler.role,
-        'read',
-        {
-          ipv4: props.allowedIpV4AddressRanges || [],
-          ipv6: props.allowedIpV6AddressRanges || [],
-        }
-      );
     }
 
     // Grant Transcribe permissions
@@ -448,6 +449,7 @@ export class Api extends Construct {
           : {}),
         QUERY_DECOMPOSITION_ENABLED: JSON.stringify(queryDecompositionEnabled),
         RERANKING_MODEL_ID: rerankingModelId ?? '',
+        IMPLICIT_FILTER_MODEL_ARN: implicitFilterModelArn,
         // The RAG chat answers through agentic retrieval on a managed one
         KNOWLEDGE_BASE_MANAGED: JSON.stringify(
           props.ragKnowledgeBaseStorageType === 'managed'

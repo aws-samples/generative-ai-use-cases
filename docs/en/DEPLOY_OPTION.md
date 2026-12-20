@@ -314,8 +314,8 @@ After saving, wait a moment and try accessing again.
 
 Filter settings can be configured in [packages/common/src/custom/rag-knowledge-base.ts](/packages/common/src/custom/rag-knowledge-base.ts). Customize as needed.
 
-- `dynamicFilters`: Dynamically creates and applies filters on the application side. (Example: Creating and applying filters based on user attributes such as department) Currently only supports Claude Sonnet 3.5. (Throttling may occur due to quotas) You can also map Cognito Groups or SAML IdP Groups to Attributes for use. (See [SAML Integration with Microsoft Entra ID](./SAML_WITH_ENTRA_ID.md) for details)
-- `implicitFilters`: If specified, the LLM creates and applies filters for the specified metadata based on the user's question. (Example: Filtering by year mentioned in the user's question to search only data from that year) If an empty array, no filters are applied.
+- `dynamicFilters`: Dynamically creates and applies filters on the application side. (Example: Creating and applying filters based on user attributes such as department) You can also map Cognito Groups or SAML IdP Groups to Attributes for use. (See [SAML Integration with Microsoft Entra ID](./SAML_WITH_ENTRA_ID.md) for details)
+- `implicitFilters`: If specified, the LLM creates and applies filters for the specified metadata based on the user's question. (Example: Filtering by year mentioned in the user's question to search only data from that year) If an empty array, no filters are applied. The filter is built by the model in `ragKnowledgeBaseImplicitFilterModelId` (default `global.anthropic.claude-sonnet-5-5`), which must be an Anthropic Claude model enabled in the `modelRegion` region. When you use an existing Knowledge Base with `ragKnowledgeBaseId`, GenU does not create the Knowledge Base service role, so if you specify an inference profile, add `bedrock:GetInferenceProfile` for that profile to your Knowledge Base service role. (Throttling may occur due to quotas)
 - `hiddenStaticExplicitFilters`: Applies filters at the application level. (Example: Excluding data classified as secret)
 - `userDefinedExplicitFilters`: Defines filters displayed in the application UI.
 
@@ -1623,7 +1623,9 @@ EventBridge rules are used for scheduling, and Step Functions for process contro
 
 Set `fileExpirationDays` to delete the files users add or generate from S3 after that many days (an S3 lifecycle rule). Without it, files are kept, as before.
 
-- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, audio for transcription, generated videos and files returned by agents. Also the transcription buckets and the temporary bucket of video generation
+- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, generated videos, files returned by agents and transcription results. Also the buckets earlier versions used for transcription and the temporary bucket of video generation. A job past this period also leaves the job list on the meeting minutes page
+- Audio uploaded for transcription is a working copy and is deleted when its job ends (what that misses, by an S3 lifecycle rule about a day later), whether or not this parameter is set. Without it, transcription results are kept until the user deletes the job
+- A transcript used to generate meeting minutes is saved in that chat, so it stays in the chat history after its result file expires
 - Days are counted from when a file was stored, not from when a chat last used it
 - An expired file no longer opens from earlier chats. Sending again in such a chat fails with an error that an attachment cannot be read; attach the file again in a new chat
 - Files stored outside `users/` by earlier versions are not covered. See the migration item in the [release notes](./RELEASE_NOTES.md)

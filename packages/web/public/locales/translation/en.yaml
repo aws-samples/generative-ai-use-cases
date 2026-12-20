@@ -50,6 +50,7 @@ agent_builder:
   arguments_placeholder: package-name arg1 arg2
   basic_information: Basic Information
   bedrock_agent_description: Pre-configured Bedrock Agent with specialized capabilities
+  both_panel: Both Panels
   chat: chat
   check_back_later_description: Check back later for new public agents
   clone: Clone
@@ -84,6 +85,7 @@ agent_builder:
   environment_variables: Environment Variables
   environment_variables_label: Environment Variables
   example_github: GitHub
+  expand_prompt: Expand
   export: Export
   external: External
   external_agent_description: Pre-configured external agents with specialized capabilities
@@ -96,6 +98,8 @@ agent_builder:
   failed_to_update_agent: Failed to update agent
   favorites: Favorites
   filter_by_tag: Filter by tag
+  generate_from_name_description: Generate with AI writes the system prompt from the name and the description.
+  generate_needs_name_description: Fill in the name and the description first, and Generate with AI writes the system prompt from them.
   generate_short: Generate
   generate_with_ai: Generate with AI
   generating_prompt: Generating system prompt...
@@ -137,6 +141,8 @@ agent_builder:
   overwrite_prompt_message: A system prompt already exists. Do you want to overwrite it with AI-generated prompt?
   overwrite_prompt_title: Overwrite System Prompt Confirmation
   preview: Preview
+  prompt_length: '{{lines}} lines, {{chars}} characters'
+  prompt_position: 'Line {{line}} of {{lines}}, {{chars}} characters'
   public: Public Agents
   public_sharing_description: >-
     Make this agent available on public agent directories and be discovered and
@@ -1228,12 +1234,27 @@ transcribe:
     "Transcript" area below.
   direct_input_placeholder: Please enter the source text for meeting minutes here...
   file_upload: File Upload
+  job_delete: Delete
+  job_delete_confirmation: 'Delete the transcription of {{fileName}}? The transcript is deleted too and cannot be restored.'
+  job_delete_error: Failed to delete the job
+  job_deleted: 'Deleted {{fileName}}'
+  job_expires: 'Kept until {{date}}'
+  job_list: Jobs
+  job_no_jobs: No transcription jobs
+  job_result_error: Failed to load the transcript
+  job_result_expired: The transcript has been deleted.
+  job_show_result: Show result
+  job_status_COMPLETED: Completed
+  job_status_FAILED: Failed
+  job_status_IN_PROGRESS: In progress
+  job_status_QUEUED: Queued
   max_speakers: Max Speakers
   max_speakers_help: Maximum number of speakers to recognize
   mic_input: Microphone Input
   reconnect_failed: Transcription stopped because reconnection failed. Please start the transcription again
   reconnecting: Transcription connection was interrupted. Reconnecting automatically
   result_placeholder: Speech recognition results will be displayed here
+  retention_notice: Audio is deleted when transcription ends. Results are kept until the job is deleted; a job with a retention period shows its date.
   screen_audio: Screen Audio
   screen_audio_error: Screen Audio Error
   screen_audio_notice: >-
@@ -1241,12 +1262,17 @@ transcribe:
     audio".<br/>For Mac: Select "Chrome Tab" and turn ON "Also share tab
     audio".<br/>Chrome and Edge work. Firefox does not work.
   select_input_method: Please select from microphone input or file upload
+  selected_files: '{{count}} file(s) selected'
   speaker_names: Speaker names (comma separated)
   speaker_recognition: Speaker recognition
+  start_bulk: 'Start transcription ({{count}})'
   start_recording: Start Transcription
   stop_recording: Stop Transcription
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a files are available
   title: Speech Recognition
+  upload_error: Upload failed
+  upload_uploading: Uploading
+  upload_waiting: Waiting
   voice_transcription: Voice Transcription
 translate:
   additional_context: Additional context

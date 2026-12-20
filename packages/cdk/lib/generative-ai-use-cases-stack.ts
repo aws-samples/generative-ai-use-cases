@@ -253,6 +253,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       queryDecompositionEnabled: params.queryDecompositionEnabled,
       ragKnowledgeBaseStorageType: params.ragKnowledgeBaseStorageType,
       rerankingModelId: params.rerankingModelId,
+      implicitFilterModelId: params.ragKnowledgeBaseImplicitFilterModelId,
       crossAccountBedrockRoleArn: params.crossAccountBedrockRoleArn,
       userPool: auth.userPool,
       idPool: auth.idPool,
@@ -285,9 +286,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       useCaseBuilderTable: useCaseBuilder?.useCaseBuilderTable,
       useCaseIdIndexName: useCaseBuilder?.useCaseIdIndexName,
       agentBuilderRuntimeArn,
-      // Transcribe
-      audioBucket: transcribe.audioBucket,
-      transcriptBucket: transcribe.transcriptBucket,
+      fileExpirationDays: params.fileExpirationDays,
       // Speech to Speech
       speechToSpeechTaskFunctionArn:
         speechToSpeech.speechToSpeechTaskFunctionArn,
