@@ -22,9 +22,8 @@ import { BucketInfo } from 'generative-ai-use-cases';
 import {
   AgentCoreRuntimeArchitecture,
   AgentCoreRuntimePlatformVersion,
+  configureRuntimePlatform,
   runtimeImagePlatform,
-  setRuntimeArchitecture,
-  setRuntimePlatformVersion,
 } from '../utils/agent-core-runtime';
 import * as path from 'path';
 import {
@@ -358,8 +357,10 @@ export class GenericAgentCore extends Construct {
       protocolConfiguration: ProtocolType.HTTP,
       environmentVariables: config.environmentVariables,
     });
-    setRuntimePlatformVersion(runtime, this.runtimePlatformVersion);
-    setRuntimeArchitecture(runtime, this.runtimeArchitecture);
+    configureRuntimePlatform(runtime, {
+      platformVersion: this.runtimePlatformVersion,
+      architecture: this.runtimeArchitecture,
+    });
     return runtime;
   }
 
