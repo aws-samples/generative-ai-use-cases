@@ -1,3 +1,5 @@
+import { MyFileKind } from 'generative-ai-use-cases';
+
 /**
  * Key layout for per-user files in the file bucket. The full layout, with
  * who writes, reads and deletes each kind, is in README.md in this directory.
@@ -87,9 +89,6 @@ export const agentOutputKey = (
   fileName: string
 ): string =>
   `${userFilePrefix(userId)}${AGENT_OUTPUTS}/${uuid}/${sanitizeFileName(fileName)}`;
-
-/** The kinds of file listed in My Files. Generated videos are not listed. */
-export type MyFileKind = 'attachment' | 'agentOutput';
 
 /** Where each kind of My Files file is kept under the user's prefix. */
 export const myFilePrefixes = (

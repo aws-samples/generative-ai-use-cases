@@ -207,12 +207,15 @@ export type DeleteFileRequest = {
 };
 export type DeleteFileResponse = null;
 
+/** The kinds of file listed in My Files. Generated videos are not listed. */
+export type MyFileKind = 'attachment' | 'agentOutput';
+
 /** A file in My Files: a chat attachment or a file an agent made. */
 export type MyFile = {
   /** S3 URL (`s3://bucket/key`), passed to `GET /file/url` to download it. */
   uri: string;
   name: string;
-  kind: 'attachment' | 'agentOutput';
+  kind: MyFileKind;
   size: number;
   /** ISO 8601 */
   lastModified: string;

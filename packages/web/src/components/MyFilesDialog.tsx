@@ -12,11 +12,11 @@ import {
   PiRobot,
   PiPaperclip,
 } from 'react-icons/pi';
-import { MyFile } from 'generative-ai-use-cases';
+import { MyFile, MyFileKind } from 'generative-ai-use-cases';
 import ModalDialog from './ModalDialog';
 import Button from './Button';
 
-type KindFilter = 'all' | MyFile['kind'];
+type KindFilter = 'all' | MyFileKind;
 
 type Props = {
   isOpen: boolean;
@@ -125,7 +125,7 @@ const MyFilesDialog: React.FC<Props> = (props) => {
       isOpen={props.isOpen}
       title={t('my_files.title')}
       onClose={props.onClose}
-      className="[&_.max-w-2xl]:max-w-3xl">
+      panelClassName="max-w-3xl">
       <p className="text-aws-font-color/70 mb-3 text-sm">
         {t('my_files.description')}
       </p>

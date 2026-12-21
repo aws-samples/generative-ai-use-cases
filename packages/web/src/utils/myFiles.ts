@@ -1,5 +1,13 @@
 import { getMimeTypeFromFileHeader } from './MediaUtils';
 
+const fetchBlob = async (url: string, name: string): Promise<Blob> => {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${name}: ${response.status}`);
+  }
+  return response.blob();
+};
+
 /**
  * Fetch a file from a download URL as a `File` named `name`, so a file from
  * My Files is attached the same way as one chosen on the computer: the same
@@ -9,11 +17,7 @@ import { getMimeTypeFromFileHeader } from './MediaUtils';
  * from the file header (as for a file from the computer) instead.
  */
 export const fetchAsFile = async (url: string, name: string): Promise<File> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${name}: ${response.status}`);
-  }
-  const blob = await response.blob();
+  const blob = await fetchBlob(url, name);
   const type = await getMimeTypeFromFileHeader(new File([blob], name));
   return new File([blob], name, { type: type ?? '' });
 };
@@ -23,11 +27,7 @@ export const fetchAsFile = async (url: string, name: string): Promise<File> => {
  * origin, where `<a download>` is ignored, so the file is fetched first.
  */
 export const saveFromUrl = async (url: string, name: string) => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${name}: ${response.status}`);
-  }
-  const objectUrl = URL.createObjectURL(await response.blob());
+  const objectUrl = URL.createObjectURL(await fetchBlob(url, name));
   try {
     const a = document.createElement('a');
     a.href = objectUrl;
