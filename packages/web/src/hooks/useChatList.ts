@@ -23,9 +23,14 @@ const useChatList = () => {
   const { data: foldersData, mutate: mutateFolders } = listChatFolders();
   const folders: ChatFolderWithChats[] = foldersData ?? [];
 
-  /** The folders with `update` applied to each folder's chats. */
-  const mapFolderChats = (update: (chats: Chat[]) => Chat[]) =>
-    folders.map((f) => ({ ...f, chats: update(f.chats) }));
+  /** Show a change to the folders before the API has made it. */
+  const updateFolders = (
+    update: (folders: ChatFolderWithChats[]) => ChatFolderWithChats[]
+  ) => mutateFolders((current) => update(current ?? []), { revalidate: false });
+  /** The same for a change to the chats of every folder. */
+  const updateFolderChats = (update: (chats: Chat[]) => Chat[]) =>
+    updateFolders((fs) => fs.map((f) => ({ ...f, chats: update(f.chats) })));
+
   const {
     data,
     flattenData: chats,
@@ -56,10 +61,7 @@ const useChatList = () => {
       }
     );
 
-    mutateFolders(
-      mapFolderChats((cs) => cs.filter((c) => c.chatId !== `chat#${chatId}`)),
-      { revalidate: false }
-    );
+    updateFolderChats((cs) => cs.filter((c) => c.chatId !== `chat#${chatId}`));
 
     return deleteChatApi(chatId).finally(() => {
       mutate();
@@ -85,10 +87,7 @@ const useChatList = () => {
 
     mutatePinned([], { revalidate: false });
     // The folders stay, empty
-    mutateFolders(
-      mapFolderChats(() => []),
-      { revalidate: false }
-    );
+    updateFolderChats(() => []);
 
     return deleteAllChatsApi().finally(() => {
       mutate();
@@ -125,11 +124,8 @@ const useChatList = () => {
       { revalidate: false }
     );
 
-    mutateFolders(
-      mapFolderChats((cs) =>
-        cs.map((c) => (c.chatId === `chat#${chatId}` ? { ...c, title } : c))
-      ),
-      { revalidate: false }
+    updateFolderChats((cs) =>
+      cs.map((c) => (c.chatId === `chat#${chatId}` ? { ...c, title } : c))
     );
 
     return updateTitle(chatId, title).finally(() => {
@@ -154,14 +150,9 @@ const useChatList = () => {
   /** Make a folder, and put `chat` in it if given. */
   const createFolder = async (name: string, chat?: Chat) => {
     const folder = await createChatFolder(name);
-    mutateFolders([...folders, { ...folder, chats: [] }], {
-      revalidate: false,
-    });
+    updateFolders((fs) => [...fs, { ...folder, chats: [] }]);
     if (chat) {
-      await moveChatToFolder(chat, folder.folderId, [
-        ...folders,
-        { ...folder, chats: [] },
-      ]);
+      await moveChatToFolder(chat, folder.folderId);
     } else {
       mutateFolders();
     }
@@ -169,9 +160,8 @@ const useChatList = () => {
   };
 
   const renameFolder = async (folderId: string, name: string) => {
-    mutateFolders(
-      folders.map((f) => (f.folderId === folderId ? { ...f, name } : f)),
-      { revalidate: false }
+    updateFolders((fs) =>
+      fs.map((f) => (f.folderId === folderId ? { ...f, name } : f))
     );
     return renameChatFolder(folderId, name).finally(() => {
       mutateFolders();
@@ -180,30 +170,22 @@ const useChatList = () => {
 
   /** Delete a folder; its chats go back to the history by date. */
   const deleteFolder = async (folderId: string) => {
-    mutateFolders(
-      folders.filter((f) => f.folderId !== folderId),
-      { revalidate: false }
-    );
+    updateFolders((fs) => fs.filter((f) => f.folderId !== folderId));
     return deleteChatFolder(folderId).finally(() => {
       mutateFolders();
     });
   };
 
   /** Put a chat in a folder, or take it out of its folder with `null`. */
-  const moveChatToFolder = async (
-    chat: Chat,
-    folderId: string | null,
-    current: ChatFolderWithChats[] = folders
-  ) => {
-    mutateFolders(
-      current.map((f) => {
+  const moveChatToFolder = async (chat: Chat, folderId: string | null) => {
+    updateFolders((fs) =>
+      fs.map((f) => {
         const chats = f.chats.filter((c) => c.chatId !== chat.chatId);
         return {
           ...f,
           chats: f.folderId === folderId ? [chat, ...chats] : chats,
         };
-      }),
-      { revalidate: false }
+      })
     );
     return updateChatFolderOfChat(
       decomposeId(chat.chatId) ?? '',

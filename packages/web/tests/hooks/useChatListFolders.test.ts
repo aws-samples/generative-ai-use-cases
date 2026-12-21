@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
-const mutateFolders = vi.fn();
 const chat = (id: string, title: string) => ({
   id: 'user#u-1',
   createdDate: '1',
@@ -20,6 +19,16 @@ let folders = [
   folder('f1', 'Project X', [chat('a', 'Plan')]),
   folder('f2', 'Travel', []),
 ];
+// What the list showed after each change, as SWR would apply it
+let shown: (typeof folders)[] = [];
+const mutateFolders = vi.fn(
+  (update?: (fs: typeof folders) => typeof folders) => {
+    if (update) {
+      folders = update(folders);
+      shown.push(folders);
+    }
+  }
+);
 const api = {
   listChats: vi.fn(),
   deleteChat: vi.fn(() => Promise.resolve()),
@@ -56,6 +65,7 @@ const names = (fs: { name: string; chats: { chatId: string }[] }[]) =>
 describe('useChatList: the folders', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    shown = [];
     folders = [
       folder('f1', 'Project X', [chat('a', 'Plan')]),
       folder('f2', 'Travel', []),
@@ -65,7 +75,7 @@ describe('useChatList: the folders', () => {
   it('move a chat from one folder to another before the call returns', async () => {
     const { result } = renderHook(() => useChatList());
     await act(() => result.current.moveChatToFolder(chat('a', 'Plan'), 'f2'));
-    expect(names(mutateFolders.mock.calls[0][0])).toEqual([
+    expect(names(shown[0])).toEqual([
       ['Project X', []],
       ['Travel', ['chat#a']],
     ]);
@@ -77,7 +87,7 @@ describe('useChatList: the folders', () => {
   it('take a chat out of its folder with null', async () => {
     const { result } = renderHook(() => useChatList());
     await act(() => result.current.moveChatToFolder(chat('a', 'Plan'), null));
-    expect(names(mutateFolders.mock.calls[0][0])).toEqual([
+    expect(names(shown[0])).toEqual([
       ['Project X', []],
       ['Travel', []],
     ]);
@@ -91,11 +101,7 @@ describe('useChatList: the folders', () => {
     });
     expect(api.createChatFolder).toHaveBeenCalledWith('Ideas');
     expect(api.updateChatFolderOfChat).toHaveBeenCalledWith('b', 'f3');
-    const shown = mutateFolders.mock.calls
-      .map((c) => c[0])
-      .filter(Boolean)
-      .pop();
-    expect(names(shown)).toEqual([
+    expect(names(shown[shown.length - 1])).toEqual([
       ['Project X', ['chat#a']],
       ['Travel', []],
       ['Ideas', ['chat#b']],
@@ -105,7 +111,7 @@ describe('useChatList: the folders', () => {
   it('keep the folders but empty them when all chats are deleted', async () => {
     const { result } = renderHook(() => useChatList());
     await act(() => result.current.deleteAllChats());
-    expect(names(mutateFolders.mock.calls[0][0])).toEqual([
+    expect(names(shown[0])).toEqual([
       ['Project X', []],
       ['Travel', []],
     ]);
@@ -114,13 +120,13 @@ describe('useChatList: the folders', () => {
   it('drop a deleted chat from its folder', async () => {
     const { result } = renderHook(() => useChatList());
     await act(() => result.current.deleteChat('a'));
-    expect(names(mutateFolders.mock.calls[0][0])[0]).toEqual(['Project X', []]);
+    expect(names(shown[0])[0]).toEqual(['Project X', []]);
   });
 
   it('remove a deleted folder before the call returns', async () => {
     const { result } = renderHook(() => useChatList());
     await act(() => result.current.deleteFolder('f1'));
-    expect(names(mutateFolders.mock.calls[0][0])).toEqual([['Travel', []]]);
+    expect(names(shown[0])).toEqual([['Travel', []]]);
     expect(api.deleteChatFolder).toHaveBeenCalledWith('f1');
   });
 });

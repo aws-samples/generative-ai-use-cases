@@ -197,6 +197,25 @@ const ChatList: React.FC<Props> = (props) => {
     return groups;
   }, [searchedChats, t, i18n.resolvedLanguage]);
 
+  // One chat, the same in every section
+  const renderChat = (chat: Chat, dateLabel?: string) => {
+    const _chatId = decomposeId(chat.chatId);
+    return (
+      <ChatListItem
+        key={_chatId}
+        className={`${props.className && ''}`}
+        active={chatId === _chatId}
+        chat={chat}
+        dateLabel={dateLabel}
+        onDelete={onDelete}
+        onUpdateTitle={onUpdateTitle}
+        onPin={onPin}
+        onMoveToFolder={onMoveToFolder}
+        highlightWords={props.searchWords}
+      />
+    );
+  };
+
   return (
     <>
       <div
@@ -211,22 +230,9 @@ const ChatList: React.FC<Props> = (props) => {
               className="mt-2 px-2 text-xs text-gray-400 first:mt-0">
               {t('chat.history_pinned')}
             </div>
-            {searchedPinnedChats.map((chat) => {
-              const _chatId = decomposeId(chat.chatId);
-              return (
-                <ChatListItem
-                  key={_chatId}
-                  className={`${props.className && ''}`}
-                  active={chatId === _chatId}
-                  chat={{ ...chat, pinned: true }}
-                  onDelete={onDelete}
-                  onUpdateTitle={onUpdateTitle}
-                  onPin={onPin}
-                  onMoveToFolder={onMoveToFolder}
-                  highlightWords={props.searchWords}
-                />
-              );
-            })}
+            {searchedPinnedChats.map((chat) =>
+              renderChat({ ...chat, pinned: true })
+            )}
           </>
         )}
         {searchedFolders.length > 0 && (
@@ -259,22 +265,7 @@ const ChatList: React.FC<Props> = (props) => {
                 onToggle={() => toggleFolder(folder.folderId)}
                 onRename={() => setNameDialog({ mode: 'rename', folder })}
                 onDelete={() => setDeleteTarget(folder)}>
-                {folderChats.map((chat) => {
-                  const _chatId = decomposeId(chat.chatId);
-                  return (
-                    <ChatListItem
-                      key={_chatId}
-                      className={`${props.className && ''}`}
-                      active={chatId === _chatId}
-                      chat={chat}
-                      onDelete={onDelete}
-                      onUpdateTitle={onUpdateTitle}
-                      onPin={onPin}
-                      onMoveToFolder={onMoveToFolder}
-                      highlightWords={props.searchWords}
-                    />
-                  );
-                })}
+                {folderChats.map((chat) => renderChat(chat))}
               </ChatFolderItem>
             ))}
           </>
@@ -287,23 +278,9 @@ const ChatList: React.FC<Props> = (props) => {
               className="mt-2 px-2 text-xs text-gray-400 first:mt-0">
               {label}
             </div>
-            {groupChats.map(({ chat, dateLabel }) => {
-              const _chatId = decomposeId(chat.chatId);
-              return (
-                <ChatListItem
-                  key={_chatId}
-                  className={`${props.className && ''}`}
-                  active={chatId === _chatId}
-                  chat={chat}
-                  dateLabel={dateLabel}
-                  onDelete={onDelete}
-                  onUpdateTitle={onUpdateTitle}
-                  onPin={onPin}
-                  onMoveToFolder={onMoveToFolder}
-                  highlightWords={props.searchWords}
-                />
-              );
-            })}
+            {groupChats.map(({ chat, dateLabel }) =>
+              renderChat(chat, dateLabel)
+            )}
           </React.Fragment>
         ))}
         {canLoadMore && !loading && (
