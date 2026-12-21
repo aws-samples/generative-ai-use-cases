@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import re
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import boto3
@@ -128,18 +129,21 @@ def manager(user_sub: str | None, agent_id: str | None, session: str | None) -> 
 # ---------- the user's own view of their memory ----------
 
 
-def _all_records(kind: str, actor: str) -> list[dict]:
-    """Every record of one kind that this actor owns, in no particular order."""
-    records, token = [], None
+def _pages(call: Callable[..., dict], key: str, **params: Any) -> Iterator[dict]:
+    """The items of every page of a list call, read a page at a time."""
+    token = None
     while True:
-        params: dict[str, Any] = {"memoryId": MEMORY_ID, "namespace": namespace(kind, actor), "maxResults": 100}
-        if token:
-            params["nextToken"] = token
-        r = _agentcore().list_memory_records(**params)
-        records += [x for x in r.get("memoryRecordSummaries", []) if _owns(x, actor)]
+        r = call(**params, maxResults=100, **({"nextToken": token} if token else {}))
+        yield from r.get(key, [])
         token = r.get("nextToken")
         if not token:
-            return records
+            return
+
+
+def _all_records(kind: str, actor: str) -> list[dict]:
+    """Every record of one kind that this actor owns, in no particular order."""
+    records = _pages(_agentcore().list_memory_records, "memoryRecordSummaries", memoryId=MEMORY_ID, namespace=namespace(kind, actor))
+    return [x for x in records if _owns(x, actor)]
 
 
 def _created_at(record: dict) -> str:
@@ -181,28 +185,12 @@ def delete_all(user_sub: str, agent_id: str) -> dict[str, int]:
     for i in range(0, len(ids), 100):
         _agentcore().batch_delete_memory_records(memoryId=MEMORY_ID, records=[{"memoryRecordId": rid} for rid in ids[i : i + 100]])
     events = 0
-    token = None
-    while True:
-        params: dict[str, Any] = {"memoryId": MEMORY_ID, "actorId": actor, "maxResults": 100}
-        if token:
-            params["nextToken"] = token
-        r = _agentcore().list_sessions(**params)
-        for s in r.get("sessionSummaries", []):
-            ev_token = None
-            while True:
-                ep: dict[str, Any] = {"memoryId": MEMORY_ID, "actorId": actor, "sessionId": s["sessionId"], "maxResults": 100}
-                if ev_token:
-                    ep["nextToken"] = ev_token
-                er = _agentcore().list_events(**ep)
-                for ev in er.get("events", []):
-                    _agentcore().delete_event(memoryId=MEMORY_ID, actorId=actor, sessionId=s["sessionId"], eventId=ev["eventId"])
-                    events += 1
-                ev_token = er.get("nextToken")
-                if not ev_token:
-                    break
-        token = r.get("nextToken")
-        if not token:
-            break
+    owner = {"memoryId": MEMORY_ID, "actorId": actor}
+    for session in _pages(_agentcore().list_sessions, "sessionSummaries", **owner):
+        turn = {**owner, "sessionId": session["sessionId"]}
+        for event in _pages(_agentcore().list_events, "events", **turn):
+            _agentcore().delete_event(**turn, eventId=event["eventId"])
+            events += 1
     return {"records": len(ids), "events": events}
 
 

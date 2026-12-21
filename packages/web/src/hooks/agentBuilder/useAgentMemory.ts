@@ -1,15 +1,7 @@
 import { useCallback, useState } from 'react';
-import {
-  BedrockAgentCoreClient,
-  InvokeAgentRuntimeCommand,
-} from '@aws-sdk/client-bedrock-agentcore';
-import { fromCognitoIdentityPool } from '@aws-sdk/credential-provider-cognito-identity';
+import { InvokeAgentRuntimeCommand } from '@aws-sdk/client-bedrock-agentcore';
 import { fetchAuthSession } from 'aws-amplify/auth';
-import { getRegionFromArn } from '../../utils/arnUtils';
-
-const region = import.meta.env.VITE_APP_REGION as string;
-const identityPoolId = import.meta.env.VITE_APP_IDENTITY_POOL_ID as string;
-const userPoolId = import.meta.env.VITE_APP_USER_POOL_ID as string;
+import { createAgentCoreClient } from '../../utils/agentCoreClient';
 
 /** Whether agents can remember users at all. */
 export const agentMemoryAvailable =
@@ -53,16 +45,7 @@ const useAgentMemory = (
       if (!token) {
         throw new Error('User is not authenticated');
       }
-      const client = new BedrockAgentCoreClient({
-        region: getRegionFromArn(agentRuntimeArn) || region,
-        credentials: fromCognitoIdentityPool({
-          clientConfig: { region },
-          identityPoolId,
-          logins: {
-            [`cognito-idp.${region}.amazonaws.com/${userPoolId}`]: token,
-          },
-        }),
-      });
+      const client = createAgentCoreClient(agentRuntimeArn, token);
       const res = await client.send(
         new InvokeAgentRuntimeCommand({
           agentRuntimeArn,

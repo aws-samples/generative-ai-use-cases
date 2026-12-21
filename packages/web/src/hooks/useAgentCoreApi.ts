@@ -2,11 +2,9 @@ import { useCallback } from 'react';
 import useChat from './useChat';
 import useChatApi from './useChatApi';
 import {
-  BedrockAgentCoreClient,
   InvokeAgentRuntimeCommand,
   InvokeAgentRuntimeCommandInput,
 } from '@aws-sdk/client-bedrock-agentcore';
-import { fromCognitoIdentityPool } from '@aws-sdk/credential-provider-cognito-identity';
 import { fetchAuthSession } from 'aws-amplify/auth';
 import {
   AgentCoreConfiguration,
@@ -22,13 +20,10 @@ import {
   convertFilesToStrandsContentBlocks,
   makeDocumentNamesUnique,
 } from '../utils/strandsUtils';
-import { getRegionFromArn } from '../utils/arnUtils';
+import { createAgentCoreClient } from '../utils/agentCoreClient';
 
 // Get environment variables
-const region = import.meta.env.VITE_APP_REGION as string;
 const modelRegion = import.meta.env.VITE_APP_MODEL_REGION as string;
-const identityPoolId = import.meta.env.VITE_APP_IDENTITY_POOL_ID as string;
-const userPoolId = import.meta.env.VITE_APP_USER_POOL_ID as string;
 
 const runtimeArnOf = (value: string | undefined): string | null => {
   if (!value || value === 'null') return null;
@@ -161,21 +156,7 @@ const useAgentCoreApi = (id: string) => {
           throw new Error('User is not authenticated');
         }
 
-        const clientRegion = getRegionFromArn(req.agentRuntimeArn) || region;
-
-        const providerName = `cognito-idp.${region}.amazonaws.com/${userPoolId}`;
-
-        // Create the BedrockAgentCore client with the determined region
-        const client = new BedrockAgentCoreClient({
-          region: clientRegion,
-          credentials: fromCognitoIdentityPool({
-            clientConfig: { region },
-            identityPoolId,
-            logins: {
-              [providerName]: token,
-            },
-          }),
-        });
+        const client = createAgentCoreClient(req.agentRuntimeArn, token);
 
         // Convert previous messages to Strands format if provided
         const strandsMessages = req.previousMessages
