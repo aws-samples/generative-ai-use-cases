@@ -87,18 +87,21 @@ export const adoptionOf = (params: {
   const { dates, records, previousRecords } = params;
   const allDates = [...datesBefore(dates[0]), ...dates];
   const byDate = usersByDate([...previousRecords, ...records]);
+  /** Users with usage in the `RETURNING_WINDOW_DAYS` days before `date`. */
+  const usersBefore = (date: string): Set<string> => {
+    const end = allDates.indexOf(date);
+    return usersOn(
+      byDate,
+      allDates.slice(Math.max(0, end - RETURNING_WINDOW_DAYS), end)
+    );
+  };
 
   const granularity = dates.length <= DAILY_SERIES_MAX_DAYS ? 'day' : 'week';
   const periods =
     granularity === 'day' ? dates.map((d) => [d]) : weeksOf(dates);
   const series: AdoptionPeriod[] = periods.map((period) => {
-    const start = allDates.indexOf(period[0]);
-    const before = allDates.slice(
-      Math.max(0, start - RETURNING_WINDOW_DAYS),
-      start
-    );
     const users = usersOn(byDate, period);
-    const earlier = usersOn(byDate, before);
+    const earlier = usersBefore(period[0]);
     return {
       startDate: period[0],
       endDate: period[period.length - 1],
@@ -110,14 +113,7 @@ export const adoptionOf = (params: {
   // The users of the 7 days before the last 7 days, and how many of them came
   // back in the last 7 days (a period shorter than 7 days is compared whole).
   const lastWeek = dates.slice(-RETURNING_WINDOW_DAYS);
-  const lastWeekStart = allDates.indexOf(lastWeek[0]);
-  const previousUsers = usersOn(
-    byDate,
-    allDates.slice(
-      Math.max(0, lastWeekStart - RETURNING_WINDOW_DAYS),
-      lastWeekStart
-    )
-  );
+  const previousUsers = usersBefore(lastWeek[0]);
   const lastWeekUsers = usersOn(byDate, lastWeek);
   const retention: AdoptionRetention = {
     previousUsers: previousUsers.size,

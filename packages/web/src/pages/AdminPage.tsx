@@ -22,6 +22,7 @@ import {
 } from 'generative-ai-use-cases';
 import { modelMetadata } from '@generative-ai-use-cases/common';
 import Select from '../components/Select';
+import StatCard from '../components/admin/StatCard';
 import Button from '../components/Button';
 import useIsAdmin from '../hooks/useIsAdmin';
 import useAdminApi from '../hooks/useAdminApi';
@@ -76,18 +77,6 @@ const compactNumber = (value: number) =>
     notation: 'compact',
     maximumFractionDigits: 1,
   });
-
-const Card: React.FC<{ label: string; value: string; note?: string }> = (
-  props
-) => (
-  <div className="rounded-lg border px-4 py-3">
-    <div className="text-xs text-gray-500">{props.label}</div>
-    <div className="mt-1 text-2xl font-semibold">{props.value}</div>
-    {props.note && (
-      <div className="mt-1 text-xs text-gray-500">{props.note}</div>
-    )}
-  </div>
-);
 
 const SortHeader: React.FC<{
   label: string;
@@ -307,20 +296,20 @@ const AdminPage: React.FC = () => {
             </div>
           )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Card
+            <StatCard
               label={t('admin.cost')}
               value={usd(usage.estimatedCostUsd)}
               note={t('admin.pricing_note', { date: usage.pricingDate })}
             />
-            <Card
+            <StatCard
               label={t('admin.active_users')}
               value={totals.activeUsers.toLocaleString()}
             />
-            <Card
+            <StatCard
               label={t('admin.executions')}
               value={totals.executions.toLocaleString()}
             />
-            <Card
+            <StatCard
               label={t('admin.tokens')}
               value={compactNumber(totals.tokens)}
             />

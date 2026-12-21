@@ -12,10 +12,15 @@ import {
 import { useTranslation } from 'react-i18next';
 import { PiArrowDownRight, PiArrowUpRight } from 'react-icons/pi';
 import { AdoptionStats } from 'generative-ai-use-cases';
+import StatCard from './StatCard';
 import { adoptionPeriodLabel } from '../../utils/adoptionPeriodLabel';
 
 const RETURNING_COLOR = '#1f77b4';
 const NEW_COLOR = '#aec7e8';
+
+/** `part` of `whole` as a percentage; a dash when there is no whole. */
+const percent = (part: number, whole?: number) =>
+  whole ? `${Math.round((part / whole) * 100)}%` : '—';
 
 /**
  * How many people use GenU and keep using it (the admin page's adoption
@@ -41,16 +46,7 @@ const AdoptionSection: React.FC<{ adoption: AdoptionStats }> = ({
     [adoption.series, adoption.granularity, t]
   );
 
-  const rate =
-    adoption.registeredUsers && adoption.registeredUsers > 0
-      ? `${Math.round((adoption.activeUsers / adoption.registeredUsers) * 100)}%`
-      : '—';
-
   const { previousUsers, retainedUsers } = adoption.retention;
-  const retention =
-    previousUsers > 0
-      ? `${Math.round((retainedUsers / previousUsers) * 100)}%`
-      : '—';
 
   return (
     <div className="mt-8">
@@ -58,30 +54,22 @@ const AdoptionSection: React.FC<{ adoption: AdoptionStats }> = ({
       {/* The active users are already a card at the top of the page, so they
           are shown here only as the numerator of the rate. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border px-4 py-3">
-          <div className="text-xs text-gray-500">
-            {t('admin.adoption_rate')}
-          </div>
-          <div className="mt-1 text-2xl font-semibold">{rate}</div>
-          <div className="mt-1 text-xs text-gray-500">
-            {t('admin.adoption_rate_note', {
-              active: adoption.activeUsers.toLocaleString(),
-              registered: adoption.registeredUsers?.toLocaleString() ?? '—',
-            })}
-          </div>
-        </div>
-        <div className="rounded-lg border px-4 py-3">
-          <div className="text-xs text-gray-500">
-            {t('admin.retention_rate')}
-          </div>
-          <div className="mt-1 text-2xl font-semibold">{retention}</div>
-          <div className="mt-1 text-xs text-gray-500">
-            {t('admin.retention_rate_note', {
-              retained: retainedUsers.toLocaleString(),
-              previous: previousUsers.toLocaleString(),
-            })}
-          </div>
-        </div>
+        <StatCard
+          label={t('admin.adoption_rate')}
+          value={percent(adoption.activeUsers, adoption.registeredUsers)}
+          note={t('admin.adoption_rate_note', {
+            active: adoption.activeUsers.toLocaleString(),
+            registered: adoption.registeredUsers?.toLocaleString() ?? '—',
+          })}
+        />
+        <StatCard
+          label={t('admin.retention_rate')}
+          value={percent(retainedUsers, previousUsers)}
+          note={t('admin.retention_rate_note', {
+            retained: retainedUsers.toLocaleString(),
+            previous: previousUsers.toLocaleString(),
+          })}
+        />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
