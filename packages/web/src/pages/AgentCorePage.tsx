@@ -80,7 +80,6 @@ const AgentCorePage: React.FC = () => {
   const modelId = getModelId();
 
   const reasoningSetting = useReasoningSetting(modelId);
-  const [showSetting, setShowSetting] = useState(false);
 
   const [selectedArn, setSelectedArn] = useState('');
   const [sessionId] = useState(uuidv4());
@@ -375,23 +374,12 @@ const AgentCorePage: React.FC = () => {
             fileUpload={fileUpload}
             fileLimit={fileLimit}
             accept={accept}
-            reasoning={reasoningSetting.reasoningToggle}
-            onReasoningSwitched={reasoningSetting.onReasoningSwitched}
-            reasoningEnabled={reasoningSetting.reasoningEnabled}
-            setting={reasoningSetting.reasoning}
-            settingLabel={reasoningSetting.settingLabel}
-            onSetting={() => setShowSetting(true)}
+            {...reasoningSetting.inputProps}
             canStop={writing}
           />
         </div>
       </div>
-      <ReasoningSettingDialog
-        isOpen={showSetting}
-        modelId={modelId}
-        modelParameters={reasoningSetting.overrideModelParameters}
-        onChange={reasoningSetting.setAndRememberModelParameters}
-        onClose={() => setShowSetting(false)}
-      />
+      <ReasoningSettingDialog {...reasoningSetting.dialogProps} />
     </>
   );
 };

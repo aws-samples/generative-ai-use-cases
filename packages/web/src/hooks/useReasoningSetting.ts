@@ -12,6 +12,8 @@ const DEFAULT_REASONING_BUDGET = 4096; // Claude 3.7 Sonnet recommended minimum 
  * The "think deeply" setting of a chat input for the selected model: the
  * toggle, the effort (or budget) in the settings dialog, and what to send.
  * The chat and the agent screens share it, and the user's last choice (#923).
+ * Give `inputProps` to InputChatContent, `dialogProps` to
+ * ReasoningSettingDialog, and send `overrideModelParameters`.
  */
 const useReasoningSetting = (modelId: string) => {
   const { setReasoningConfig: saveReasoningConfig } = useChatPreferences();
@@ -27,6 +29,8 @@ const useReasoningSetting = (modelId: string) => {
         ),
       },
     }));
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const flags = MODELS.getModelMetadata(modelId).flags;
   const reasoning = flags.reasoning ?? false;
@@ -137,15 +141,23 @@ const useReasoningSetting = (modelId: string) => {
 
   return {
     overrideModelParameters,
-    setAndRememberModelParameters,
-    /** The model can reason: show the settings button */
-    reasoning,
-    adaptiveThinking,
-    /** Show the toggle: the model reasons, and not always */
-    reasoningToggle: reasoning && !adaptiveThinkingAlwaysOn,
-    reasoningEnabled,
-    onReasoningSwitched,
-    settingLabel,
+    inputProps: {
+      // The toggle: the model reasons, and not always
+      reasoning: reasoning && !adaptiveThinkingAlwaysOn,
+      onReasoningSwitched,
+      reasoningEnabled,
+      // The settings button is only used with reasoning
+      setting: reasoning,
+      settingLabel,
+      onSetting: () => setIsDialogOpen(true),
+    },
+    dialogProps: {
+      isOpen: isDialogOpen,
+      modelId,
+      modelParameters: overrideModelParameters,
+      onChange: setAndRememberModelParameters,
+      onClose: () => setIsDialogOpen(false),
+    },
   };
 };
 

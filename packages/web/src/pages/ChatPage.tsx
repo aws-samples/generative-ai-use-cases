@@ -35,7 +35,7 @@ import { withCurrentDate } from '../utils/currentDate';
 import queryString from 'query-string';
 import useFiles from '../hooks/useFiles';
 import { FileLimit, SystemContext } from 'generative-ai-use-cases';
-import ModelParameters from '../components/ModelParameters';
+import ReasoningSettingDialog from '../components/ReasoningSettingDialog';
 import {
   AcceptedDotExtensions,
   countPreviousDocuments,
@@ -182,14 +182,9 @@ const ChatPage: React.FC = () => {
     useChatPreferences();
   const {
     overrideModelParameters,
-    setAndRememberModelParameters,
-    reasoning,
-    reasoningToggle,
-    reasoningEnabled,
-    onReasoningSwitched,
-    settingLabel,
+    inputProps: reasoningInputProps,
+    dialogProps: reasoningDialogProps,
   } = useReasoningSetting(modelId);
-  const [showSetting, setShowSetting] = useState(false);
   const { t } = useTranslation();
   const [forceExpandPromptList, setForceExpandPromptList] = useState<
     number | null
@@ -239,8 +234,6 @@ const ChatPage: React.FC = () => {
     () => ({ ...fileLimit, previousFileCount }),
     [fileLimit, previousFileCount]
   );
-  // Currently, the settings modal is only used with the reasoning option
-  const setting = reasoning;
 
   // Only an explicit pick is remembered (#1391); a model chosen by default or
   // by a URL parameter does not replace the user's choice.
@@ -724,17 +717,10 @@ const ChatPage: React.FC = () => {
             fileUpload={fileUpload}
             fileLimit={chatFileLimit}
             accept={accept}
-            reasoning={reasoningToggle}
-            onReasoningSwitched={onReasoningSwitched}
-            reasoningEnabled={reasoningEnabled}
+            {...reasoningInputProps}
             modelId={modelId}
             onModelChange={onChangeModel}
             modelOptions={modelOptions}
-            setting={setting}
-            settingLabel={settingLabel}
-            onSetting={() => {
-              setShowSetting(true);
-            }}
             canStop={writing}
           />
         </div>
@@ -807,30 +793,7 @@ const ChatPage: React.FC = () => {
           )}
         </div>
       </ModalDialog>
-      <ModalDialog
-        isOpen={showSetting}
-        onClose={() => {
-          setShowSetting(false);
-        }}
-        title={t('chat.advanced_options')}>
-        {setting && (
-          <div className="">
-            <ModelParameters
-              modelFeatureFlags={MODELS.getModelMetadata(modelId).flags}
-              overrideModelParameters={overrideModelParameters}
-              setOverrideModelParameters={setAndRememberModelParameters}
-            />
-          </div>
-        )}
-        <div className="mt-4 flex justify-end">
-          <Button
-            onClick={() => {
-              setShowSetting(false);
-            }}>
-            {t('chat.settings')}
-          </Button>
-        </div>
-      </ModalDialog>
+      <ReasoningSettingDialog {...reasoningDialogProps} />
     </>
   );
 };

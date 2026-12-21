@@ -14,7 +14,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** The chat's advanced options (the reasoning effort) for the agent screens. */
+/** The advanced options (the reasoning effort) of the chat and agent screens. */
 const ReasoningSettingDialog: React.FC<Props> = (props) => {
   const { t } = useTranslation();
   return (

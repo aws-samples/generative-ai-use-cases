@@ -67,7 +67,6 @@ const ResearchAgentPage: React.FC = () => {
   const [sessionId] = useState(uuidv4());
   // "Think deeply", as in the chat
   const reasoningSetting = useReasoningSetting(modelId);
-  const [showSetting, setShowSetting] = useState(false);
   const { clear: clearFiles, uploadedFiles } = useFiles(pathname);
 
   useEffect(() => {
@@ -243,22 +242,11 @@ const ResearchAgentPage: React.FC = () => {
             isEmpty={isEmpty}
             onSend={onSend}
             onReset={onReset}
-            reasoning={reasoningSetting.reasoningToggle}
-            onReasoningSwitched={reasoningSetting.onReasoningSwitched}
-            reasoningEnabled={reasoningSetting.reasoningEnabled}
-            setting={reasoningSetting.reasoning}
-            settingLabel={reasoningSetting.settingLabel}
-            onSetting={() => setShowSetting(true)}
+            {...reasoningSetting.inputProps}
           />
         </div>
       </div>
-      <ReasoningSettingDialog
-        isOpen={showSetting}
-        modelId={modelId}
-        modelParameters={reasoningSetting.overrideModelParameters}
-        onChange={reasoningSetting.setAndRememberModelParameters}
-        onClose={() => setShowSetting(false)}
-      />
+      <ReasoningSettingDialog {...reasoningSetting.dialogProps} />
     </>
   );
 };
