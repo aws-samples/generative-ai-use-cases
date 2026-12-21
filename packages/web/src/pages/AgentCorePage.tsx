@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
 import ChatMessage from '../components/ChatMessage';
 import Select from '../components/Select';
@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAgentCore } from '../hooks/useAgentCore';
 import { MODELS } from '../hooks/useModel';
 import FloatingBackButton from '../components/FloatingBackButton';
-import { useLastChatPathState } from '../hooks/useLastChatPath';
+import { useRememberChatPath } from '../hooks/useLastChatPath';
 import useDropOverlay from '../hooks/useDropOverlay';
 import useAcceptedExtensions from '../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../utils/fileLimit';
@@ -48,7 +48,6 @@ const AgentCorePage: React.FC = () => {
   const { t } = useTranslation();
   const { agentArn } = useParams<{ agentArn?: string }>();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const { content, setContent } = useAgentCorePageState();
 
   const {
@@ -83,12 +82,7 @@ const AgentCorePage: React.FC = () => {
 
   // The sidebar's AgentCore leads back to this chat until the user goes back
   // to the list
-  const { remember, forget } = useLastChatPathState();
-  useEffect(() => {
-    if (agentArn) {
-      remember('/agent-core', pathname);
-    }
-  }, [agentArn, pathname, remember]);
+  const backToList = useRememberChatPath('/agent-core', !!agentArn);
 
   const { clear: clearFiles, uploadFiles, uploadedFiles } = useFiles(pathname);
 
@@ -259,14 +253,7 @@ const AgentCorePage: React.FC = () => {
 
   return (
     <>
-      {agentArn && (
-        <FloatingBackButton
-          onClick={() => {
-            forget('/agent-core');
-            navigate('/agent-core');
-          }}
-        />
-      )}
+      {agentArn && <FloatingBackButton onClick={backToList} />}
       <div
         onDragOver={fileUpload ? handleDragOver : undefined}
         className={`${!isEmpty ? 'screen:pb-48' : ''} relative`}>
