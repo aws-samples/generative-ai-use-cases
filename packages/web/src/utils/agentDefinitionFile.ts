@@ -2,6 +2,7 @@ import { AgentContent, AgentSkillContent } from 'generative-ai-use-cases';
 import {
   AGENT_SKILL_DESCRIPTION_MAX_LENGTH,
   AGENT_SKILL_INSTRUCTIONS_MAX_LENGTH,
+  AGENT_SKILL_NAME_MAX_LENGTH,
   isValidAgentSkillAttributes,
   isValidAgentSkillName,
   pickAgentSkillAttributes,
@@ -193,7 +194,9 @@ export const isImportCandidate = (myName: string, fileName: string) => {
     myName === fileName ||
     base === fileName ||
     // A long name was cut short to make room for the number
-    (!!base && myName.length >= 60 && fileName.startsWith(base))
+    (!!base &&
+      myName.length >= AGENT_SKILL_NAME_MAX_LENGTH - 4 &&
+      fileName.startsWith(base))
   );
 };
 
@@ -216,7 +219,9 @@ export const planSkillImport = (
   const uniqueName = (name: string): string => {
     for (let n = 2; ; n++) {
       const suffix = `-${n}`;
-      const base = name.slice(0, 64 - suffix.length).replace(/-+$/, '');
+      const base = name
+        .slice(0, AGENT_SKILL_NAME_MAX_LENGTH - suffix.length)
+        .replace(/-+$/, '');
       const candidate = `${base}${suffix}`;
       if (!taken.has(candidate)) return candidate;
     }

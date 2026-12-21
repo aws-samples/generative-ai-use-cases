@@ -29,7 +29,6 @@ const firstLine = (text: string) => text.split('\n')[0];
  * The skills given to an agent with the total length of their descriptions,
  * and a dialog to add more of the user's skills.
  */
-
 const SkillSelector: React.FC<Props> = ({
   skills,
   isLoading,

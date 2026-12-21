@@ -10,6 +10,7 @@ import {
 import {
   AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH,
   pickAgentSkillAttributes,
+  totalAgentSkillDescriptionLength,
 } from '@generative-ai-use-cases/common';
 import * as skillRepository from '../repositories/skill-repository';
 import * as agentRepository from '../repositories/agent-repository';
@@ -152,8 +153,10 @@ export async function checkSkillsOfAgent(
   if (skills.length !== ids.length) {
     throw new ValidationError('Skill not found');
   }
-  const total = skills.reduce((sum, s) => sum + s.description.length, 0);
-  if (total > AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH) {
+  if (
+    totalAgentSkillDescriptionLength(skills) >
+    AGENT_SKILL_DESCRIPTIONS_TOTAL_MAX_LENGTH
+  ) {
     throw new ValidationError(totalLimitMessage);
   }
   return ids;
