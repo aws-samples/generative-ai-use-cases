@@ -403,6 +403,8 @@ export const batchCreateMessages = async (
         feedback,
         usecase: m.usecase,
         llmType: m.llmType ?? '',
+        agentName: m.agentName,
+        agentId: m.agentId,
         metadata: m.metadata,
       });
     }

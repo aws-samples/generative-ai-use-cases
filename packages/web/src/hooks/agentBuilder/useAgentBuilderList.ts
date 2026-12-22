@@ -15,7 +15,12 @@ import { useAgentCore } from '../useAgentCore';
 import { MODELS } from '../useModel';
 import { AxiosError } from 'axios';
 
-const useAgentBuilderList = () => {
+// enabled: false loads nothing, for a page that offers agents only when
+// Agent Builder is deployed
+const useAgentBuilderList = ({
+  enabled = true,
+}: { enabled?: boolean } = {}) => {
+  const noKey = () => null;
   const { t } = useTranslation();
   const api = useAgentBuilderApi();
   const { getExternalRuntimes } = useAgentCore('agent-builder-list');
@@ -24,7 +29,7 @@ const useAgentBuilderList = () => {
   // My Agents pagination
   const myAgentsConfig = api.listUserAgentsSWR();
   const myAgentsSWR = useSWRInfinite(
-    myAgentsConfig.key,
+    enabled ? myAgentsConfig.key : noKey,
     myAgentsConfig.fetcher
   );
 
@@ -44,7 +49,7 @@ const useAgentBuilderList = () => {
   // Favorite Agents pagination
   const favoriteAgentsConfig = api.listFavoriteAgentsSWR();
   const favoriteAgentsSWR = useSWRInfinite(
-    favoriteAgentsConfig.key,
+    enabled ? favoriteAgentsConfig.key : noKey,
     favoriteAgentsConfig.fetcher
   );
 
@@ -66,7 +71,7 @@ const useAgentBuilderList = () => {
   // Public Agents pagination
   const publicAgentsConfig = api.fetchPublicAgentsSWR();
   const publicAgentsSWR = useSWRInfinite(
-    publicAgentsConfig.key,
+    enabled ? publicAgentsConfig.key : noKey,
     publicAgentsConfig.fetcher
   );
 

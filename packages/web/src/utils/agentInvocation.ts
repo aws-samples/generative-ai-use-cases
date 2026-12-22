@@ -1,4 +1,4 @@
-import { AgentConfiguration } from 'generative-ai-use-cases';
+import { AgentConfiguration, ShownMessage } from 'generative-ai-use-cases';
 
 /**
  * The system prompt an Agent Builder agent runs with: the agent's own prompt,
@@ -21,3 +21,16 @@ export const agentModelId = (
   agent: Pick<AgentConfiguration, 'modelId'>,
   availableModelIds: string[]
 ): string => agent.modelId || availableModelIds[0];
+
+/**
+ * A message as an agent reads it in a conversation that also has answers from
+ * the chat model or other agents: an answer someone else wrote says whose it
+ * is, so that the agent does not take it as its own.
+ */
+export const contentForAgent = (
+  message: Pick<ShownMessage, 'role' | 'content' | 'agentId' | 'agentName'>,
+  agentId?: string
+): string =>
+  message.role === 'assistant' && message.agentId !== agentId
+    ? `[Answered by ${message.agentName ?? 'the chat model'}]\n${message.content}`
+    : message.content;

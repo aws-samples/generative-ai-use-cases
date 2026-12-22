@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import ButtonSend from './ButtonSend';
 import ButtonToggle from './ButtonToggle';
 import Textarea from './Textarea';
@@ -14,7 +14,11 @@ import {
   PiSpinnerGap,
   PiSlidersHorizontal,
   PiClockCountdownLight,
+  PiAt,
+  PiX,
 } from 'react-icons/pi';
+import MentionList from './MentionList';
+import useMention, { MentionOptions } from '../hooks/useMention';
 import useFiles from '../hooks/useFiles';
 import FileCard from './FileCard';
 import { FileLimit } from 'generative-ai-use-cases';
@@ -56,6 +60,13 @@ type Props = {
   modelOptions?: { value: string; label: string }[];
   /** Microphone button that turns speech into text in the input. */
   voiceInput?: boolean;
+  /**
+   * Mentions: typing "@" (or pressing the @ button) lists the matching
+   * candidates above the input. Choosing one calls onSelect (and removes the
+   * typed "@..." from the input); the chosen one is shown above the input,
+   * with the model it answers with, until it is cleared.
+   */
+  mention?: MentionOptions;
 } & (
   | {
       hideReset?: false;
@@ -83,6 +94,13 @@ const InputChatContent: React.FC<Props> = (props) => {
   );
   const voiceInputOffered = useShowVoiceInput(voice);
   const showVoiceInput = !!props.voiceInput && voiceInputOffered;
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const mention = useMention(
+    props.content,
+    props.onChangeContent,
+    props.mention
+  );
   const { pathname } = useLocation();
   const { loading: chatLoading, isEmpty: chatIsEmpty } = useChat(pathname);
   const {
@@ -175,7 +193,29 @@ const InputChatContent: React.FC<Props> = (props) => {
               ? 'mb-2'
               : 'mb-7'
         }`}>
+        <MentionList mention={mention} />
         <div className="flex grow flex-col">
+          {props.mention?.selected && (
+            <div className="m-2 mb-0 flex">
+              <span className="border-aws-smile flex items-center gap-1 rounded-full border bg-white px-2 py-0.5 text-xs">
+                {t('inputs.mention_to', {
+                  name: props.mention.selected.label,
+                })}
+                {props.mention.selected.model && (
+                  <span className="text-gray-500">
+                    {props.mention.selected.model}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  aria-label={t('inputs.mention_clear')}
+                  title={t('inputs.mention_clear')}
+                  onClick={() => props.mention?.onSelect(null)}>
+                  <PiX />
+                </button>
+              </span>
+            </div>
+          )}
           {props.fileUpload && uploadedFiles.length > 0 && (
             <div className="flex flex-wrap gap-2 p-2">
               {uploadedFiles.map((uploadedFile, idx) => {
@@ -248,6 +288,8 @@ const InputChatContent: React.FC<Props> = (props) => {
             onChange={props.onChangeContent}
             onPaste={props.fileUpload ? handlePaste : undefined}
             onEnter={disabledSend ? undefined : props.onSend}
+            onKeyDownFirst={mention.onKeyDown}
+            textareaRef={textareaRef}
           />
         </div>
         <div className="m-2 flex justify-between gap-1">
@@ -280,6 +322,26 @@ const InputChatContent: React.FC<Props> = (props) => {
                     </div>
                   </label>
                 </div>
+              </Tooltip>
+            )}
+            {props.mention && (
+              <Tooltip
+                message={t('inputs.mention')}
+                position="center"
+                topPosition="-top-16"
+                nowrap>
+                <button
+                  type="button"
+                  aria-label={t('inputs.mention')}
+                  className="flex items-center justify-center rounded-xl border border-gray-400 bg-white p-2 align-bottom text-xl text-gray-400"
+                  // Starts a mention, which lists the candidates; the keys that
+                  // choose one go to the textarea
+                  onClick={() => {
+                    mention.start();
+                    textareaRef.current?.focus();
+                  }}>
+                  <PiAt />
+                </button>
               </Tooltip>
             )}
             {props.reasoning && (

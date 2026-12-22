@@ -15,6 +15,7 @@ process.env.TABLE_NAME = 'test-table';
 process.env.STATS_TABLE_NAME = 'test-stats-table';
 
 import {
+  batchCreateMessages,
   createShareId,
   deleteShareId,
   findChatById,
@@ -294,5 +295,39 @@ describe('listTokenUsageForDate', () => {
     });
     expect(mockSend.mock.calls[1][0].input.ExclusiveStartKey).toEqual({ k: 1 });
     expect(mockSend.mock.calls[2][0].input.ExclusiveStartKey).toEqual({ k: 2 });
+  });
+});
+
+describe('batchCreateMessages', () => {
+  it('keeps the Agent Builder agent that wrote an answer', async () => {
+    mockSend.mockResolvedValue({});
+    const [user, answer] = await batchCreateMessages(
+      [
+        { role: 'user', content: 'q', messageId: 'm1', usecase: '/chat' },
+        {
+          role: 'assistant',
+          content: 'a',
+          messageId: 'm2',
+          usecase: '/chat',
+          llmType: 'claude',
+          agentName: 'Expense Assistant',
+          agentId: 'agent-1',
+        },
+      ],
+      'u',
+      'c'
+    );
+
+    expect(user.agentName).toBeUndefined();
+    expect(answer.agentName).toBe('Expense Assistant');
+    expect(answer.agentId).toBe('agent-1');
+    const written = mockSend.mock.calls[0][0].input.RequestItems[
+      'test-table'
+    ].map(
+      (r: { PutRequest: { Item: { agentName?: string; agentId?: string } } }) =>
+        r.PutRequest.Item
+    );
+    expect(written[1].agentName).toBe('Expense Assistant');
+    expect(written[1].agentId).toBe('agent-1');
   });
 });
