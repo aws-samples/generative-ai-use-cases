@@ -233,7 +233,7 @@ export const closedNetworkWarnings = (
   if (params.closedNetworkCreateTestEnvironment) {
     add(
       'testEnvironment',
-      'A Windows EC2 instance and 3 VPC endpoints are created for testing (closedNetworkCreateTestEnvironment). They are billed while they exist; set it to false when clients reach GenU from your own network.'
+      'A Windows EC2 instance and up to 3 VPC endpoints are created for testing (closedNetworkCreateTestEnvironment). They are billed while they exist; set it to false when clients reach GenU from your own network.'
     );
   }
   return warnings;
