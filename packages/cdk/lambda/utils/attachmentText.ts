@@ -157,6 +157,7 @@ export const docxText = (docx: Buffer): string => {
       .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')
       .replace(/<w:tab\/>/g, '\t')
       .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
+      .replace(/<w:noBreakHyphen\b[^>]*\/>/g, '-')
       // A table cell's last paragraph ends the cell, not a line
       .replace(/<\/w:p>\s*<\/w:tc>/g, '</w:tc>')
       .replace(/<\/w:tc>/g, '\t')

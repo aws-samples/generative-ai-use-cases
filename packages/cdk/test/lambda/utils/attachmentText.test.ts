@@ -185,6 +185,16 @@ describe('extraction edge cases', () => {
     expect(docxText(doc)).toBe('前\n後\n箱');
   });
 
+  test('reads a nonbreaking hyphen in a Word file as a hyphen', () => {
+    const doc = zip({
+      'word/document.xml':
+        '<w:document><w:body><w:p><w:r><w:t>10</w:t><w:noBreakHyphen/><w:t>20 days, 03</w:t>' +
+        '<w:noBreakHyphen /><w:t>1234</w:t><w:noBreakHyphen/><w:t>5678</w:t></w:r></w:p>' +
+        '</w:body></w:document>',
+    });
+    expect(docxText(doc)).toBe('10-20 days, 03-1234-5678');
+  });
+
   test('does not unpack a file past the limit (zip bomb), and keeps it a document', () => {
     const bomb = zip({ 'word/document.xml': 'a'.repeat(2_000_000) });
     expect(bomb.length).toBeLessThan(10_000);
