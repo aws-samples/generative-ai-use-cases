@@ -29,6 +29,11 @@ import {
   initBedrockAgentClient,
   initBedrockAgentRuntimeClient,
 } from './bedrockClient';
+import {
+  documentFileName,
+  encodeUrlString,
+  resolveDocumentUrl,
+} from './documentUrl';
 
 const MODEL_REGION = process.env.MODEL_REGION as string;
 const s3Client = new S3Client({});
@@ -66,33 +71,6 @@ type AgentConfig = {
   codeInterpreterEnabled: boolean;
 };
 const agentConfigMap: { [aliasId: string]: AgentConfig } = {};
-
-// Convert s3://<BUCKET>/<PREFIX> to https://s3.<REGION>.amazonaws.com/<BUCKET>/<PREFIX>
-const convertS3UriToUrl = (s3Uri: string, region: string): string => {
-  const result = /^s3:\/\/(?<bucketName>.+?)\/(?<prefix>.+)/.exec(s3Uri);
-  if (result) {
-    const groups = result?.groups as {
-      bucketName: string;
-      prefix: string;
-    };
-    return `https://s3.${region}.amazonaws.com/${groups.bucketName}/${groups.prefix}`;
-  }
-  return '';
-};
-
-// Encode a string to URL. encodeURIComponent leaves !'()* as is; they are
-// encoded too so a Markdown link and the API's URL parser read the whole key.
-const encodeUrlString = (str: string): string => {
-  try {
-    return encodeURIComponent(str).replace(
-      /[!'()*]/g,
-      (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
-    );
-  } catch (e) {
-    console.error('Failed to URL-encode string:', e);
-    return str;
-  }
-};
 
 const getagentConfig = async (agentId: string, agentAliasId: string) => {
   // Get Agent Info if not cached
@@ -223,7 +201,7 @@ const bedrockAgentApi: ApiInterface = {
               // Convert S3 URI to URL
               const s3Uri = ref?.location?.s3Location?.uri || '';
               if (!s3Uri) continue;
-              const url = convertS3UriToUrl(
+              const url = resolveDocumentUrl(
                 s3Uri,
                 process.env.MODEL_REGION || ''
               );
@@ -232,16 +210,14 @@ const bedrockAgentApi: ApiInterface = {
               const pageNumber =
                 ref?.metadata?.['x-amz-bedrock-kb-document-page-number'];
 
-              // Get the file name and encode it
-              const fileName = url.split('/').pop() || '';
-              const encodedFileName = encodeUrlString(fileName);
+              const fileName = documentFileName(url);
 
               // If the data source is unique, add Reference to the end
               if (sources[url] === undefined) {
                 sources[url] = Object.keys(sources).length;
                 body += `\n[^${sources[url]}]: [${fileName}${
                   pageNumber ? `(p.${pageNumber})` : ''
-                }](${url.replace(fileName, encodedFileName)}${pageNumber ? `#page=${pageNumber}` : ''})`;
+                }](${url}${pageNumber ? `#page=${pageNumber}` : ''})`;
               }
               const referenceId = sources[url];
 
@@ -380,14 +356,11 @@ const bedrockAgentApi: ApiInterface = {
                       (loc) => loc?.uri || loc?.url
                     );
                     if (location) {
-                      const url = location.uri
-                        ? convertS3UriToUrl(
-                            location.uri,
-                            process.env.MODEL_REGION || ''
-                          )
-                        : location.url;
-                      const fileName = url.split('/').pop() || '';
-                      const encodedFileName = encodeUrlString(fileName);
+                      const url = resolveDocumentUrl(
+                        location.uri || location.url,
+                        process.env.MODEL_REGION || ''
+                      );
+                      const fileName = documentFileName(url);
                       const pageNumber =
                         ref?.metadata?.[
                           'x-amz-bedrock-kb-document-page-number'
@@ -395,7 +368,7 @@ const bedrockAgentApi: ApiInterface = {
 
                       return `- [${fileName}${
                         pageNumber ? `(p.${pageNumber})` : ''
-                      }](${url.replace(fileName, encodedFileName)}${pageNumber ? `#page=${pageNumber}` : ''})`;
+                      }](${url}${pageNumber ? `#page=${pageNumber}` : ''})`;
                     }
                     return [];
                   }
