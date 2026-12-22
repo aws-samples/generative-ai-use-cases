@@ -195,6 +195,18 @@ describe('extraction edge cases', () => {
     expect(docxText(doc)).toBe('10-20 days, 03-1234-5678');
   });
 
+  test('leaves out a deleted nonbreaking hyphen in a Word file', () => {
+    const doc = zip({
+      'word/document.xml':
+        '<w:document><w:body><w:p><w:pPr><w:rPr><w:del w:id="1" w:author="a"/></w:rPr></w:pPr>' +
+        '<w:r><w:t xml:space="preserve">Delivery takes </w:t></w:r><w:del w:id="2" w:author="a"><w:r>' +
+        '<w:delText>10</w:delText><w:noBreakHyphen/><w:delText>20</w:delText></w:r></w:del>' +
+        '<w:ins w:id="3" w:author="a"><w:r><w:t>15</w:t></w:r></w:ins><w:r><w:t> days</w:t></w:r></w:p>' +
+        '</w:body></w:document>',
+    });
+    expect(docxText(doc)).toBe('Delivery takes 15 days');
+  });
+
   test('does not unpack a file past the limit (zip bomb), and keeps it a document', () => {
     const bomb = zip({ 'word/document.xml': 'a'.repeat(2_000_000) });
     expect(bomb.length).toBeLessThan(10_000);
