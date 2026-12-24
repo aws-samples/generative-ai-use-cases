@@ -19,6 +19,57 @@ const params = (overrides: Record<string, unknown> = {}) =>
 const ids = (p: ReturnType<typeof params>) =>
   closedNetworkWarnings(p, p.modelRegion).map((w) => w.id);
 
+describe('closedNetworkCreateVpcEndpoints', () => {
+  const reuse = {
+    closedNetworkCreateVpcEndpoints: false,
+    closedNetworkApiGatewayVpcEndpointIds: ['vpce-123'],
+    hiddenUseCases: { transcribe: true, meetingMinutes: true, translate: true },
+    closedNetworkAdditionalVpcEndpoints: ['Kendra', 'Ssm'],
+  };
+
+  test('defaults to creating endpoints and ignores reuse in open networks', () => {
+    expect(params().closedNetworkCreateVpcEndpoints).toBe(true);
+    expect(() =>
+      params({
+        closedNetworkMode: false,
+        closedNetworkCreateVpcEndpoints: false,
+      })
+    ).not.toThrow();
+  });
+
+  test.each(
+    [undefined, null, [], [''], ['  '], ['vpce-123', ' ']].map((value) => ({
+      value,
+    }))
+  )('rejects invalid IDs $value', ({ value }) => {
+    expect(() =>
+      params({ ...reuse, closedNetworkApiGatewayVpcEndpointIds: value })
+    ).toThrow('closedNetworkApiGatewayVpcEndpointIds');
+  });
+
+  test.each([true, false])(
+    'reports required endpoints with Windows enabled=%s',
+    (windows) => {
+      const p = params({
+        ...reuse,
+        closedNetworkCreateTestEnvironment: windows,
+      });
+      const warning = closedNetworkWarnings(p, p.modelRegion).find(
+        (w) => w.id === 'genu:closedNetwork:vpcEndpoints'
+      );
+      const expected = [
+        ...ALWAYS_REQUIRED_VPC_ENDPOINTS,
+        'Kendra',
+        'Ssm',
+        ...(windows ? ['SsmMessages', 'Ec2Messages'] : []),
+      ];
+      expect(warning?.message).toContain(
+        `interface endpoints: ${expected.join(', ')}. Gateway endpoints: S3, DynamoDB.`
+      );
+    }
+  );
+});
+
 describe('requiredClosedNetworkVpcEndpoints', () => {
   test('skips the endpoints of features that are off', () => {
     const endpoints = requiredClosedNetworkVpcEndpoints(

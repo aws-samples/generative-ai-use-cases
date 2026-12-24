@@ -55,6 +55,7 @@ export const endpointAzFilter = (
 export interface ClosedVpcProps {
   readonly vpcId?: string | null;
   readonly subnetIds?: string[] | null;
+  readonly createVpcEndpoints?: boolean;
   readonly vpcEndpointAvailabilityZones?: string[] | null;
   readonly ipv4Cidr: string;
   readonly domainName?: string | null;
@@ -65,7 +66,7 @@ export interface ClosedVpcProps {
 export class ClosedVpc extends Construct {
   public readonly vpc: ec2.IVpc;
   public readonly subnets: ec2.ISubnet[];
-  public readonly apiGatewayVpcEndpoint: ec2.InterfaceVpcEndpoint;
+  public readonly apiGatewayVpcEndpoint?: ec2.InterfaceVpcEndpoint;
   public readonly hostedZone: PrivateHostedZone | undefined;
 
   constructor(scope: Construct, id: string, props: ClosedVpcProps) {
@@ -97,53 +98,6 @@ export class ClosedVpc extends Construct {
         )
       : vpc.isolatedSubnets;
 
-    vpc.addGatewayEndpoint('S3GatewayEndpoint', {
-      service: ec2.GatewayVpcEndpointAwsService.S3,
-    });
-
-    vpc.addGatewayEndpoint('DynamoDbGatewayEndpoint', {
-      service: ec2.GatewayVpcEndpointAwsService.DYNAMODB,
-    });
-
-    const securityGroup = new ec2.SecurityGroup(this, 'SecurityGroup', {
-      vpc,
-    });
-
-    securityGroup.addIngressRule(
-      ec2.Peer.ipv4(vpc.vpcCidrBlock),
-      ec2.Port.tcp(443)
-    );
-
-    const securityGroupWebSocket = new ec2.SecurityGroup(
-      this,
-      'SecurityGroupWebSocket',
-      {
-        vpc,
-      }
-    );
-
-    securityGroupWebSocket.addIngressRule(
-      ec2.Peer.ipv4(vpc.vpcCidrBlock),
-      ec2.Port.tcp(443)
-    );
-
-    securityGroupWebSocket.addIngressRule(
-      ec2.Peer.ipv4(vpc.vpcCidrBlock),
-      ec2.Port.tcp(8443)
-    );
-
-    // Subnets for Interface VPC Endpoints.
-    // If vpcEndpointAvailabilityZones is specified, endpoints are created only in those AZs
-    // (the other resources such as ALB are not affected).
-    const subnetFilters: ec2.SubnetFilter[] = [];
-    if (props.subnetIds) {
-      subnetFilters.push(ec2.SubnetFilter.byIds(props.subnetIds));
-    }
-    const azFilter = endpointAzFilter(vpc, props.vpcEndpointAvailabilityZones);
-    if (azFilter) {
-      subnetFilters.push(azFilter);
-    }
-
     const vpcEndpointNames =
       props.vpcEndpointNames ?? Object.keys(VPC_ENDPOINTS);
     const unknown = vpcEndpointNames.filter((name) => !(name in VPC_ENDPOINTS));
@@ -151,35 +105,86 @@ export class ClosedVpc extends Construct {
       throw new Error(`Unknown closed network VPC endpoints: ${unknown}`);
     }
 
-    for (const [name, service] of Object.entries(VPC_ENDPOINTS).filter(
-      ([name]) => vpcEndpointNames.includes(name)
-    )) {
-      const vpcEndpoint = new ec2.InterfaceVpcEndpoint(
+    if (props.createVpcEndpoints !== false) {
+      vpc.addGatewayEndpoint('S3GatewayEndpoint', {
+        service: ec2.GatewayVpcEndpointAwsService.S3,
+      });
+
+      vpc.addGatewayEndpoint('DynamoDbGatewayEndpoint', {
+        service: ec2.GatewayVpcEndpointAwsService.DYNAMODB,
+      });
+
+      const securityGroup = new ec2.SecurityGroup(this, 'SecurityGroup', {
+        vpc,
+      });
+
+      securityGroup.addIngressRule(
+        ec2.Peer.ipv4(vpc.vpcCidrBlock),
+        ec2.Port.tcp(443)
+      );
+
+      const securityGroupWebSocket = new ec2.SecurityGroup(
         this,
-        `VpcEndpoint${name}`,
+        'SecurityGroupWebSocket',
         {
           vpc,
-          service,
-          subnets: props.subnetIds
-            ? { subnetFilters }
-            : {
-                subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
-                subnetFilters,
-              },
-          securityGroups: [
-            name !== 'TranscribeStreaming'
-              ? securityGroup
-              : securityGroupWebSocket,
-          ],
-          privateDnsEnabled: true,
         }
       );
 
-      if (name === 'ApiGateway') {
-        this.apiGatewayVpcEndpoint = vpcEndpoint;
+      securityGroupWebSocket.addIngressRule(
+        ec2.Peer.ipv4(vpc.vpcCidrBlock),
+        ec2.Port.tcp(443)
+      );
+
+      securityGroupWebSocket.addIngressRule(
+        ec2.Peer.ipv4(vpc.vpcCidrBlock),
+        ec2.Port.tcp(8443)
+      );
+
+      // Subnets for Interface VPC Endpoints.
+      // If vpcEndpointAvailabilityZones is specified, endpoints are created only in those AZs
+      // (the other resources such as ALB are not affected).
+      const subnetFilters: ec2.SubnetFilter[] = [];
+      if (props.subnetIds) {
+        subnetFilters.push(ec2.SubnetFilter.byIds(props.subnetIds));
+      }
+      const azFilter = endpointAzFilter(
+        vpc,
+        props.vpcEndpointAvailabilityZones
+      );
+      if (azFilter) {
+        subnetFilters.push(azFilter);
+      }
+
+      for (const [name, service] of Object.entries(VPC_ENDPOINTS).filter(
+        ([name]) => vpcEndpointNames.includes(name)
+      )) {
+        const vpcEndpoint = new ec2.InterfaceVpcEndpoint(
+          this,
+          `VpcEndpoint${name}`,
+          {
+            vpc,
+            service,
+            subnets: props.subnetIds
+              ? { subnetFilters }
+              : {
+                  subnetType: ec2.SubnetType.PRIVATE_ISOLATED,
+                  subnetFilters,
+                },
+            securityGroups: [
+              name !== 'TranscribeStreaming'
+                ? securityGroup
+                : securityGroupWebSocket,
+            ],
+            privateDnsEnabled: true,
+          }
+        );
+
+        if (name === 'ApiGateway') {
+          this.apiGatewayVpcEndpoint = vpcEndpoint;
+        }
       }
     }
-
     if (props.domainName) {
       this.hostedZone = new PrivateHostedZone(this, 'HostedZone', {
         vpc,

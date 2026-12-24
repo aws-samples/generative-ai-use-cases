@@ -9,20 +9,21 @@
 
 폐쇄 네트워크 모드와 관련된 옵션은 `closedNetwork` 접두사를 가집니다. 다음은 옵션 목록입니다:
 
-| 매개변수                                 | 설명                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| closedNetworkMode                        | 폐쇄 네트워크 모드를 활성화할지 여부. true는 폐쇄 네트워크 모드를 활성화합니다. 기본값은 false입니다.                                                                                                                                                      |
-| closedNetworkVpcIpv4Cidr                 | 새 VPC를 생성할 때 지정할 IPv4 CIDR. 기본값은 10.0.0.0/16입니다.                                                                                                                                                                                           |
-| closedNetworkVpcId                       | 기존 VPC를 가져올 때의 VPC ID. 지정하지 않으면 새 VPC가 생성됩니다.                                                                                                                                                                                        |
-| closedNetworkSubnetIds                   | GenU 관련 리소스가 배포될 여러 서브넷 ID를 지정합니다. ALB, Fargate 작업, VPC 엔드포인트, Resolver 엔드포인트가 생성됩니다. 지정하지 않으면 격리된 서브넷이 선택됩니다. 배열에 2개 이상의 서브넷 ID를 지정하세요.                                          |
-| closedNetworkVpcEndpointAzs              | 인터페이스 VPC 엔드포인트를 생성할 AZ 배열 (예: `['ap-northeast-1a']`). 하나만 지정 시 비용 절감 (가용성 하락). 기본값 null은 전체 AZ. ALB 등 다른 리소스에는 영향 없음. `closedNetworkSubnetIds` 병용 시 둘 다 일치하는 서브넷만 사용.                    |
-| closedNetworkApiGatewayVpcEndpointIds    | API Gateway 리소스 정책에서 추가로 허용할 VPC 엔드포인트 ID 배열입니다. GenU가 생성하는 API Gateway VPC 엔드포인트는 항상 허용됩니다. 다른 VPC나 다른 계정의 VPC 엔드포인트(예: 집약 VPC의 공유 엔드포인트)를 통해 API Gateway를 호출하는 경우 지정합니다. |
-| closedNetworkCertificateArn              | GenU에 도메인을 할당할 때 지정할 ACM ARN. ACM은 수동으로 생성해야 합니다. 지정하지 않으면 GenU는 Application Load Balancer의 기본 엔드포인트로 게시됩니다.                                                                                                 |
-| closedNetworkDomainName                  | GenU의 도메인 이름. Private Hosted Zone은 CDK에서 생성되므로 수동 생성이 필요하지 않습니다. `closedNetworkCertificateArn`과 `closedNetworkDomainName`은 함께 지정하거나 둘 다 생략해야 합니다.                                                             |
-| closedNetworkCreateTestEnvironment       | 테스트 환경을 생성할지 여부. 기본적으로 생성됩니다. 필요하지 않으면 false를 지정하세요. 테스트 환경은 EC2 Windows 인스턴스로 생성되며 Fleet Manager를 통해 액세스됩니다. (자세한 절차는 나중에 설명됩니다.)                                                |
-| closedNetworkTestEnvironmentInstanceType | 검증용 Windows 인스턴스의 인스턴스 유형. 기본값은 `t3.large` (v5.6 이전은 `r6i.large`).                                                                                                                                                                    |
-| closedNetworkAdditionalVpcEndpoints      | 활성화된 기능이 필요로 하지 않아도 생성할 Interface VPC Endpoint를 `closed-vpc.ts`의 이름으로 지정 (예: `['Kendra']`). 가져온 VPC(`closedNetworkVpcId`)의 다른 워크로드가 해당 VPC Endpoint를 사용하는 경우에 지정. 기본값은 `[]`.                         |
-| closedNetworkCreateResolverEndpoint      | Route53 Resolver 엔드포인트를 생성할지 여부. 기본값은 true입니다.                                                                                                                                                                                          |
+| 매개변수                                 | 설명                                                                                                                                                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| closedNetworkMode                        | 폐쇄 네트워크 모드를 활성화할지 여부. true는 폐쇄 네트워크 모드를 활성화합니다. 기본값은 false입니다.                                                                                                                                         |
+| closedNetworkVpcIpv4Cidr                 | 새 VPC를 생성할 때 지정할 IPv4 CIDR. 기본값은 10.0.0.0/16입니다.                                                                                                                                                                              |
+| closedNetworkVpcId                       | 기존 VPC를 가져올 때의 VPC ID. 지정하지 않으면 새 VPC가 생성됩니다.                                                                                                                                                                           |
+| closedNetworkSubnetIds                   | GenU 관련 리소스가 배포될 여러 서브넷 ID를 지정합니다. ALB, Fargate 작업, VPC 엔드포인트, Resolver 엔드포인트가 생성됩니다. 지정하지 않으면 격리된 서브넷이 선택됩니다. 배열에 2개 이상의 서브넷 ID를 지정하세요.                             |
+| closedNetworkVpcEndpointAzs              | 인터페이스 VPC 엔드포인트를 생성할 AZ 배열 (예: `['ap-northeast-1a']`). 하나만 지정 시 비용 절감 (가용성 하락). 기본값 null은 전체 AZ. ALB 등 다른 리소스에는 영향 없음. `closedNetworkSubnetIds` 병용 시 둘 다 일치하는 서브넷만 사용.       |
+| closedNetworkCreateVpcEndpoints          | VPC 엔드포인트를 생성합니다(기본값 `true`). 기존 엔드포인트를 사용하려면 `false`로 설정하세요.                                                                                                                                                |
+| closedNetworkApiGatewayVpcEndpointIds    | 기본적으로 GenU가 생성한 엔드포인트에 더해 지정한 `execute-api` 엔드포인트 ID를 허용합니다. `closedNetworkCreateVpcEndpoints: false`이면 공백이 아닌 ID를 하나 이상 지정해야 하며, 지정한 엔드포인트에서만 프라이빗 API를 호출할 수 있습니다. |
+| closedNetworkCertificateArn              | GenU에 도메인을 할당할 때 지정할 ACM ARN. ACM은 수동으로 생성해야 합니다. 지정하지 않으면 GenU는 Application Load Balancer의 기본 엔드포인트로 게시됩니다.                                                                                    |
+| closedNetworkDomainName                  | GenU의 도메인 이름. Private Hosted Zone은 CDK에서 생성되므로 수동 생성이 필요하지 않습니다. `closedNetworkCertificateArn`과 `closedNetworkDomainName`은 함께 지정하거나 둘 다 생략해야 합니다.                                                |
+| closedNetworkCreateTestEnvironment       | 테스트 환경을 생성할지 여부. 기본적으로 생성됩니다. 필요하지 않으면 false를 지정하세요. 테스트 환경은 EC2 Windows 인스턴스로 생성되며 Fleet Manager를 통해 액세스됩니다. (자세한 절차는 나중에 설명됩니다.)                                   |
+| closedNetworkTestEnvironmentInstanceType | 검증용 Windows 인스턴스의 인스턴스 유형. 기본값은 `t3.large` (v5.6 이전은 `r6i.large`).                                                                                                                                                       |
+| closedNetworkAdditionalVpcEndpoints      | 활성화된 기능이 필요로 하지 않아도 생성할 Interface VPC Endpoint를 `closed-vpc.ts`의 이름으로 지정 (예: `['Kendra']`). 가져온 VPC(`closedNetworkVpcId`)의 다른 워크로드가 해당 VPC Endpoint를 사용하는 경우에 지정. 기본값은 `[]`.            |
+| closedNetworkCreateResolverEndpoint      | Route53 Resolver 엔드포인트를 생성할지 여부. 기본값은 true입니다.                                                                                                                                                                             |
 
 ## 현재 제한사항
 
@@ -74,7 +75,26 @@ Interface형 VPC Endpoint는 엔드포인트별·AZ별로 과금되므로, 활�
 | `bedrock-agentcore.gateway`                                                                                                                                   | `agentBuilderEnabled` 또는 `agentCoreGatewayArns` (런타임 내 MCP 서버가 AgentCore Gateway를 호출하는 경우) |
 | `bedrock-agent`                                                                                                                                               | `agentEnabled`, `searchAgentEnabled`, `agents` 중 하나                                                     |
 | `kendra`                                                                                                                                                      | `ragEnabled`                                                                                               |
+| `ssm`                                                                                                                                                         | `agentBuilderEnabled` 또는 `createGenericAgentCoreRuntime`                                                 |
 | `ssm`, `ssmmessages`, `ec2messages`                                                                                                                           | `closedNetworkCreateTestEnvironment`                                                                       |
+
+### 기존 VPC에서 엔드포인트 재사용
+
+```json
+{
+  "closedNetworkMode": true,
+  "closedNetworkVpcId": "vpc-0123456789abcdef0",
+  "closedNetworkCreateVpcEndpoints": false,
+  "closedNetworkApiGatewayVpcEndpointIds": ["vpce-0123456789abcdef0"]
+}
+```
+
+다른 GenU 배포나 별도 스택을 사용하거나 수동으로 위 표의 엔드포인트를 생성하고 관리하세요. CDK 합성 시 `closedNetworkAdditionalVpcEndpoints`를 포함한 필수 목록이 경고로 표시됩니다. GenU는 자동 검색, 변경 또는 연결 검사를 수행하지 않습니다. Windows 인스턴스와 Route 53 Resolver 설정은 독립적입니다.
+
+인터페이스 엔드포인트의 프라이빗 DNS를 활성화하고 보안 그룹에서 클라이언트와 워크로드의 TCP 443 연결을 허용하세요. Transcribe Streaming에는 TCP 8443도 허용하세요. 두 게이트웨이 엔드포인트를 워크로드 서브넷의 라우팅 테이블과 연결하세요. S3에는 두 유형이 모두 필요합니다.
+
+> [!WARNING]
+> 기존 스택에서 `false`로 변경하면 스택 소유 엔드포인트가 삭제되어 다른 워크로드의 연결이 끊길 수 있습니다. 먼저 대체 연결을 확보하고 스택 간 참조를 해결하세요. 이 설정은 CloudFormation 소유권을 이전하지 않습니다.
 
 ## 고정비 목안
 

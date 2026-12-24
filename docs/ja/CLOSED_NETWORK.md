@@ -10,20 +10,21 @@
 
 閉域モードに関するオプションは `closedNetwork` プレフィックスがついています。以下がオプション一覧です。
 
-| パラメータ                               | 説明                                                                                                                                                                                                                                                                                                       |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| closedNetworkMode                        | 閉域モードにするかどうか。true だと閉域モード。デフォルトは false。                                                                                                                                                                                                                                        |
-| closedNetworkVpcIpv4Cidr                 | VPC を新規作成する場合に指定する IPv4 の CIDR。デフォルトでは 10.0.0.0/16。                                                                                                                                                                                                                                |
-| closedNetworkVpcId                       | VPC をインポートする場合の VPC ID。こちらを指定しないと VPC は新規作成になる。                                                                                                                                                                                                                             |
-| closedNetworkSubnetIds                   | GenU 関連のリソースをデプロイする Subnet の ID を複数指定。ALB、Fargate タスク、VPC Endpoint、Resolver Endpoint が作成される。こちらは指定しないと Isolated な Subnet が選択される。2 つ以上の Subnet ID を配列で指定する。                                                                                |
-| closedNetworkVpcEndpointAzs              | インターフェース型 VPC エンドポイントを作成する AZ を配列で指定する（例: `['ap-northeast-1a']`）。1 つのみ指定すると費用を削減できる（可用性は下がる）。デフォルトは null で全 AZ。ALB など他のリソースには影響しない。`closedNetworkSubnetIds` と併用時は両方に一致する Subnet のみ対象。                 |
-| closedNetworkApiGatewayVpcEndpointIds    | API Gateway のリソースポリシーで追加で許可する VPC エンドポイント ID の配列。GenU が作成する API Gateway 用の VPC エンドポイントは、指定の有無にかかわらず許可される。別の VPC や別のアカウントにある VPC エンドポイント（集約 VPC の共有エンドポイントなど）を経由して API Gateway を呼ぶ場合に指定する。 |
-| closedNetworkCertificateArn              | GenU にドメインを付与する場合に指定する ACM の ARN。ACM は手動で生成する。指定しない場合、GenU は Application Load Balancer のデフォルトのエンドポイントで公開される。                                                                                                                                     |
-| closedNetworkDomainName                  | GenU のドメイン名。Private Hosted Zone は CDK が生成するため、手動作成不要。`closedNetworkCertificateArn` と `closedNetworkDomainName` は両方指定するか、両方指定しないかのどちらかである必要あり。                                                                                                        |
-| closedNetworkCreateTestEnvironment       | 検証環境を作成するかどうか。デフォルトで作成する。必要ない場合は false を指定する。検証環境は EC2 の Windows インスタンスとして作成し、Fleet Manager 経由でアクセスする。(詳細な手順は後述。)                                                                                                              |
-| closedNetworkTestEnvironmentInstanceType | 検証用 Windows インスタンスのインスタンスタイプ。デフォルトは `t3.large` (v5.6 より前は `r6i.large`)。                                                                                                                                                                                                     |
-| closedNetworkAdditionalVpcEndpoints      | 有効な機能が必要としない場合でも作成する Interface VPC Endpoint を `closed-vpc.ts` の名前で指定する (例: `['Kendra']`)。インポートした VPC (`closedNetworkVpcId`) の他のワークロードがその VPC Endpoint を使っている場合に指定する。デフォルトは `[]`。                                                    |
-| closedNetworkCreateResolverEndpoint      | Route53 の Resolver Endpoint を生成するかどうか。デフォルトで true。                                                                                                                                                                                                                                       |
+| パラメータ                               | 説明                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| closedNetworkMode                        | 閉域モードにするかどうか。true だと閉域モード。デフォルトは false。                                                                                                                                                                                                                        |
+| closedNetworkVpcIpv4Cidr                 | VPC を新規作成する場合に指定する IPv4 の CIDR。デフォルトでは 10.0.0.0/16。                                                                                                                                                                                                                |
+| closedNetworkVpcId                       | VPC をインポートする場合の VPC ID。こちらを指定しないと VPC は新規作成になる。                                                                                                                                                                                                             |
+| closedNetworkSubnetIds                   | GenU 関連のリソースをデプロイする Subnet の ID を複数指定。ALB、Fargate タスク、VPC Endpoint、Resolver Endpoint が作成される。こちらは指定しないと Isolated な Subnet が選択される。2 つ以上の Subnet ID を配列で指定する。                                                                |
+| closedNetworkVpcEndpointAzs              | インターフェース型 VPC エンドポイントを作成する AZ を配列で指定する（例: `['ap-northeast-1a']`）。1 つのみ指定すると費用を削減できる（可用性は下がる）。デフォルトは null で全 AZ。ALB など他のリソースには影響しない。`closedNetworkSubnetIds` と併用時は両方に一致する Subnet のみ対象。 |
+| closedNetworkCreateVpcEndpoints          | VPC エンドポイントを作成する（既定値 `true`）。既存のものを利用する場合は `false` に設定する。                                                                                                                                                                                             |
+| closedNetworkApiGatewayVpcEndpointIds    | 既定では GenU が作成したものに加え、指定した `execute-api` エンドポイント ID を許可する。`closedNetworkCreateVpcEndpoints: false` の場合は空白でない ID を 1 つ以上指定する。指定したエンドポイントからのみプライベート API を呼び出せる。                                                 |
+| closedNetworkCertificateArn              | GenU にドメインを付与する場合に指定する ACM の ARN。ACM は手動で生成する。指定しない場合、GenU は Application Load Balancer のデフォルトのエンドポイントで公開される。                                                                                                                     |
+| closedNetworkDomainName                  | GenU のドメイン名。Private Hosted Zone は CDK が生成するため、手動作成不要。`closedNetworkCertificateArn` と `closedNetworkDomainName` は両方指定するか、両方指定しないかのどちらかである必要あり。                                                                                        |
+| closedNetworkCreateTestEnvironment       | 検証環境を作成するかどうか。デフォルトで作成する。必要ない場合は false を指定する。検証環境は EC2 の Windows インスタンスとして作成し、Fleet Manager 経由でアクセスする。(詳細な手順は後述。)                                                                                              |
+| closedNetworkTestEnvironmentInstanceType | 検証用 Windows インスタンスのインスタンスタイプ。デフォルトは `t3.large` (v5.6 より前は `r6i.large`)。                                                                                                                                                                                     |
+| closedNetworkAdditionalVpcEndpoints      | 有効な機能が必要としない場合でも作成する Interface VPC Endpoint を `closed-vpc.ts` の名前で指定する (例: `['Kendra']`)。インポートした VPC (`closedNetworkVpcId`) の他のワークロードがその VPC Endpoint を使っている場合に指定する。デフォルトは `[]`。                                    |
+| closedNetworkCreateResolverEndpoint      | Route53 の Resolver Endpoint を生成するかどうか。デフォルトで true。                                                                                                                                                                                                                       |
 
 ## アーキテクチャ
 
@@ -43,7 +44,7 @@
 
 `closedNetworkMode: true` かつ `agentBuilderEnabled` または `createGenericAgentCoreRuntime` を有効化した場合、AgentCore Runtime は自動的に PRIVATE ネットワーク構成 (`isAgentCoreNetworkPrivate=true`) でデプロイされ、閉域 VPC とサブネットを ClosedNetworkStack から共有します。`agentCoreVpcId` / `agentCoreSubnetIds` を別途指定する必要はありません。
 
-VPC Endpoint は閉域 VPC に下記が自動作成されるため、AgentCore Runtime からの通信および ブラウザからの InvokeAgentRuntime はすべて VPC 内で完結します。
+既定では VPC Endpoint は閉域 VPC に下記が自動作成されるため、AgentCore Runtime からの通信および ブラウザからの InvokeAgentRuntime はすべて VPC 内で完結します。
 
 - `bedrock-agentcore` (Runtime データプレーン / コントロールプレーン)
 - `bedrock-agentcore.gateway` (ランタイム内の MCP サーバーからの AgentCore Gateway 呼び出し。`agentBuilderEnabled` または `agentCoreGatewayArns` のときに作成)
@@ -93,7 +94,26 @@ Interface 型の VPC Endpoint はエンドポイントごと・AZ ごとに課�
 | `bedrock-agentcore.gateway`                                                                                                                                   | `agentBuilderEnabled` または `agentCoreGatewayArns` (ランタイム内の MCP サーバーが AgentCore Gateway を呼ぶ場合) |
 | `bedrock-agent`                                                                                                                                               | `agentEnabled`、`searchAgentEnabled`、`agents` のいずれか                                                        |
 | `kendra`                                                                                                                                                      | `ragEnabled`                                                                                                     |
+| `ssm`                                                                                                                                                         | `agentBuilderEnabled` または `createGenericAgentCoreRuntime`                                                     |
 | `ssm`、`ssmmessages`、`ec2messages`                                                                                                                           | `closedNetworkCreateTestEnvironment`                                                                             |
+
+### 既存の VPC でエンドポイントを再利用する
+
+```json
+{
+  "closedNetworkMode": true,
+  "closedNetworkVpcId": "vpc-0123456789abcdef0",
+  "closedNetworkCreateVpcEndpoints": false,
+  "closedNetworkApiGatewayVpcEndpointIds": ["vpce-0123456789abcdef0"]
+}
+```
+
+上表のエンドポイントは別の GenU 環境、別のスタック、または手動で作成し、管理してください。CDK は合成時に `closedNetworkAdditionalVpcEndpoints` を含む必要な一覧を警告に表示します。GenU は自動検出、変更、疎通確認を行いません。Windows インスタンスと Route 53 Resolver の設定は独立しています。
+
+インターフェイスエンドポイントのプライベート DNS を有効にし、クライアントとワークロードからの TCP 443（Transcribe Streaming は TCP 8443 も）をセキュリティグループで許可してください。両方のゲートウェイエンドポイントをワークロードのサブネットのルートテーブルに関連付けてください。S3 は両方の種類が必要です。
+
+> [!WARNING]
+> 既存のスタックで `false` に変更すると、スタック所有のエンドポイントが削除され、他のワークロードの通信が途切れる可能性があります。事前に代替経路を確保し、スタック間の参照を解消してください。この設定では CloudFormation の所有権は移転しません。
 
 ## 固定費の目安
 

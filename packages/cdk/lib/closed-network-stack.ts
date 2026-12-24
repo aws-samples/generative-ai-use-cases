@@ -18,7 +18,7 @@ export interface ClosedNetworkStackProps extends StackProps {
 export class ClosedNetworkStack extends Stack {
   public readonly vpc: ec2.IVpc;
   public readonly closedVpc: ClosedVpc;
-  public readonly apiGatewayVpcEndpoint: ec2.InterfaceVpcEndpoint;
+  public readonly apiGatewayVpcEndpoint?: ec2.InterfaceVpcEndpoint;
   public readonly webBucket: s3.Bucket;
 
   constructor(scope: Construct, id: string, props: ClosedNetworkStackProps) {
@@ -61,6 +61,7 @@ export class ClosedNetworkStack extends Stack {
     const closedVpc = new ClosedVpc(this, 'ClosedVpc', {
       vpcId: closedNetworkVpcId,
       subnetIds: closedNetworkSubnetIds,
+      createVpcEndpoints: props.params.closedNetworkCreateVpcEndpoints,
       vpcEndpointAvailabilityZones: closedNetworkVpcEndpointAzs,
       ipv4Cidr: closedNetworkVpcIpv4Cidr,
       domainName: closedNetworkDomainName,
@@ -114,6 +115,7 @@ export class ClosedNetworkStack extends Stack {
       new WindowsRdp(this, 'WindowsRdp', {
         vpc: closedVpc.vpc,
         subnetIds: closedNetworkSubnetIds,
+        createVpcEndpoints: props.params.closedNetworkCreateVpcEndpoints,
         vpcEndpointAvailabilityZones: closedNetworkVpcEndpointAzs,
         instanceType: closedNetworkTestEnvironmentInstanceType,
       });

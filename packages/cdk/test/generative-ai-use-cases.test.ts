@@ -66,6 +66,79 @@ describe('GenerativeAiUseCases', () => {
     expect(dashboardTemplate.toJSON()).toMatchSnapshot();
   });
 
+  test.each([undefined, true, false])(
+    'private API with closedNetworkCreateVpcEndpoints=%s',
+    (create) => {
+      const ids = ['vpce-0123456789abcdef0', 'vpce-0123456789abcdef1'];
+      const params = processedStackInputSchema.parse({
+        ...stackInput,
+        closedNetworkMode: true,
+        closedNetworkCreateTestEnvironment: true,
+        closedNetworkCreateVpcEndpoints: create,
+        closedNetworkApiGatewayVpcEndpointIds: ids,
+      });
+      const { closedNetworkStack, generativeAiUseCasesStack } = createStacks(
+        new cdk.App({ context: appContext }),
+        params
+      );
+      if (!closedNetworkStack || !generativeAiUseCasesStack)
+        throw new Error('Missing closed network stacks');
+      const network = Template.fromStack(closedNetworkStack);
+      const app = Template.fromStack(generativeAiUseCasesStack);
+      network.resourceCountIs('AWS::EC2::Instance', 1);
+      const generated = {
+        'Fn::ImportValue': Match.stringLikeRegexp('VpcEndpointApiGateway'),
+      };
+      if (create === false) {
+        network.resourceCountIs('AWS::EC2::VPCEndpoint', 0);
+        app.resourceCountIs('AWS::EC2::VPCEndpoint', 0);
+      } else {
+        network.resourcePropertiesCountIs(
+          'AWS::EC2::VPCEndpoint',
+          { VpcEndpointType: 'Gateway' },
+          2
+        );
+        network.hasResourceProperties('AWS::EC2::VPCEndpoint', {
+          VpcEndpointType: 'Interface',
+        });
+      }
+      app.hasResourceProperties('AWS::ApiGateway::RestApi', {
+        EndpointConfiguration: {
+          Types: ['PRIVATE'],
+          VpcEndpointIds: create === false ? Match.absent() : [generated],
+        },
+        Policy: {
+          Statement: Match.arrayWith([
+            Match.objectLike({
+              Effect: 'Deny',
+              Action: 'execute-api:Invoke',
+              Condition: {
+                StringNotEquals: {
+                  'aws:SourceVpce':
+                    create === false ? ids : [generated, ...ids],
+                },
+              },
+            }),
+          ]),
+        },
+      });
+    }
+  );
+
+  test.each([{}, { closedNetworkApiGatewayVpcEndpointIds: [] }])(
+    'requires API endpoints before synthesizing reuse mode (%j)',
+    (input) => {
+      expect(() =>
+        processedStackInputSchema.parse({
+          ...stackInput,
+          closedNetworkMode: true,
+          closedNetworkCreateVpcEndpoints: false,
+          ...input,
+        })
+      ).toThrow('closedNetworkApiGatewayVpcEndpointIds');
+    }
+  );
+
   test('matches the snapshot (closed network mode)', () => {
     const app = new cdk.App({
       context: appContext,
