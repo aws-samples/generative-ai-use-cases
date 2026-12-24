@@ -985,6 +985,7 @@ This solution supports the following text generation models. `{global|us|eu}.mod
 "{us|global}.anthropic.claude-opus-4-5-20251101-v1:0",
 "us.anthropic.claude-opus-4-1-20250805-v1:0",
 "us.anthropic.claude-opus-4-20250514-v1:0",
+"{global|us}.anthropic.claude-opus-5-6",
 "{global|us|eu|au|jp}.anthropic.claude-opus-5-5",
 "{global|us|eu|au}.anthropic.claude-opus-5",
 "{global|us|eu|au|jp}.anthropic.claude-haiku-5-5",
