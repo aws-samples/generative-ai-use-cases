@@ -17,6 +17,12 @@ jest.mock('@aws-sdk/client-s3', () => ({
   S3Client: jest.fn().mockImplementation(() => ({ send: s3Send })),
 }));
 
+const invokeWebSearchStream = jest.fn();
+jest.mock('../../lambda/utils/webSearchChat', () => ({
+  ...jest.requireActual('../../lambda/utils/webSearchChat'),
+  invokeWebSearchStream: (...args: unknown[]) => invokeWebSearchStream(...args),
+}));
+
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const predictStream = require('../../lambda/predictStream');
 const { handler, s3ReferencesAllowed, usageInChunks } = predictStream;
@@ -199,5 +205,45 @@ describe('PredictStream usage statistics', () => {
     expect(usageInChunks(chunks.join(''))).toEqual(usage);
     expect(usageInChunks(chunks[0])).toBeUndefined();
     expect(usageInChunks('not json\n')).toBeUndefined();
+  });
+});
+
+describe('PredictStream web search chat', () => {
+  const originalEnabled = process.env.WEB_SEARCH_ENABLED;
+  afterEach(() => {
+    if (originalEnabled === undefined) delete process.env.WEB_SEARCH_ENABLED;
+    else process.env.WEB_SEARCH_ENABLED = originalEnabled;
+  });
+
+  test.each([
+    ['/web-search', 'true', 'search'],
+    ['/web-search/abc', 'true', 'search'],
+    ['/chat', 'true', 'chat'],
+    ['/web-search', 'false', 'chat'],
+  ])('%s with WEB_SEARCH_ENABLED=%s -> %s', async (id, enabled, expected) => {
+    process.env.WEB_SEARCH_ENABLED = enabled;
+    api.bedrock = {
+      invokeStream: async function* () {
+        yield 'chat';
+      },
+    };
+    invokeWebSearchStream.mockImplementation(async function* () {
+      yield 'search';
+    });
+    const written: string[] = [];
+    await handler(
+      {
+        id,
+        idToken: 'token',
+        model: {
+          type: 'bedrock',
+          modelId: 'global.anthropic.claude-sonnet-5-5',
+        },
+        messages: [{ role: 'user', content: 'hi' }],
+      },
+      { write: (t: string) => written.push(t), end: jest.fn() },
+      {}
+    );
+    expect(written).toEqual([expected]);
   });
 });

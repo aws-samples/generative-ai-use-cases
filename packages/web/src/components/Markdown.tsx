@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import { PiCheck, PiClipboard, PiSpinnerGap } from 'react-icons/pi';
 import copy from 'copy-to-clipboard';
 import { tableToClipboardHtml, tableToTsv } from '../utils/tableClipboard';
 import useFileApi from '../hooks/useFileApi';
+import { ExternalImagesContext } from './ExternalImagesContext';
 import useFileScope from '../hooks/useFileScope';
 import 'katex/dist/katex.min.css';
 
@@ -137,6 +139,7 @@ const ImageRenderer = ({
   const { isS3Url } = useRagFile();
   const { getFileDownloadSignedUrl } = useFileApi();
   const fileScope = useFileScope();
+  const externalImages = useContext(ExternalImagesContext);
   const [src, setSrc] = useState(srcProp);
   const [error, setError] = useState<string | null>(null);
 
@@ -172,6 +175,13 @@ const ImageRenderer = ({
   if (error) {
     return (
       <span className="text-red-500">{t('image.load_error', { error })}</span>
+    );
+  }
+  if (!externalImages && /^(https?:)?\/\//i.test(srcProp ?? '')) {
+    return (
+      <a id={id} href={srcProp} target="_blank" rel="noreferrer">
+        {srcProp}
+      </a>
     );
   }
   return <img id={id} src={src} />;

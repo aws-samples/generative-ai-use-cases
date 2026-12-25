@@ -40,6 +40,7 @@ const useCaseIconMap: Record<string, React.ReactNode> = {
   '/meeting-minutes': <PiNotebook />,
   '/writer': <PiPenNib />,
   '/translate': <PiTranslate />,
+  '/web-search': <PiMagnifyingGlass />,
   '/web-content': <PiGlobe />,
   '/image': <PiImages />,
   '/video': <PiVideoLight />,

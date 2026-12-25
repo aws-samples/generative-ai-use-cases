@@ -23,6 +23,7 @@ import NotFound from './pages/NotFound';
 import RagPage from './pages/RagPage';
 import RagKnowledgeBasePage from './pages/RagKnowledgeBasePage';
 import WebContent from './pages/WebContent';
+import WebSearchPage from './pages/WebSearchPage';
 import GenerateImagePage from './pages/GenerateImagePage';
 import GenerateVideoPage from './pages/GenerateVideoPage';
 import OptimizePromptPage from './pages/OptimizePromptPage';
@@ -61,6 +62,8 @@ const samlAuthEnabled: boolean =
   import.meta.env.VITE_APP_SAMLAUTH_ENABLED === 'true';
 const agentEnabled: boolean = import.meta.env.VITE_APP_AGENT_ENABLED === 'true';
 const mcpEnabled: boolean = import.meta.env.VITE_APP_MCP_ENABLED === 'true';
+const webSearchEnabled: boolean =
+  import.meta.env.VITE_APP_WEB_SEARCH_ENABLED === 'true';
 const agentCoreEnabled: boolean =
   import.meta.env.VITE_APP_AGENT_CORE_ENABLED === 'true';
 const agentBuilderEnabled: boolean =
@@ -137,6 +140,18 @@ const routes: RouteObject[] = [
     ? {
         path: '/translate',
         element: <TranslatePage />,
+      }
+    : null,
+  webSearchEnabled
+    ? {
+        path: '/web-search',
+        element: <WebSearchPage />,
+      }
+    : null,
+  webSearchEnabled
+    ? {
+        path: '/web-search/:chatId',
+        element: <WebSearchPage />,
       }
     : null,
   enabled('webContent')

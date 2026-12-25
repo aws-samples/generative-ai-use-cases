@@ -1053,6 +1053,10 @@ export const modelMetadata: Record<string, ModelMetadata> = {
 export const BEDROCK_TEXT_MODELS = Object.keys(modelMetadata).filter(
   (model) => modelMetadata[model].flags.text
 );
+/** Models of the web search chat. Only Claude has been tried with its search tool. */
+export const isWebSearchModel = (modelId: string) =>
+  modelId.includes('anthropic.claude');
+
 export const BEDROCK_IMAGE_GEN_MODELS = Object.keys(modelMetadata).filter(
   (model) => modelMetadata[model].flags.image_gen
 );

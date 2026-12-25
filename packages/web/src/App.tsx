@@ -46,6 +46,8 @@ const ragKnowledgeBaseEnabled: boolean =
 const agentEnabled: boolean = import.meta.env.VITE_APP_AGENT_ENABLED === 'true';
 const inlineAgents: boolean = import.meta.env.VITE_APP_INLINE_AGENTS === 'true';
 const mcpEnabled: boolean = import.meta.env.VITE_APP_MCP_ENABLED === 'true';
+const webSearchEnabled: boolean =
+  import.meta.env.VITE_APP_WEB_SEARCH_ENABLED === 'true';
 const agentCoreEnabled: boolean =
   import.meta.env.VITE_APP_AGENT_CORE_ENABLED === 'true';
 const agentBuilderEnabled: boolean =
@@ -62,10 +64,10 @@ const {
   flowChatEnabled,
 } = MODELS;
 
-// Extract :chatId from /chat/:chatId format
+// Extract :chatId from /chat/:chatId or /web-search/:chatId format
 // Return null if path is in a different format
 const extractChatId = (path: string): string | null => {
-  const pattern = /\/chat\/(.+)/;
+  const pattern = /\/(?:chat|web-search)\/(.+)/;
   const match = path.match(pattern);
 
   return match ? match[1] : null;
@@ -227,6 +229,14 @@ const App: React.FC = () => {
           label: t('navigation.translation'),
           to: '/translate',
           icon: <PiTranslate />,
+          display: 'usecase' as const,
+        }
+      : null,
+    webSearchEnabled
+      ? {
+          label: t('webSearch.title'),
+          to: '/web-search',
+          icon: <PiMagnifyingGlass />,
           display: 'usecase' as const,
         }
       : null,

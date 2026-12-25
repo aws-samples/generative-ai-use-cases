@@ -992,6 +992,10 @@ voiceChat:
   start: 새 세션 시작
   title: 음성 채팅
   voice: 음성
+webSearch:
+  description: 필요할 때 웹을 검색하여 최신 정보를 바탕으로 답변합니다. 근거로 사용한 페이지는 답변 아래에 출처로 표시됩니다.
+  notice: 검색어는 Amazon Bedrock AgentCore Web Search로 전송됩니다. 기밀 정보는 입력하지 말고, 중요한 내용은 출처에서 확인하세요.
+  title: 웹 검색 채팅
 webcontent:
   additional_context: 추가 맥락
   additional_context_placeholder: >-

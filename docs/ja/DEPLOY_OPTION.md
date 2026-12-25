@@ -521,6 +521,30 @@ const envs: Record<string, Partial<StackInput>> = {
 
 詳細な手順については、[リサーチエージェントデプロイガイド](./DEPLOY_RESEARCH_USECASE.md)を参照してください。
 
+### Web 検索チャットユースケースの有効化
+
+必要なときに Web を検索し、出典を示して答えるチャットです。エージェントを作らずに、通常のチャットと同じ操作で使えます。検索には Amazon Bedrock AgentCore の Web Search Tool を使います。API キーの設定は不要で、検索クエリは AWS 内で処理されます。AgentCore Runtime や Gateway は作成されません。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    webSearchEnabled: true,
+    webSearchExcludeDomains: ['example.com'], // 任意
+  },
+};
+```
+
+- `webSearchEnabled`: Web 検索チャットを有効化 (デフォルトは `false`)
+- `webSearchExcludeDomains`: 検索結果から除外するドメイン (最大 100 件、サブドメインも対象)。すべての検索に必ず適用されます。デフォルトでは何も除外しません
+
+利用できるモデルは `modelIds` のうち Claude のモデルです。1 つの質問での検索は 5 回までです。出典は、モデルに書かせるのではなく、検索結果の URL とタイトルから作って回答の下に付けます。
+
+> [!NOTE]
+> Web Search Tool の対応リージョンと料金は、[エージェントビルダーの Web 検索ツールの有効化](#web-検索ツールの有効化)と同じです。`modelRegion` が対応リージョンである必要があります。
+
 ### MCP チャットユースケースの有効化
 
 > [!WARNING]

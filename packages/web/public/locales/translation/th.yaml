@@ -1263,6 +1263,10 @@ voiceChat:
   start: เริ่มเซสชันใหม่
   title: Voice Chat
   voice: เสียง
+webSearch:
+  description: ค้นหาเว็บเมื่อจำเป็นและตอบจากข้อมูลล่าสุด หน้าเว็บที่ใช้อ้างอิงจะแสดงเป็นแหล่งที่มาด้านล่างคำตอบ
+  notice: คำค้นหาจะถูกส่งไปยัง Amazon Bedrock AgentCore Web Search โปรดอย่าป้อนข้อมูลที่เป็นความลับ และตรวจสอบเนื้อหาสำคัญกับแหล่งที่มา
+  title: แชทค้นหาเว็บ
 webcontent:
   additional_context: บริบทเพิ่มเติม
   additional_context_placeholder: คุณสามารถป้อนประเด็นเพิ่มเติมที่ต้องการพิจารณา (เช่น สรุป)

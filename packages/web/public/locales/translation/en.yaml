@@ -1681,6 +1681,10 @@ voiceChat:
   start: Start new session
   title: Voice Chat
   voice: Voice
+webSearch:
+  description: Searches the web when needed and answers from current information. The pages an answer is based on are listed below it.
+  notice: Search queries are sent to Amazon Bedrock AgentCore Web Search. Do not enter confidential information, and check important answers against their sources.
+  title: Web Search Chat
 webcontent:
   additional_context: Additional context
   additional_context_placeholder: You can enter additional points to consider (e.g., summarize)

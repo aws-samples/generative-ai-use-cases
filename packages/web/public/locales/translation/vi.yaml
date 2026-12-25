@@ -1230,6 +1230,10 @@ voiceChat:
   start: Bắt đầu phiên
   title: Voice Chat
   voice: Giọng nói
+webSearch:
+  description: Tìm kiếm trên web khi cần và trả lời dựa trên thông tin mới nhất. Các trang làm căn cứ được liệt kê làm nguồn bên dưới câu trả lời.
+  notice: Từ khóa tìm kiếm được gửi đến Amazon Bedrock AgentCore Web Search. Không nhập thông tin mật và hãy kiểm tra nội dung quan trọng với nguồn.
+  title: Trò chuyện tìm kiếm web
 webcontent:
   additional_context: Ngữ cảnh bổ sung
   additional_context_placeholder: 'Có thể nhập các điểm bổ sung muốn xem xét (ví dụ: tóm tắt)'

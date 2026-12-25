@@ -335,6 +335,44 @@ describe('GenerativeAiUseCases', () => {
     expect(template).not.toContain('WEB_SEARCH_ENABLED');
   });
 
+  test('the web search chat may call InvokeWebSearch only when enabled', () => {
+    const template = (webSearchEnabled: boolean) => {
+      const { generativeAiUseCasesStack } = createStacks(
+        new cdk.App(),
+        processedStackInputSchema.parse({
+          ...stackInput,
+          webSearchEnabled,
+          webSearchExcludeDomains: ['excluded.example.com'],
+        })
+      );
+      return Template.fromStack(generativeAiUseCasesStack);
+    };
+
+    const enabled = template(true);
+    enabled.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Sid: 'AllowWebSearch',
+            Action: 'bedrock-agentcore:InvokeWebSearch',
+          }),
+        ]),
+      },
+    });
+    enabled.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: Match.objectLike({
+          WEB_SEARCH_ENABLED: 'true',
+          WEB_SEARCH_EXCLUDE_DOMAINS: '["excluded.example.com"]',
+        }),
+      },
+    });
+
+    const disabled = JSON.stringify(template(false).toJSON());
+    expect(disabled).not.toContain('bedrock-agentcore:InvokeWebSearch');
+    expect(disabled).not.toContain('WEB_SEARCH_EXCLUDE_DOMAINS');
+  });
+
   test('AgentCore VPC config requires both vpcId and subnetIds', () => {
     // Only vpcId is provided -> must fail
     expect(() =>

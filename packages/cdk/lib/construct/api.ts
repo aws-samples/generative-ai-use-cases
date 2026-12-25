@@ -53,6 +53,9 @@ import {
 
 export interface BackendApiProps {
   readonly modelRegion: string;
+  // Let PredictStream use AgentCore Web Search for the web search chat
+  readonly webSearchEnabled: boolean;
+  readonly webSearchExcludeDomains: string[];
   readonly modelIds: ModelConfiguration[];
   readonly imageGenerationModelIds: ModelConfiguration[];
   readonly videoGenerationModelIds: ModelConfiguration[];
@@ -419,7 +422,13 @@ export class Api extends Construct {
     // Lambda functions for direct invocation (not via API Gateway)
     const predictStreamFunction = new NodejsFunction(this, 'PredictStream', {
       runtime: LAMBDA_RUNTIME_NODEJS,
-      bundling: bedrockSdkBundling,
+      bundling: {
+        // For the web search chat (InvokeWebSearch)
+        nodeModules: [
+          ...bedrockSdkModules,
+          '@aws-sdk/client-bedrock-agentcore',
+        ],
+      },
       entry: './lambda/predictStream.ts',
       timeout: Duration.minutes(15),
       // Holds the attachments read from S3 (up to about 22 MB, as bytes and
@@ -454,11 +463,31 @@ export class Api extends Construct {
         KNOWLEDGE_BASE_MANAGED: JSON.stringify(
           props.ragKnowledgeBaseStorageType === 'managed'
         ),
+        ...(props.webSearchEnabled
+          ? {
+              WEB_SEARCH_ENABLED: 'true',
+              WEB_SEARCH_EXCLUDE_DOMAINS: JSON.stringify(
+                props.webSearchExcludeDomains
+              ),
+            }
+          : {}),
       },
       vpc,
       securityGroups,
     });
     fileBucket.grantReadWrite(predictStreamFunction);
+    if (props.webSearchEnabled) {
+      predictStreamFunction.role?.addToPrincipalPolicy(
+        new PolicyStatement({
+          sid: 'AllowWebSearch',
+          effect: Effect.ALLOW,
+          actions: ['bedrock-agentcore:InvokeWebSearch'],
+          resources: [
+            `arn:${Stack.of(this).partition}:bedrock-agentcore:${modelRegion}:aws:tool/web-search.v1`,
+          ],
+        })
+      );
+    }
     // Only adds to the usage statistics (recordTokenUsage)
     props.statsTable.grant(predictStreamFunction, 'dynamodb:UpdateItem');
     predictStreamFunction.grantInvoke(idPool.authenticatedRole);

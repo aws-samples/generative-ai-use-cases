@@ -244,6 +244,8 @@ export class GenerativeAiUseCasesStack extends Stack {
     // API
     const api = new Api(this, 'API', {
       modelRegion: params.modelRegion,
+      webSearchEnabled: params.webSearchEnabled,
+      webSearchExcludeDomains: params.webSearchExcludeDomains,
       modelIds: params.modelIds,
       imageGenerationModelIds: params.imageGenerationModelIds,
       videoGenerationModelIds: params.videoGenerationModelIds,
@@ -446,6 +448,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       speechToSpeechNamespace: speechToSpeech.namespace,
       speechToSpeechEventApiEndpoint: speechToSpeech.eventApiEndpoint,
       speechToSpeechModelIds: params.speechToSpeechModelIds,
+      webSearchEnabled: params.webSearchEnabled,
       mcpEnabled: params.mcpEnabled,
       mcpEndpoint,
       mcpServersConfig: safeMCPConfig,
@@ -645,6 +648,10 @@ export class GenerativeAiUseCasesStack extends Stack {
 
     new CfnOutput(this, 'SpeechToSpeechModelIds', {
       value: JSON.stringify(params.speechToSpeechModelIds),
+    });
+
+    new CfnOutput(this, 'WebSearchEnabled', {
+      value: params.webSearchEnabled.toString(),
     });
 
     new CfnOutput(this, 'McpEnabled', {

@@ -29,6 +29,7 @@ vi.mock('../../src/hooks/useFileApi', () => ({
 }));
 
 import Markdown from '../../src/components/Markdown';
+import { ExternalImagesContext } from '../../src/components/ExternalImagesContext';
 
 const S3_IMAGE = 'https://bucket.s3.us-east-1.amazonaws.com/images/a.png';
 
@@ -132,4 +133,23 @@ describe('Markdown S3 images', () => {
     );
     expect(container.textContent).not.toContain('image.load_error');
   });
+});
+
+describe('Markdown images of other sites', () => {
+  it.each(['https://example.com/a.png?q=secret', '//example.com/a.png'])(
+    'shows %s as a link where they are not allowed',
+    (url) => {
+      const md = tree(`![a](${url})`);
+      const { container, rerender } = render(md);
+      expect(container.querySelector('img')).not.toBeNull();
+
+      rerender(
+        <ExternalImagesContext.Provider value={false}>
+          {md}
+        </ExternalImagesContext.Provider>
+      );
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('a')?.getAttribute('href')).toBe(url);
+    }
+  );
 });

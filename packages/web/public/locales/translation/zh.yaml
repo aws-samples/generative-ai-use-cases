@@ -1080,6 +1080,10 @@ voiceChat:
   start: 开始会话
   title: 语音聊天
   voice: 语音
+webSearch:
+  description: 在需要时搜索网络，并根据最新信息作答。作为依据的页面会作为来源显示在回答下方。
+  notice: 搜索词会发送到 Amazon Bedrock AgentCore Web Search。请勿输入机密信息，重要内容请核对来源。
+  title: 网络搜索聊天
 webcontent:
   additional_context: 附加上下文
   additional_context_placeholder: 您可以输入希望额外考虑的点（例如：进行摘要）
