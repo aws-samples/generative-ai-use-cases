@@ -16,6 +16,10 @@ import {
   resolveAttachments,
 } from './utils/attachments';
 import { extractDocuments } from './utils/attachmentText';
+import {
+  invokeWebSearchStream,
+  isWebSearchRequest,
+} from './utils/webSearchChat';
 import { recordTokenUsage } from './repository';
 
 declare global {
@@ -122,13 +126,17 @@ export const handler = awslambda.streamifyResponse(
     const recordUsage =
       !!userSub && USAGE_RECORDED_ON_STREAM.includes(event.id);
     let usage: TokenUsage | undefined;
-    for await (const token of api[model.type].invokeStream?.(
-      model,
-      messages,
-      event.id,
-      event.idToken,
-      bedrockRequestMetadata({ userSub, id: event.id })
-    ) ?? []) {
+    const requestMetadata = bedrockRequestMetadata({ userSub, id: event.id });
+    const stream = isWebSearchRequest(model, event.id)
+      ? invokeWebSearchStream(model, messages, requestMetadata)
+      : api[model.type].invokeStream?.(
+          model,
+          messages,
+          event.id,
+          event.idToken,
+          requestMetadata
+        );
+    for await (const token of stream ?? []) {
       responseStream.write(token);
       if (recordUsage) usage = usageInChunks(token) ?? usage;
     }

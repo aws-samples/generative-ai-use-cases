@@ -6076,6 +6076,9 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
     "VoiceInputEnabled": {
       "Value": "true",
     },
+    "WebSearchEnabled": {
+      "Value": "false",
+    },
     "WebUrl": {
       "Value": {
         "Fn::GetAtt": [
@@ -13868,6 +13871,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
           "VITE_APP_USE_CASE_BUILDER_ENABLED": "true",
           "VITE_APP_VIDEO_MODEL_IDS": "[{\\"modelId\\":\\"amazon.nova-reel-v1:0\\",\\"region\\":\\"us-east-1\\"}]",
           "VITE_APP_VOICE_INPUT_ENABLED": "true",
+          "VITE_APP_WEB_SEARCH_ENABLED": "false",
         },
         "outputEnvFile": false,
         "outputSourceDirectory": "../packages/web/dist",
@@ -19493,6 +19497,9 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
     },
     "VoiceInputEnabled": {
       "Value": "true",
+    },
+    "WebSearchEnabled": {
+      "Value": "false",
     },
     "WebUrl": {
       "Value": {
@@ -27070,6 +27077,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
           "VITE_APP_USE_CASE_BUILDER_ENABLED": "true",
           "VITE_APP_VIDEO_MODEL_IDS": "[{\\"modelId\\":\\"amazon.nova-reel-v1:0\\",\\"region\\":\\"us-east-1\\"}]",
           "VITE_APP_VOICE_INPUT_ENABLED": "true",
+          "VITE_APP_WEB_SEARCH_ENABLED": "false",
         },
         "outputEnvFile": false,
         "outputSourceDirectory": "../packages/web/dist",

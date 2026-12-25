@@ -71,6 +71,8 @@
     "searchApiKey": "",
     "agents": [],
     "inlineAgents": false,
+    "webSearchEnabled": false,
+    "webSearchExcludeDomains": [],
     "mcpEnabled": false,
     "flows": [],
     "agentBuilderEnabled": false,

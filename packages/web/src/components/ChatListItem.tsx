@@ -12,7 +12,7 @@ import { PiCheck, PiPushPinFill, PiX } from 'react-icons/pi';
 import ButtonIcon from './ButtonIcon';
 import ChatListItemMenu from './ChatListItemMenu';
 import { Chat } from 'generative-ai-use-cases';
-import { decomposeId } from '../utils/ChatUtils';
+import { chatPath, decomposeId } from '../utils/ChatUtils';
 import { getUseCaseIcon } from '../utils/UseCaseIconMap';
 import DialogConfirmDeleteChat from './DialogConfirmDeleteChat';
 import { useTranslation } from 'react-i18next';
@@ -130,7 +130,7 @@ const ChatListItem: React.FC<Props> = (props) => {
           props.active && 'bg-aws-sky'
         }
           ${props.className}`}
-        to={`/chat/${chatId}`}
+        to={chatPath(props.chat)}
         title={activeAt}>
         <div
           className={`flex h-8 max-h-5 w-full justify-start overflow-hidden`}>

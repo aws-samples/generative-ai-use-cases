@@ -85,6 +85,7 @@ $env:VITE_APP_VOICE_INPUT_ENABLED = Extract-Value $stack_output "VoiceInputEnabl
 $env:VITE_APP_SPEECH_TO_SPEECH_NAMESPACE = Extract-Value $stack_output "SpeechToSpeechNamespace"
 $env:VITE_APP_SPEECH_TO_SPEECH_EVENT_API_ENDPOINT = Extract-Value $stack_output "SpeechToSpeechEventApiEndpoint"
 $env:VITE_APP_SPEECH_TO_SPEECH_MODEL_IDS = Extract-Value $stack_output "SpeechToSpeechModelIds"
+$env:VITE_APP_WEB_SEARCH_ENABLED = Extract-Value $stack_output "WebSearchEnabled"
 $env:VITE_APP_MCP_ENABLED = Extract-Value $stack_output "McpEnabled"
 $env:VITE_APP_MCP_ENDPOINT = Extract-Value $stack_output "McpEndpoint"
 $env:VITE_APP_AGENT_CORE_ENABLED = Extract-Value $stack_output "AgentCoreEnabled"

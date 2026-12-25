@@ -505,6 +505,30 @@ const envs: Record<string, Partial<StackInput>> = {
 
 For detailed instructions, see the [Research Agent Deployment Guide](./DEPLOY_RESEARCH_USECASE.md).
 
+### Enabling Web Search Chat Use Case
+
+A chat that searches the web when needed and answers with its sources. It works like the regular chat, without creating an agent. It searches with the Web Search Tool of Amazon Bedrock AgentCore. No API key is needed, and queries are processed within AWS. No AgentCore Runtime or Gateway is created.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    webSearchEnabled: true,
+    webSearchExcludeDomains: ['example.com'], // optional
+  },
+};
+```
+
+- `webSearchEnabled`: Enables the web search chat (default: `false`)
+- `webSearchExcludeDomains`: Domains excluded from the search results (up to 100, subdomains included). They always apply to every search. Nothing is excluded by default
+
+The Claude models in `modelIds` can be used. One question can search up to 5 times. The sources below an answer are built from the URLs and titles of the search results, not written by the model.
+
+> [!NOTE]
+> The supported Regions and pricing of the Web Search Tool are the same as for the web search tool of Agent Builder. `modelRegion` must be a supported Region.
+
 ### Enabling MCP Chat Use Case
 
 > [!WARNING]

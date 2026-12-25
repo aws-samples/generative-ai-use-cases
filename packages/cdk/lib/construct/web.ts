@@ -66,6 +66,7 @@ export interface WebProps {
   readonly speechToSpeechNamespace: string;
   readonly speechToSpeechEventApiEndpoint: string;
   readonly speechToSpeechModelIds: ModelConfiguration[];
+  readonly webSearchEnabled: boolean;
   readonly mcpEnabled: boolean;
   readonly mcpEndpoint: string | null;
   readonly mcpServersConfig?: string;
@@ -317,6 +318,7 @@ export class Web extends Construct {
         VITE_APP_SPEECH_TO_SPEECH_MODEL_IDS: JSON.stringify(
           props.speechToSpeechModelIds
         ),
+        VITE_APP_WEB_SEARCH_ENABLED: props.webSearchEnabled.toString(),
         VITE_APP_MCP_ENABLED: props.mcpEnabled.toString(),
         VITE_APP_MCP_ENDPOINT: props.mcpEndpoint ?? '',
         VITE_APP_MCP_SERVERS_CONFIG: props.mcpServersConfig ?? '',

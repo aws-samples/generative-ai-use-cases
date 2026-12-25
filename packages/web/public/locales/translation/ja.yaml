@@ -1415,6 +1415,10 @@ voiceChat:
   start: セッションを始める
   title: 音声チャット
   voice: 声
+webSearch:
+  description: 必要なときに Web を検索し、最新の情報にもとづいて回答します。根拠にしたページは、回答の下に出典として表示されます。
+  notice: 検索語句は Amazon Bedrock AgentCore の Web Search に送られます。機密情報は入力せず、大事な内容は出典で確認してください。
+  title: Web 検索チャット
 webcontent:
   additional_context: 追加コンテキスト
   additional_context_placeholder: '追加で考慮してほしい点を入力することができます（例: 要約して）'

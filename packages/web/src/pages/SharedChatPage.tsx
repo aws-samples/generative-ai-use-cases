@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import useChatApi from '../hooks/useChatApi';
 import useSystemContextApi from '../hooks/useSystemContextApi';
 import ChatMessage from '../components/ChatMessage';
+import { ExternalImagesContext } from '../components/ExternalImagesContext';
 import BedrockIcon from '../assets/bedrock.svg?react';
 import ScrollTopBottom from '../components/ScrollTopBottom';
 import ModalSystemContext from '../components/ModalSystemContext';
@@ -66,7 +67,8 @@ const SharedChatPage: React.FC = () => {
   ]);
 
   return (
-    <>
+    <ExternalImagesContext.Provider
+      value={chatAndMessages?.chat.usecase !== '/web-search'}>
       <div className="relative">
         <div className="invisible my-0 flex h-0 items-center justify-center text-xl font-semibold lg:visible lg:my-5 lg:h-min print:visible print:my-5 print:h-min">
           {title}
@@ -143,7 +145,7 @@ const SharedChatPage: React.FC = () => {
           </div>
         )}
       </div>
-    </>
+    </ExternalImagesContext.Provider>
   );
 };
 

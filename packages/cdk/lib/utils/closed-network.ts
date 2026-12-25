@@ -20,6 +20,7 @@ type ClosedNetworkParams = Pick<
   | 'agentCoreGatewayArns'
   | 'agentCoreVpcId'
   | 'closedNetworkAdditionalVpcEndpoints'
+  | 'webSearchEnabled'
   | 'mcpEnabled'
   | 'samlAuthEnabled'
   | 'allowedIpV4AddressRanges'
@@ -95,7 +96,8 @@ export const requiredClosedNetworkVpcEndpoints = (
       isVisible(params, 'translate'),
     // Read aloud (Translate)
     Polly: isVisible(params, 'translate'),
-    AgentCore: isAgentCoreUsed(params),
+    // The runtimes, and InvokeWebSearch for the web search chat
+    AgentCore: isAgentCoreUsed(params) || params.webSearchEnabled,
     // MCP servers in the runtime call an AgentCore Gateway: configured gateways,
     // or the Agent Builder MCP presets that point at one
     AgentCoreGateway:

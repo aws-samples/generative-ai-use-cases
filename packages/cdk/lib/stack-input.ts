@@ -213,6 +213,12 @@ const baseStackInputSchema = z.object({
   // Domains excluded from every web search of the research agent. Enforced by
   // the runtime's tool, whatever the model asks for.
   researchAgentWebSearchExcludeDomains: z.array(z.string()).nullish(),
+  // Web search chat (/web-search), which answers with AgentCore Web Search
+  // (InvokeWebSearch). modelRegion must be a Region that supports it.
+  webSearchEnabled: z.boolean().default(false),
+  // Domains excluded from every search of the web search chat, whatever the
+  // model asks for. Subdomains are excluded too.
+  webSearchExcludeDomains: z.array(z.string()).max(100).default([]),
   // MCP
   mcpEnabled: z.boolean().default(false),
   // Guardrail

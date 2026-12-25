@@ -87,6 +87,14 @@ describe('requiredClosedNetworkVpcEndpoints', () => {
     expect(endpoints).not.toContain('AgentCoreGateway');
   });
 
+  test('adds AgentCore for the web search chat', () => {
+    const endpoints = requiredClosedNetworkVpcEndpoints(
+      params({ webSearchEnabled: true })
+    );
+    expect(endpoints).toContain('AgentCore');
+    expect(endpoints).not.toContain('AgentCoreGateway');
+  });
+
   test('adds the AgentCore Gateway endpoint only when a gateway can be called', () => {
     expect(
       requiredClosedNetworkVpcEndpoints(
