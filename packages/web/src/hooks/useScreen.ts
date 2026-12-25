@@ -4,8 +4,10 @@ import { create } from 'zustand';
 const useScreenStore = create<{
   isAtBottom: boolean;
   isAtTop: boolean;
+  isScrolledUp: boolean;
   setIsAtBottom: (newIsAtBottom: boolean) => void;
   setIsAtTop: (newIsAtTop: boolean) => void;
+  setIsScrolledUp: (newIsScrolledUp: boolean) => void;
   scrollTopAnchor: HTMLDivElement | null;
   scrollBottomAnchor: HTMLDivElement | null;
   setScrollTopAnchor: (newScrollTopAnchor: HTMLDivElement | null) => void;
@@ -23,6 +25,14 @@ const useScreenStore = create<{
     set(() => {
       return {
         isAtTop: newIsAtTop,
+      };
+    });
+  };
+
+  const setIsScrolledUp = (newIsScrolledUp: boolean) => {
+    set(() => {
+      return {
+        isScrolledUp: newIsScrolledUp,
       };
     });
   };
@@ -48,14 +58,20 @@ const useScreenStore = create<{
   return {
     isAtBottom: false,
     isAtTop: false,
+    isScrolledUp: false,
     setIsAtBottom,
     setIsAtTop,
+    setIsScrolledUp,
     scrollTopAnchor: null,
     scrollBottomAnchor: null,
     setScrollTopAnchor,
     setScrollBottomAnchor,
   };
 });
+
+// The last known scroll position of the screen, to tell which way it moved.
+// Shared because the screen is one element used through several useScreen calls.
+let lastScrollTop = 0;
 
 const isScrollContainer = (el: HTMLElement): boolean => {
   const overflowY = window.getComputedStyle(el).overflowY;
@@ -78,14 +94,17 @@ export const scrollToEdge = (anchor: HTMLElement, edge: 'top' | 'bottom') => {
   const target =
     container ?? document.scrollingElement ?? document.documentElement;
   target.scrollTop = edge === 'top' ? 0 : target.scrollHeight;
+  return target;
 };
 
 const useScreen = () => {
   const {
     isAtBottom,
     isAtTop,
+    isScrolledUp,
     setIsAtBottom,
     setIsAtTop,
+    setIsScrolledUp,
     scrollTopAnchor,
     setScrollTopAnchor,
     scrollBottomAnchor,
@@ -103,9 +122,17 @@ const useScreen = () => {
       // Because the decimal point may be omitted, 1.0 is provided as a margin
       if (div.clientHeight + div.scrollTop + 1.0 >= div.scrollHeight) {
         setIsAtBottom(true);
+        setIsScrolledUp(false);
       } else {
         setIsAtBottom(false);
+        // Being away from the bottom does not mean that the user scrolled up.
+        // While an answer is written, new lines can arrive between scrolling to
+        // the bottom and its scroll event.
+        if (div.scrollTop < lastScrollTop) {
+          setIsScrolledUp(true);
+        }
       }
+      lastScrollTop = div.scrollTop;
 
       // When the top is reached, set isAtTop to true
       // Because the decimal point may be omitted, 1.0 is provided as a margin
@@ -115,7 +142,7 @@ const useScreen = () => {
         setIsAtTop(false);
       }
     },
-    [setIsAtBottom, setIsAtTop]
+    [setIsAtBottom, setIsAtTop, setIsScrolledUp]
   );
 
   // When the screen (defined in App.tsx) is set, set the scroll event listener
@@ -153,9 +180,10 @@ const useScreen = () => {
 
   const scrollToBottom = useCallback(() => {
     if (scrollBottomAnchor) {
-      scrollToEdge(scrollBottomAnchor, 'bottom');
+      lastScrollTop = scrollToEdge(scrollBottomAnchor, 'bottom').scrollTop;
+      setIsScrolledUp(false);
     }
-  }, [scrollBottomAnchor]);
+  }, [scrollBottomAnchor, setIsScrolledUp]);
 
   const scrollToTop = useCallback(() => {
     if (scrollTopAnchor) {
@@ -168,6 +196,7 @@ const useScreen = () => {
     notifyScreen,
     isAtBottom,
     isAtTop,
+    isScrolledUp,
     setIsAtBottom,
     setIsAtTop,
     scrollTopAnchorRef,
