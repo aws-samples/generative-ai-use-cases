@@ -152,11 +152,13 @@ export const docxText = (docx: Buffer): string => {
     xml
       // Field codes and deleted text are not part of what the document shows
       .replace(/<w:instrText[\s\S]*?<\/w:instrText>/g, '')
+      .replace(/<w:del(\s[^>]*[^/>])?>[\s\S]*?<\/w:del>/g, '')
       .replace(/<w:delText[\s\S]*?<\/w:delText>/g, '')
       // A text box is written twice, for new and for old versions of Word: keep one
       .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g, '')
       .replace(/<w:tab\/>/g, '\t')
       .replace(/<w:(br|cr)\b[^>]*\/>/g, '\n')
+      .replace(/<w:noBreakHyphen\b[^>]*\/>/g, '-')
       // A table cell's last paragraph ends the cell, not a line
       .replace(/<\/w:p>\s*<\/w:tc>/g, '</w:tc>')
       .replace(/<\/w:tc>/g, '\t')
