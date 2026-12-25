@@ -182,7 +182,11 @@ const roundDecimal = (n: number, digits: number): string => {
   const shifted = Math.round(Number(`${Number(n.toPrecision(15))}e${digits}`));
   return Number.isFinite(shifted) && Math.abs(shifted) < 1e21
     ? Number(`${shifted}e-${digits}`).toFixed(digits)
-    : n.toFixed(digits);
+    : n.toLocaleString('en-US', {
+        useGrouping: false,
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
 };
 
 const codesOf = (parts: Part[]) =>
@@ -212,13 +216,10 @@ const formatNumber = (value: number, parts: Part[]): string => {
       .replace(GENERAL, formatGeneral(value));
   }
 
-  // The digits run from the first digit code to the last one; anything around it is literal
-  const isDigit = (p: Part) => 'code' in p && /[0#?.,eE+-]/.test(p.code);
-  let first = parts.findIndex((p) => 'code' in p && /[0#?]/.test(p.code));
-  // A format that starts with its decimal point (".00") has no integer digits
-  const previous = parts[first - 1];
-  if (first > 0 && 'code' in previous && previous.code === '.') first--;
-  if (first < 0) {
+  const isCode = (p: Part | undefined, code: RegExp) =>
+    p !== undefined && 'code' in p && code.test(p.code);
+  let last = parts.map((p) => isCode(p, /[0#?]/)).lastIndexOf(true);
+  if (last < 0) {
     // No digits: only text, such as "-" for zero; @ (text) shows the number as it is
     return parts
       .map((p) =>
@@ -230,20 +231,21 @@ const formatNumber = (value: number, parts: Part[]): string => {
       )
       .join('');
   }
-  let last = first;
-  for (let i = first; i < parts.length; i++) {
-    if (!isDigit(parts[i])) break;
-    // A sign after E belongs to the exponent; one elsewhere is literal
-    if (
-      'code' in parts[i] &&
-      /[+-]/.test((parts[i] as { code: string }).code) &&
-      !/[eE]$/.test(codesOf(parts.slice(first, i)))
-    ) {
-      break;
-    }
-    last = i;
-  }
-  const pattern = codesOf(parts.slice(first, last + 1));
+  while (isCode(parts[last + 1], /[.,]/)) last++;
+  const first = parts.findIndex((p) => isCode(p, /[0#?.]/));
+
+  // A sign after E belongs to the exponent; one elsewhere is literal
+  const inNumber = parts.map(
+    (p, i) =>
+      i >= first &&
+      i <= last &&
+      (isCode(p, /[0#?.,eE]/) ||
+        (isCode(p, /[+-]/) && isCode(parts[i - 1], /[eE]/)))
+  );
+  const pattern = parts
+    .slice(first, last + 1)
+    .map((p, i) => ('code' in p && inNumber[first + i] ? p.code : ' '))
+    .join('');
   const percent = (codes.match(/%/g) ?? []).length;
   let n = Math.abs(value) * 100 ** percent;
 
@@ -251,12 +253,10 @@ const formatNumber = (value: number, parts: Part[]): string => {
   const mantissa = pattern.replace(/[eE][+-]0+/, '');
   // Commas after the last digit divide by 1,000 each, after the decimals too ("0.0,," is millions)
   const scale = mantissa.match(/,+$/)?.[0].length ?? 0;
-  const [intPattern, decPattern = ''] = mantissa.replace(/,+$/, '').split('.');
-  const intCodes = intPattern;
-  const hasPoint = mantissa.includes('.');
-  const grouping = intCodes.includes(',');
-  const minInt = (intCodes.match(/0/g) ?? []).length;
-  const decimals = decPattern.replace(/[^0#?]/g, '');
+  const [intPattern, ...decPatterns] = mantissa.replace(/,+$/, '').split('.');
+  const grouping = /^[0#?,]*,[0#?,]*$/.test(intPattern.trim());
+  const integers = intPattern.replace(/[^0#?]/g, '');
+  const decimals = decPatterns.join('').replace(/[^0#?]/g, '');
   const minDec = decimals.replace(/[#?]+$/, '').length;
   n /= 1000 ** scale;
 
@@ -276,21 +276,31 @@ const formatNumber = (value: number, parts: Part[]): string => {
   const fixed = roundDecimal(n, decimals.length);
   let [intText, decText = ''] = fixed.split('.');
   decText = decText.replace(/0+$/, '').padEnd(minDec, '0');
-  if (intText === '0' && minInt === 0) intText = '';
-  intText = intText.padStart(minInt, '0');
-  if (grouping) intText = intText.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  // Excel keeps the decimal point of the format even with no decimals to show ("#.##" → "12.")
-  const numberText = intText + (hasPoint ? `.${decText}` : '');
+  if (intText === '0') intText = '';
 
-  const before = parts
-    .slice(0, first)
-    .map((p) => ('literal' in p ? p.literal : p.code))
+  // integer-digits
+  const intDigits = [...intText.padStart(integers.length)].map((d, i, all) => {
+    const digit = d === ' ' ? integers[i].replace(/[#?]/, '') : d;
+    const right = all.length - 1 - i;
+    return digit && grouping && right > 0 && right % 3 === 0
+      ? `${digit},`
+      : digit;
+  });
+  const extra = intDigits
+    .splice(0, intDigits.length - integers.length)
     .join('');
-  const after = parts
-    .slice(last + 1)
-    .map((p) => ('literal' in p ? p.literal : p.code))
-    .join('');
-  return `${before}${numberText}${exponentText}${after}`;
+
+  // fill
+  const digits = [...intDigits, ...decText];
+  const show = (p: Part, i: number): string => {
+    if ('literal' in p) return p.literal;
+    if (!inNumber[i]) return p.code;
+    // Excel keeps the decimal point of the format even with no decimals to show ("#.##" → "12.")
+    if (p.code === '.') return '.';
+    if (/[eE]/.test(p.code)) return exponentText;
+    return /[0#?]/.test(p.code) ? (digits.shift() ?? '') : '';
+  };
+  return parts.map((p, i) => (i === first ? extra : '') + show(p, i)).join('');
 };
 
 // ---- Dates and times ----
