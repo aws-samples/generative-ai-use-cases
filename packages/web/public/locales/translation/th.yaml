@@ -69,6 +69,11 @@ chat:
   save: บันทึก
   saved_system_prompts: System Prompts ที่บันทึกไว้
   search_by_title: ค้นหาตามชื่อเรื่อง
+  search_history_content: ค้นหาชื่อและข้อความ
+  search_history_empty: ไม่พบแชทที่ตรงกัน
+  search_history_error: ค้นหาประวัติแชทไม่ได้ โปรดลองอีกครั้ง
+  search_history_more: ค้นหาแชทที่เก่ากว่า
+  search_history_retry: ลองอีกครั้ง
   set_default_system_prompt: เริ่มแชทใหม่ด้วย System Prompt นี้
   settings: การตั้งค่า
   share: แชร์

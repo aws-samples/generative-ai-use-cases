@@ -1,7 +1,7 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ChatList from '../../src/components/ChatList';
 
 vi.mock('react-i18next', () => ({
@@ -25,6 +25,13 @@ const chat = (id: string, title: string, pinned?: boolean) => ({
 const lists = vi.hoisted(() => ({
   chats: [] as unknown[],
   pinnedChats: [] as unknown[],
+  canLoadMore: false,
+  isValidating: false,
+  error: undefined as Error | undefined,
+  loadMore: vi.fn(),
+  mutate: vi.fn(),
+  setSize: vi.fn(),
+  size: 1,
 }));
 
 vi.mock('../../src/hooks/useChatList', () => ({
@@ -35,8 +42,13 @@ vi.mock('../../src/hooks/useChatList', () => ({
     loading: false,
     deleteChat: vi.fn(),
     updateChatTitle: vi.fn(),
-    canLoadMore: false,
-    loadMore: vi.fn(),
+    canLoadMore: lists.canLoadMore,
+    isValidating: lists.isValidating,
+    error: lists.error,
+    loadMore: lists.loadMore,
+    mutate: lists.mutate,
+    size: lists.size,
+    setSize: lists.setSize,
   }),
 }));
 
@@ -83,5 +95,81 @@ describe('ChatList pinned chats', () => {
   it('hides the section when the search does not match a pinned chat', () => {
     renderList(['daily']);
     expect(screen.queryByText('chat.history_pinned')).toBeNull();
+  });
+});
+
+describe('ChatList title search', () => {
+  const element = (words: string[]) => (
+    <MemoryRouter>
+      <ChatList searchWords={words} />
+    </MemoryRouter>
+  );
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    lists.chats = [chat('recent', 'Daily notes')];
+    lists.pinnedChats = [];
+    lists.canLoadMore = true;
+    lists.isValidating = false;
+    lists.error = undefined;
+    lists.size = 1;
+    lists.setSize.mockClear();
+    lists.loadMore.mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('checks older pages, reuses results when the term changes, and waits before reporting no matches', () => {
+    const { rerender } = render(element(['history']));
+    expect(screen.queryByText('chat.search_history_empty')).toBeNull();
+    expect(lists.loadMore).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(250));
+    expect(lists.loadMore).toHaveBeenCalledTimes(1);
+
+    lists.isValidating = true;
+    lists.size = 2;
+    rerender(element(['plan']));
+    expect(lists.loadMore).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status').textContent).toBe('common.loading');
+
+    lists.isValidating = false;
+    lists.canLoadMore = false;
+    lists.chats = [...lists.chats, chat('older', 'Project plan')];
+    rerender(element(['plan']));
+    expect(screen.getByText('plan')).toBeTruthy();
+    expect(lists.loadMore).toHaveBeenCalledTimes(1);
+
+    rerender(element(['missing']));
+    expect(screen.getByRole('status').textContent).toBe(
+      'chat.search_history_empty'
+    );
+
+    rerender(element([]));
+    expect(lists.setSize).toHaveBeenCalledWith(1);
+  });
+
+  it('stops requesting pages when the search is cleared or a request fails', () => {
+    const { rerender } = render(element(['history']));
+    rerender(element([]));
+    act(() => vi.advanceTimersByTime(250));
+    expect(lists.loadMore).not.toHaveBeenCalled();
+    expect(lists.setSize).not.toHaveBeenCalled();
+
+    lists.error = new Error('request failed');
+    rerender(element(['history']));
+    act(() => vi.advanceTimersByTime(250));
+    expect(lists.loadMore).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'chat.search_history_error'
+    );
+    expect(screen.queryByText('chat.search_history_empty')).toBeNull();
+
+    rerender(element([]));
+    expect(screen.getByRole('alert').textContent).toBe('common.error');
+    expect(
+      screen.getByRole('button', { name: 'chat.search_history_retry' })
+    ).toBeTruthy();
   });
 });
