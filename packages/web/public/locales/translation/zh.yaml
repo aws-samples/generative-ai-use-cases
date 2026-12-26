@@ -1,33 +1,51 @@
 admin:
   active_users: 活跃用户
+  adoption_heading: 留存
+  adoption_rate: 使用率
+  adoption_rate_note: '{{active}} / {{registered}} 人（期间内使用的人数 ÷ 注册人数）'
   clear_filter: 显示全部用户
   cost: 费用
   cost_note: 费用按调用各模型的区域的 AWS 标价（按需，USD）计算，不包括折扣、Savings Plans 和免费套餐。实际费用请在 AWS Cost Explorer 中查看。
+  decreased: 减少
   description: GenU 记录的所有用户的令牌用量。如需详细分析，请使用 CloudWatch Logs Insights 查询 Bedrock 模型调用日志。
   download_csv: 下载 CSV
   executions: 执行次数
   filter_selected: '按所选 {{users}} 位用户汇总'
   filtered_to_users: '正在显示所选 {{users}} 位用户的汇总'
+  first_to_second_half: 前半 → 后半
+  half_change: '{{first}} → {{second}}'
+  increased: 增加
   last_active: 最后使用
   last_n_days: '最近 {{days}} 天'
   load_failed: 无法加载用量。
   model: 模型
   models_heading: 按模型
+  new_or_back_users: 新用户或回归用户
   next: 下一页
   no_price: 无价格
   page_range: '第 {{from}}–{{to}} 位，共 {{total}} 位'
   period: 期间
+  period_days: '{{label}}（{{days}} 天）'
   previous: 上一页
   pricing_note: '{{date}} 的标价'
-  scope_note: 仅统计 GenU 随聊天消息保存的文本生成用量。不包括代理（Bedrock Agents、AgentCore）以及图像或视频生成。
+  retention_rate: 留存率
+  retention_rate_note: '{{retained}} / {{previous}} 人（最近 7 天之前的 7 天内使用过、且最近 7 天也使用的人）'
+  returning_note: '"前 7 天也使用过的人"，以及其他"新开始使用或隔一段时间后回来的人"。'
+  returning_users: 前 7 天也使用过的人
+  scope_note: 统计 GenU 随聊天消息保存的文本生成用量（包括 AgentCore 代理）。不包括 Bedrock Agents 以及图像或视频生成。
   search_users: 搜索用户
   select_page: 选择本页的所有用户
   title: 管理
   tokens: 令牌（输入、输出和缓存）
   too_many_selected: '最多可选择 {{max}} 位用户'
   unpriced_models: '没有标价、未计入费用的模型：{{models}}'
+  usecase: 用例
+  usecase_users_heading: 各用例的用户数
   user: 用户
+  users: 人数
   users_heading: 按用户
+  users_per_day: 用户数（按天）
+  users_per_week: 用户数（按周）
 agent:
   drop_files: 拖放文件上传
   title: Agent 聊天

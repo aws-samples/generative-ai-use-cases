@@ -1,33 +1,51 @@
 admin:
   active_users: 이용 사용자 수
+  adoption_heading: 정착
+  adoption_rate: 이용률
+  adoption_rate_note: '{{active}} / {{registered}}명 (기간 중 이용한 사람 ÷ 등록된 사람)'
   clear_filter: 전체 사용자로 돌아가기
   cost: 비용
   cost_note: '비용은 각 모델을 호출하는 리전의 AWS 정가(온디맨드, USD)로 계산합니다. 할인, Savings Plans, 프리 티어는 반영되지 않습니다. 실제 청구 금액은 AWS Cost Explorer에서 확인하세요.'
+  decreased: 감소
   description: GenU가 기록한 모든 사용자의 토큰 사용량입니다. 자세한 분석은 Bedrock 모델 호출 로그를 CloudWatch Logs Insights로 집계하세요.
   download_csv: CSV 다운로드
   executions: 실행 횟수
   filter_selected: '선택한 {{users}}명으로 집계'
   filtered_to_users: '선택한 {{users}}명의 집계를 표시하고 있습니다'
+  first_to_second_half: 전반 → 후반
+  half_change: '{{first}} → {{second}}'
+  increased: 증가
   last_active: 마지막 이용일
   last_n_days: '최근 {{days}}일'
   load_failed: 사용량을 불러오지 못했습니다.
   model: 모델
   models_heading: 모델별
+  new_or_back_users: 새로 이용하거나 돌아온 사람
   next: 다음
   no_price: 가격 없음
   page_range: '{{total}}명 중 {{from}}~{{to}}번째'
   period: 기간
+  period_days: '{{label}} ({{days}}일)'
   previous: 이전
   pricing_note: '{{date}} 기준 정가'
-  scope_note: GenU가 채팅 메시지와 함께 저장한 텍스트 생성분만 집계합니다. 에이전트(Bedrock Agents, AgentCore)와 이미지·동영상 생성은 포함되지 않습니다.
+  retention_rate: 지속률
+  retention_rate_note: '{{retained}} / {{previous}}명 (최근 7일 직전 7일 동안 이용한 사람 중 최근 7일에도 이용한 사람)'
+  returning_note: '"직전 7일에도 이용한 사람"과, 그 외의 "새로 이용을 시작했거나 오랜만에 돌아온 사람"입니다.'
+  returning_users: 직전 7일에도 이용한 사람
+  scope_note: GenU가 채팅 메시지와 함께 저장한 텍스트 생성분(AgentCore 에이전트 포함)을 집계합니다. Bedrock Agents와 이미지·동영상 생성은 포함되지 않습니다.
   search_users: 사용자 검색
   select_page: 이 페이지의 사용자 모두 선택
   title: 관리
   tokens: 토큰(입력·출력·캐시)
   too_many_selected: '최대 {{max}}명까지 선택할 수 있습니다'
   unpriced_models: '정가가 없어 비용에 포함하지 않은 모델: {{models}}'
+  usecase: 유스케이스
+  usecase_users_heading: 유스케이스별 이용자 수
   user: 사용자
+  users: 인원
   users_heading: 사용자별
+  users_per_day: 이용자 수 (일별)
+  users_per_week: 이용자 수 (주별)
 agent:
   drop_files: 파일을 드롭하여 업로드
   title: 에이전트 채팅
