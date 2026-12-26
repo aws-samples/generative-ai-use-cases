@@ -1494,6 +1494,26 @@ Each call is recorded as one line of JSON with: the request ID, the time, the us
 > [!NOTE]
 > The streamed answers of the chat and other use cases call Lambda directly, not through API Gateway, so they are not in this log. Their model calls can be tied to the user with the tags in [Usage by User and Use Case](#usage-by-user-and-use-case). The log group is created with the GenU stack and deleted with it. To keep the logs longer than one year, export them to S3 or elsewhere.
 
+#### The Role API Gateway Writes Logs With
+
+The role API Gateway writes logs with is one setting per account and Region. When GenU is deployed, it sets this to a role GenU creates. Since the other GenU environments and API Gateway APIs in the same account and Region write their logs with the same role, the role and the setting stay when the GenU stack is deleted.
+
+If this setting is managed elsewhere in your account, set `apiGatewayCloudWatchRoleEnabled` to `false` (the default is `true`). GenU then creates no role and leaves the setting as it is. GenU's access logs are then recorded only if the account has a role set that can write them.
+
+**Edit [parameter.ts](/packages/cdk/parameter.ts)**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    apiGatewayCloudWatchRoleEnabled: false,
+  },
+};
+```
+
+> [!NOTE]
+> In earlier versions, deleting the GenU stack deleted this role too. If you have deleted a GenU environment in the same account and Region, the setting may still point to the deleted role, and the other APIs' logs may not be recorded (deploying again does not fix it). If the role in `cloudwatchRoleArn` of `aws apigateway get-account` does not exist, set an existing role with `aws apigateway update-account --patch-operations op=replace,path=/cloudwatchRoleArn,value=<role ARN>`.
+
 ### SAML Authentication
 
 You can integrate with SAML authentication features provided by IdPs such as Google Workspace or Microsoft Entra ID (formerly Azure Active Directory). Here are detailed integration procedures:

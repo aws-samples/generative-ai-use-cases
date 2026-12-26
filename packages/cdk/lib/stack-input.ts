@@ -243,6 +243,9 @@ const baseStackInputSchema = z.object({
         )
     )
     .default([]),
+  // Let GenU set the role API Gateway writes logs with, one per account and
+  // Region (#1949). false leaves the account's setting as it is.
+  apiGatewayCloudWatchRoleEnabled: z.boolean().default(true),
   // WAF
   allowedIpV4AddressRanges: z.array(z.string()).nullish(),
   allowedIpV6AddressRanges: z.array(z.string()).nullish(),
