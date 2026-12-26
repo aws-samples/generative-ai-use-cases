@@ -55,6 +55,7 @@ import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml';
 import { MermaidWithToggle } from './Mermaid/MermaidWithToggle';
 import { SvgWithToggle } from './Svg/SvgWithToggle';
 import { EChartsWithToggle } from './ECharts/EChartsWithToggle';
+import StreamingCode from './StreamingCode';
 
 SyntaxHighlighter.registerLanguage('bash', bash);
 SyntaxHighlighter.registerLanguage('c', c);
@@ -279,11 +280,11 @@ const isSvgCode = (code: string): boolean => {
   return trimmed.startsWith('<svg') || trimmed.startsWith('<?xml');
 };
 
+type CodeRendererProps = React.ComponentPropsWithoutRef<'code'> &
+  ExtraProps & { generating?: boolean };
+
 const CodeRenderer = memo(
-  ({
-    className,
-    children,
-  }: React.ComponentPropsWithoutRef<'code'> & ExtraProps) => {
+  ({ className, children, generating }: CodeRendererProps) => {
     const language = /language-(\w+)/.exec(className || '')?.[1];
     // An empty code block (a fence alone, as in a streamed trace) has no
     // children; String(undefined) would show the word "undefined"
@@ -321,11 +322,15 @@ const CodeRenderer = memo(
                 text={codeText}
               />
             </div>
-            <SyntaxHighlighter
-              style={vscDarkPlus}
-              language={language || 'plaintext'}>
-              {codeText}
-            </SyntaxHighlighter>
+            {generating ? (
+              <StreamingCode language={language} code={codeText} />
+            ) : (
+              <SyntaxHighlighter
+                style={vscDarkPlus}
+                language={language || 'plaintext'}>
+                {codeText}
+              </SyntaxHighlighter>
+            )}
           </>
         ) : isCodeBlock ? (
           // Code block without language
@@ -352,6 +357,10 @@ const CodeRenderer = memo(
       prevProps.className === nextProps.className
     );
   }
+);
+
+const GeneratingCodeRenderer = (props: CodeRendererProps) => (
+  <CodeRenderer {...props} generating />
 );
 
 const Markdown = memo(
@@ -385,7 +394,7 @@ const Markdown = memo(
               </sup>
             ),
             pre: PreRenderer,
-            code: CodeRenderer,
+            code: generating ? GeneratingCodeRenderer : CodeRenderer,
             table: TableRenderer,
           }}
         />
