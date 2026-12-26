@@ -273,6 +273,8 @@ common:
   required: 必須
   reviewComplete: レビュー完了
   save: 保存
+  scroll_to_bottom: 一番下へスクロール
+  scroll_to_top: 一番上へスクロール
   selectUseCase: ユースケースを選択
   start_over: 最初からやり直す
   submit: 送信
@@ -604,7 +606,9 @@ inputs:
   attachment: 添付ファイル
   model: モデル
   reasoning: 深く考える
+  send: 送信
   setting: 設定
+  stop: 停止
   voice_error_failed: 音声を文字にできませんでした。もう一度お試しください。
   voice_error_micDenied: マイクを使えません。ブラウザでマイクの利用を許可してください。
   voice_error_tooShort: 録音が短すぎます。もう少し長く話してください。

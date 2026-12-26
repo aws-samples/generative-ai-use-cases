@@ -5,6 +5,7 @@ type Props = BaseProps & {
   onSwitch: () => void;
   icon: React.ReactNode;
   isEnabled: boolean;
+  'aria-label': string;
 };
 
 const ButtonToggle: React.FC<Props> = (props) => {
@@ -17,6 +18,8 @@ const ButtonToggle: React.FC<Props> = (props) => {
           ? 'text-aws-smile border-aws-smile'
           : 'border-gray-400 text-gray-400'
       }`}
+      aria-label={props['aria-label']}
+      aria-pressed={props.isEnabled}
       onClick={props.onSwitch}>
       {props.icon}
     </button>

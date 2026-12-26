@@ -8,6 +8,7 @@ type Props = BaseProps & {
   onClick: () => void;
   children: React.ReactNode;
   title?: string;
+  'aria-label'?: string;
 };
 
 const ButtonIcon: React.FC<Props> = (props) => {
@@ -27,6 +28,7 @@ const ButtonIcon: React.FC<Props> = (props) => {
         props.disabled || props.loading ? 'opacity-30' : 'hover:brightness-75'
       }`}
       onClick={onClick}
+      aria-label={props['aria-label']}
       disabled={props.disabled}
       title={props.title}>
       {props.loading ? (
