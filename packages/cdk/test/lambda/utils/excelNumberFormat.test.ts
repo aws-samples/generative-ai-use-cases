@@ -55,6 +55,20 @@ const EXCEL: [number, string, string][] = [
   [12.5, 'dddd', 'Thursday'],
 ];
 
+const EXCEL_TEXT_BETWEEN_DIGITS: [number, string, string][] = [
+  [1000001, '000\\-0000', '100-0001'],
+  [123456789, '000-00-0000', '123-45-6789'],
+  [20251209, '0000"年"00"月"00"日"', '2025年12月09日'],
+  [1234567, '#,##0', '1,234,567'],
+  [5, '"No."000', 'No.005'],
+  [9012345678, '000-0000-0000', '090-1234-5678'],
+  [5, '000\\-0000', '000-0005'],
+  [-1000001, '000\\-0000', '-100-0001'],
+  [12345678901, '000\\-0000', '1234567-8901'],
+  [5, '###-####', '-5'],
+  [1234.5, '00-00.00', '12-34.50'],
+];
+
 describe('formatCellNumber', () => {
   it.each(EXCEL)(
     '%p with %p shows as Excel does: %p',
@@ -64,6 +78,25 @@ describe('formatCellNumber', () => {
       );
     }
   );
+
+  it.each(EXCEL_TEXT_BETWEEN_DIGITS)(
+    '%p with %p fills the digits around the text: %p',
+    (value, format, shown) => {
+      expect(formatCellNumber(value, format)).toBe(shown);
+    }
+  );
+
+  it('keeps rounding, signs, percent and scaling right around the text', () => {
+    expect(formatCellNumber(9999.5, '00-00')).toBe('100-00');
+    expect(formatCellNumber(-0.4, '000-0000')).toBe('000-0000');
+    expect(formatCellNumber(0, '000-0000')).toBe('000-0000');
+    expect(formatCellNumber(-1000001, '0;(000-0000)')).toBe('(100-0001)');
+    expect(formatCellNumber(0.1234, '0"-"0.0%')).toBe('1-2.3%');
+    expect(formatCellNumber(1234567, '0-000,"千円"')).toBe('1-235千円');
+    expect(formatCellNumber(1.25, '0.0" "0#')).toBe('1.2 5');
+    expect(formatCellNumber(1234.5, '#,##0" pt".00')).toBe('1,234 pt.50');
+    expect(formatCellNumber(1e21, '0-000')).toBe('1000000000000000000-000');
+  });
 
   it('shows General without the binary rounding noise, in at most 11 characters', () => {
     expect(formatGeneral(78.400000000000006)).toBe('78.4');
@@ -83,6 +116,7 @@ describe('formatCellNumber', () => {
 
   it('falls back to General for a format it does not read', () => {
     expect(formatCellNumber(1.5, '[<1]0.00;0')).toBe('1.5');
+    expect(formatCellNumber(1000001, '[<=999]000;000\\-0000')).toBe('1000001');
     expect(formatCellNumber(13409.871428571429, '# ??/??')).toBe('13409.87143');
   });
 
