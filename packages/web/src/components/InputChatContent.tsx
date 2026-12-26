@@ -10,13 +10,12 @@ import Button from './Button';
 import ButtonIcon from './ButtonIcon';
 import {
   PiArrowsCounterClockwise,
-  PiPaperclip,
-  PiSpinnerGap,
   PiSlidersHorizontal,
   PiClockCountdownLight,
 } from 'react-icons/pi';
 import useFiles from '../hooks/useFiles';
 import FileCard from './FileCard';
+import AttachFileMenu from './AttachFileMenu';
 import { FileLimit } from 'generative-ai-use-cases';
 import { useTranslation } from 'react-i18next';
 import useUserSetting from '../hooks/useUserSetting';
@@ -101,11 +100,10 @@ const InputChatContent: React.FC<Props> = (props) => {
     }
   }, [checkFiles, props.fileLimit, props.accept]);
 
-  const onChangeFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && props.fileLimit && props.accept) {
+  const onChangeFiles = (files: File[]) => {
+    if (props.fileLimit && props.accept) {
       // Reflect the file and upload it
-      uploadFiles(Array.from(files), props.fileLimit, props.accept);
+      uploadFiles(files, props.fileLimit, props.accept);
     }
   };
 
@@ -255,32 +253,12 @@ const InputChatContent: React.FC<Props> = (props) => {
               of pushing the send button out of the row. */}
           <div className="flex min-w-0 items-center gap-x-1">
             {props.fileUpload && (
-              <Tooltip
-                message={t('inputs.attachment')}
-                position="center"
-                topPosition="-top-16"
-                nowrap>
-                <div className="">
-                  <label>
-                    <input
-                      hidden
-                      onChange={onChangeFiles}
-                      type="file"
-                      accept={props.accept?.join(',')}
-                      multiple
-                      value={[]}
-                    />
-                    <div
-                      className={`${uploading ? 'bg-gray-300' : 'cursor-pointer bg-white '} ${uploadedFiles.length > 0 ? 'text-aws-smile border-aws-smile' : 'border-gray-400 text-gray-400'} flex items-center justify-center rounded-xl border p-2 align-bottom text-xl`}>
-                      {uploading ? (
-                        <PiSpinnerGap className="animate-spin" />
-                      ) : (
-                        <PiPaperclip />
-                      )}
-                    </div>
-                  </label>
-                </div>
-              </Tooltip>
+              <AttachFileMenu
+                accept={props.accept}
+                uploading={uploading}
+                hasFiles={uploadedFiles.length > 0}
+                onFiles={onChangeFiles}
+              />
             )}
             {props.reasoning && (
               <Tooltip

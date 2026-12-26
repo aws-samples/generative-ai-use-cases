@@ -1609,6 +1609,7 @@ Set `fileExpirationDays` to delete the files users add or generate from S3 after
 - A transcript used to generate meeting minutes is saved in that chat, so it stays in the chat history after its result file expires
 - Days are counted from when a file was stored, not from when a chat last used it
 - An expired file no longer opens from earlier chats. Sending again in such a chat fails with an error that an attachment cannot be read; attach the file again in a new chat
+- An expired file also leaves My Files ("From My Files" on the attach button). Attaching a file from My Files saves a new copy, so the copy's period counts from the day it was attached
 - Files stored outside `users/` by earlier versions are not covered. See the migration item in the [release notes](./RELEASE_NOTES.md)
 - Chat history in DynamoDB is not deleted
 

@@ -1025,6 +1025,29 @@ model:
   parameters:
     reasoning_budget: Token budget for extended thinking
     reasoning_effort: Thinking effort level
+my_files:
+  attach: Attach
+  attach_error: Could not attach the files. Please try again.
+  description: Files you attached before and files agents made for you. Pick some to attach them to this conversation.
+  download: Download
+  download_error: Could not download the file. Please try again.
+  download_file: 'Download {{name}}'
+  empty: No files yet. Files you attach in a chat and files agents make for you appear here.
+  from_computer: From your computer
+  from_my_files: From My Files
+  kind: Kind
+  kind_agent_output: Agent output
+  kind_all: All
+  kind_attachment: Attachment
+  load_error: Could not load your files.
+  loading: Loading…
+  no_match: No files match.
+  not_accepted: This screen (model) does not accept this file type
+  search_placeholder: Filter by file name
+  selected: '{{count}} selected'
+  title: My Files
+  too_large: 'Files over {{max}} MB: attach them from your computer'
+  truncated: 'Showing the {{max}} newest files.'
 navigation:
   agentChat: Agent Chat
   chat: Chat

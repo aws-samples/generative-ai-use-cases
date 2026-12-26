@@ -872,6 +872,29 @@ model:
   parameters:
     reasoning_budget: 深く考えるトークン数上限
     reasoning_effort: 思考の深さ (Effort)
+my_files:
+  attach: 添付する
+  attach_error: ファイルを添付できませんでした。もう一度お試しください。
+  description: これまでに添付したファイルと、エージェントが作ったファイルです。選んで、この会話に添付できます。
+  download: ダウンロード
+  download_error: ファイルをダウンロードできませんでした。もう一度お試しください。
+  download_file: '{{name}} をダウンロード'
+  empty: まだファイルはありません。チャットで添付したファイルや、エージェントが作ったファイルがここに並びます。
+  from_computer: パソコンから
+  from_my_files: マイファイルから
+  kind: 種類
+  kind_agent_output: エージェントの出力
+  kind_all: すべて
+  kind_attachment: 添付
+  load_error: ファイルの一覧を読み込めませんでした。
+  loading: 読み込んでいます…
+  no_match: 条件に合うファイルはありません。
+  not_accepted: この画面（モデル）では添付できない形式です
+  search_placeholder: ファイル名で絞り込み
+  selected: '{{count}} 件を選択中'
+  title: マイファイル
+  too_large: '{{max}}MB を超えるファイルは、パソコンから添付してください'
+  truncated: '新しい順に {{max}} 件まで表示しています。'
 navigation:
   agentChat: Agent チャット
   chat: チャット
