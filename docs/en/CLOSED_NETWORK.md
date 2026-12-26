@@ -94,7 +94,11 @@ Interface VPC Endpoints are billed per endpoint and per AZ, so only the ones the
 | `bedrock-agentcore.gateway`                                                                                                                                   | `agentBuilderEnabled` or `agentCoreGatewayArns` (MCP servers in the runtime that call an AgentCore Gateway) |
 | `bedrock-agent`                                                                                                                                               | `agentEnabled`, `searchAgentEnabled` or `agents`                                                            |
 | `kendra`                                                                                                                                                      | `ragEnabled`                                                                                                |
-| `ssm`, `ssmmessages`, `ec2messages`                                                                                                                           | `closedNetworkCreateTestEnvironment`                                                                        |
+| `ssm`                                                                                                                                                         | `agentBuilderEnabled`, `createGenericAgentCoreRuntime` or `closedNetworkCreateTestEnvironment`              |
+| `ssmmessages`, `ec2messages`                                                                                                                                  | `closedNetworkCreateTestEnvironment`                                                                        |
+
+> [!NOTE]
+> To enable Agent Builder or the generic runtime in an environment that has the test environment (`closedNetworkCreateTestEnvironment`) without them, or to disable them and keep the test environment, first deploy with `closedNetworkCreateTestEnvironment` set to `false`. The `ssm` VPC Endpoint is replaced, and in a single deployment the new one would be created before the old one is deleted, which fails.
 
 ## Fixed Cost Estimate
 

@@ -2949,33 +2949,6 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 1`] = `
       },
       "Type": "AWS::EC2::VPCEndpoint",
     },
-    "WindowsRdpVpcEndpointSsm69BD738D": {
-      "Properties": {
-        "PrivateDnsEnabled": true,
-        "SecurityGroupIds": [
-          {
-            "Fn::GetAtt": [
-              "WindowsRdpWindowsVpcEndpointSg7CF46751",
-              "GroupId",
-            ],
-          },
-        ],
-        "ServiceName": "com.amazonaws.us-east-1.ssm",
-        "SubnetIds": [
-          {
-            "Ref": "ClosedVpcisolatedSubnet1Subnet2EF6D3F3",
-          },
-          {
-            "Ref": "ClosedVpcisolatedSubnet2SubnetB169C8D3",
-          },
-        ],
-        "VpcEndpointType": "Interface",
-        "VpcId": {
-          "Ref": "ClosedVpcC15583C9",
-        },
-      },
-      "Type": "AWS::EC2::VPCEndpoint",
-    },
     "WindowsRdpVpcEndpointSsmMessages4738E190": {
       "Properties": {
         "PrivateDnsEnabled": true,
