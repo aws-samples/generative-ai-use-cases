@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChartProps } from './types';
-import { format } from 'date-fns';
+import { usageDateLabel } from '../../utils/usageDate';
 import { useTranslation } from 'react-i18next';
 
 // Blue color for input, green for output
@@ -26,7 +26,7 @@ const TokensTimeSeriesChart: React.FC<ChartProps> = ({
   const chartData = useMemo(() => {
     return data.map((stat) => {
       return {
-        date: format(new Date(stat.date), 'MM/dd'),
+        date: usageDateLabel(stat.date),
         inputTokens: stat.inputTokens?.overall || 0,
         outputTokens: stat.outputTokens?.overall || 0,
         cacheReadTokens: stat.cacheReadInputTokens?.overall || 0,

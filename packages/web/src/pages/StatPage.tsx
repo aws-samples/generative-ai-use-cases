@@ -1,9 +1,9 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { format, subDays } from 'date-fns';
 import useStat from '../hooks/useStat';
 import useStatApi from '../hooks/useStatApi';
 import Select from '../components/Select';
+import { usageDateRange } from '../utils/usageDate';
 
 // The same periods as the admin page.
 const RANGES = ['7', '30', '90'] as const;
@@ -44,16 +44,8 @@ const StatPage: React.FC = () => {
     const fetchStats = async () => {
       setLoading(true);
       try {
-        const endDate = new Date();
-        const startDate = subDays(endDate, Number(days) - 1); // including today
-
-        const formattedStartDate = format(startDate, 'yyyy-MM-dd');
-        const formattedEndDate = format(endDate, 'yyyy-MM-dd');
-
-        const data = await statApi.getTokenUsageByDateRange(
-          formattedStartDate,
-          formattedEndDate
-        );
+        const { startDate, endDate } = usageDateRange(Number(days));
+        const data = await statApi.getTokenUsageByDateRange(startDate, endDate);
         if (!Array.isArray(data)) {
           throw new Error('Invalid response format');
         }

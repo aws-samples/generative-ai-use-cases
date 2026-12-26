@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChartProps } from './types';
-import { format } from 'date-fns';
+import { usageDateLabel } from '../../utils/usageDate';
 import { useTranslation } from 'react-i18next';
 
 const COLORS = [
@@ -40,7 +40,7 @@ const UsecaseDistributionChart: React.FC<ChartProps> = ({
     // Aggregate execution count for each usecase by date
     const dailyData = data.map((stat) => {
       const dailyStats: UsecaseData = {
-        date: format(new Date(stat.date), 'MM/dd'),
+        date: usageDateLabel(stat.date),
       };
 
       Object.entries(stat.executions || {}).forEach(([key, value]) => {
