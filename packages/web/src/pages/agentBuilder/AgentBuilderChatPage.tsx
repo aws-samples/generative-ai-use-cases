@@ -5,6 +5,7 @@ import Button from '../../components/Button';
 import AgentChatUnified from '../../components/agentBuilder/AgentChatUnified';
 import { useAgentBuilder } from '../../hooks/agentBuilder/useAgentBuilder';
 import { PiRobot as RobotIcon } from 'react-icons/pi';
+import { useRememberChatPath } from '../../hooks/useLastChatPath';
 
 const AgentBuilderChatPage: React.FC = () => {
   const { t } = useTranslation();
@@ -12,10 +13,9 @@ const AgentBuilderChatPage: React.FC = () => {
   const navigate = useNavigate();
 
   const { agent, loading, error } = useAgentBuilder(agentId);
-
-  const handleBack = () => {
-    navigate('/agent-builder');
-  };
+  // The sidebar's Agent Builder leads back to this chat until the user goes
+  // back to the list
+  const handleBack = useRememberChatPath('/agent-builder', !!agent);
 
   const handleEdit = () => {
     navigate(`/agent-builder/${agentId}/edit`);
@@ -76,6 +76,7 @@ const AgentBuilderChatPage: React.FC = () => {
     <AgentChatUnified
       agent={agent}
       layout="fullscreen"
+      keepConversation={true}
       showHeader={true}
       showAgentInfo={true}
       showEditButton={agent.isMyAgent} // Only show edit button if user owns the agent
