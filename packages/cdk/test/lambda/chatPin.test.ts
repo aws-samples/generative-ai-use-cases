@@ -177,6 +177,8 @@ describe('deleteChat', () => {
       .mockResolvedValueOnce({})
       // removePin
       .mockResolvedValueOnce({})
+      // setChatFolder (take it out of its folder)
+      .mockResolvedValueOnce({})
       // listMessages
       .mockResolvedValueOnce({ Items: [] });
 

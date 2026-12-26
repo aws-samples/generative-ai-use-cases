@@ -52,18 +52,25 @@ chat:
   context_gauge_new_chat: 새 채팅 시작
   context_gauge_warning: 대화가 길어지고 있습니다.
   continue_output: 출력 계속
+  create_and_move: 만들고 이동
   create_link: 링크 생성
   create_link_message: >-
     링크를 생성하면 이 애플리케이션에 로그인할 수 있는 모든 사용자와 대화 기록을 공유합니다.
   create_system_prompt: 시스템 프롬프트 생성
+  current_folder: 현재 폴더
   delete_chat_confirmation: 채팅 "{{title}}"을(를) 삭제하시겠습니까?
   delete_confirmation: 삭제 확인
+  delete_folder: 폴더 삭제
+  delete_folder_confirmation: '"{{name}}" 폴더를 삭제하시겠습니까? 폴더 안의 채팅은 삭제되지 않고 날짜별 기록으로 돌아갑니다.'
   delete_link: 링크 삭제
   delete_link_message: 링크를 삭제하여 대화 기록 공유를 중단할 수 있습니다.
   drop_files: 파일을 여기에 드롭
+  folder_chat_count: '채팅 {{count}}개'
+  folder_name: 폴더 이름
   hint_cmd_enter: ⌘ + Enter로 전송
   hint_ctrl_enter: Ctrl + Enter로 전송
   history: 기록
+  history_folders: 폴더
   history_last_30_days: 지난 30일
   history_last_7_days: 지난 7일
   history_pinned: 고정됨
@@ -72,11 +79,15 @@ chat:
   initialize: 초기화
   model_parameters: 모델 매개변수
   more_actions: 더 보기
+  move_to_folder: 폴더로 이동
+  new_folder: 새 폴더
   open_link: 링크 열기
   pin: 고정
   pinned: 고정됨
   prompt_examples: 프롬프트 예시
+  remove_from_folder: 폴더에서 빼기
   rename: 이름 바꾸기
+  rename_folder: 폴더 이름 변경
   save: 저장
   saved_system_prompts: 저장된 시스템 프롬프트
   search_by_title: 제목으로 검색

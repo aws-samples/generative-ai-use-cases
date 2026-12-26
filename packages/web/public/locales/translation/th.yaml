@@ -43,17 +43,24 @@ chat:
   context_gauge_new_chat: เริ่มแชทใหม่
   context_gauge_warning: บทสนทนาเริ่มยาวขึ้นแล้ว
   continue_output: ดำเนินการต่อ
+  create_and_move: สร้างและย้าย
   create_link: สร้างลิงก์
   create_link_message: การสร้างลิงก์จะแชร์ประวัติการสนทนากับผู้ใช้ทุกคนที่สามารถเข้าสู่ระบบแอปพลิเคชันนี้ได้
   create_system_prompt: สร้าง System Prompt
+  current_folder: โฟลเดอร์ปัจจุบัน
   delete_chat_confirmation: 'คุณแน่ใจหรือไม่ว่าต้องการลบแชท "{{title}}"?'
   delete_confirmation: ยืนยันการลบ
+  delete_folder: ลบโฟลเดอร์
+  delete_folder_confirmation: 'ลบโฟลเดอร์ "{{name}}" หรือไม่? แชทในโฟลเดอร์จะไม่ถูกลบ และจะกลับไปอยู่ในประวัติตามวันที่'
   delete_link: ลบลิงก์
   delete_link_message: คุณสามารถหยุดการแชร์ประวัติการสนทนาโดยการลบลิงก์
   drop_files: วางไฟล์ที่นี่
+  folder_chat_count: '{{count}} แชท'
+  folder_name: ชื่อโฟลเดอร์
   hint_cmd_enter: ⌘ + Enter เพื่อส่ง
   hint_ctrl_enter: Ctrl + Enter เพื่อส่ง
   history: ประวัติ
+  history_folders: โฟลเดอร์
   history_last_30_days: 30 วันที่ผ่านมา
   history_last_7_days: 7 วันที่ผ่านมา
   history_pinned: ปักหมุด
@@ -61,11 +68,15 @@ chat:
   history_yesterday: เมื่อวาน
   initialize: เริ่มต้นใหม่
   more_actions: การดำเนินการเพิ่มเติม
+  move_to_folder: ย้ายไปยังโฟลเดอร์
+  new_folder: โฟลเดอร์ใหม่
   open_link: เปิดลิงก์
   pin: ปักหมุด
   pinned: ปักหมุดแล้ว
   prompt_examples: ตัวอย่าง prompt
+  remove_from_folder: นำออกจากโฟลเดอร์
   rename: เปลี่ยนชื่อ
+  rename_folder: เปลี่ยนชื่อโฟลเดอร์
   save: บันทึก
   saved_system_prompts: System Prompts ที่บันทึกไว้
   search_by_title: ค้นหาตามชื่อเรื่อง

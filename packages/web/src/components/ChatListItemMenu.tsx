@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Menu } from '@headlessui/react';
 import {
   PiDotsThreeBold,
+  PiFolderSimple,
   PiPencilLine,
   PiPushPin,
   PiPushPinSlash,
@@ -14,17 +15,20 @@ type Props = {
   pinned: boolean;
   /** Not given where pinning is not offered; the item is left out. */
   onPin?: () => void;
+  /** Not given where folders are not offered; the item is left out. */
+  onMoveToFolder?: () => void;
   onRename: () => void;
   onDelete: () => void;
 };
 
 // Room the menu needs below the button before it opens upwards instead
-const MENU_HEIGHT = 120;
+const MENU_HEIGHT = 160;
 
 type Position = { top?: number; bottom?: number; right: number };
 
 /**
- * The "..." button of a history item and its menu (pin, rename, delete).
+ * The "..." button of a history item and its menu (pin, move to a folder,
+ * rename, delete), also used for a folder (rename, delete).
  * The history scrolls and hides what overflows it, so the menu is drawn on
  * the body at the button's position.
  */
@@ -61,6 +65,16 @@ const ChatListItemMenu: React.FC<Props> = (props) => {
             label: props.pinned ? t('chat.unpin') : t('chat.pin'),
             icon: props.pinned ? <PiPushPinSlash /> : <PiPushPin />,
             onClick: props.onPin,
+          },
+        ]
+      : []),
+    ...(props.onMoveToFolder
+      ? [
+          {
+            key: 'folder',
+            label: t('chat.move_to_folder'),
+            icon: <PiFolderSimple />,
+            onClick: props.onMoveToFolder,
           },
         ]
       : []),

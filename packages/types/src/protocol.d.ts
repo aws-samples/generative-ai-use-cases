@@ -5,7 +5,7 @@ import {
   UnrecordedMessage,
   Metadata,
 } from './message';
-import { Chat } from './chat';
+import { Chat, ChatFolder, ChatFolderWithChats } from './chat';
 import { SystemContext } from './systemContext';
 import {
   QueryCommandOutput,
@@ -120,6 +120,30 @@ export type UpdateChatPinResponse = {
 
 /** All the user's pinned chats, wherever they are in the paged history. */
 export type ListPinnedChatsResponse = Chat[];
+
+/** All the user's folders, oldest first, each with all of its chats. */
+export type ListChatFoldersResponse = ChatFolderWithChats[];
+
+export type CreateChatFolderRequest = {
+  name: string;
+};
+
+export type CreateChatFolderResponse = {
+  folder: ChatFolder;
+};
+
+export type UpdateChatFolderRequest = {
+  name: string;
+};
+
+export type UpdateChatFolderResponse = {
+  folder: ChatFolder;
+};
+
+/** Put a chat in a folder, or take it out of its folder with `null`. */
+export type UpdateChatFolderOfChatRequest = {
+  folderId: string | null;
+};
 
 export type PredictRequest = {
   model?: Model;

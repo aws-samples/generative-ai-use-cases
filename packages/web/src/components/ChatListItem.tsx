@@ -28,6 +28,8 @@ type Props = BaseProps & {
   /** Pin the chat to the top of the history, or unpin it. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onPin?: (chat: Chat, pinned: boolean) => Promise<any>;
+  /** Open the dialog to put the chat in a folder. */
+  onMoveToFolder?: (chat: Chat) => void;
   highlightWords: string[];
   /** Short date shown at the right, e.g. "14:05" or "3/12". */
   dateLabel?: string;
@@ -178,6 +180,11 @@ const ChatListItem: React.FC<Props> = (props) => {
                 onPin={
                   props.onPin
                     ? () => props.onPin?.(props.chat, !props.chat.pinned)
+                    : undefined
+                }
+                onMoveToFolder={
+                  props.onMoveToFolder
+                    ? () => props.onMoveToFolder?.(props.chat)
                     : undefined
                 }
                 onRename={() => setEditing(true)}

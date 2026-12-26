@@ -1,5 +1,7 @@
 import {
   Chat,
+  ChatFolder,
+  ChatFolderWithChats,
   RecordedMessage,
   ToBeRecordedMessage,
   ShareId,
@@ -575,6 +577,20 @@ export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
     (a, b) => Number(pins[b]) - Number(pins[a])
   );
 
+  const found = await getChatsByCreatedDate(_userId, createdDates);
+
+  // A pin whose chat is gone is left out
+  return createdDates.flatMap((createdDate) => {
+    const chat = found.get(createdDate);
+    return chat ? [{ ...chat, pinned: true }] : [];
+  });
+};
+
+/** The user's chats with the given `createdDate`s; missing ones are left out. */
+const getChatsByCreatedDate = async (
+  _userId: string,
+  createdDates: string[]
+): Promise<Map<string, Chat>> => {
   const found = new Map<string, Chat>();
   // BatchGetItem reads up to 100 items per request
   const chunkSize = 100;
@@ -596,12 +612,268 @@ export const listPinnedChats = async (_userId: string): Promise<Chat[]> => {
       keys = batch.UnprocessedKeys?.[TABLE_NAME]?.Keys;
     }
   }
+  return found;
+};
 
-  // A pin whose chat is gone is left out
-  return createdDates.flatMap((createdDate) => {
-    const chat = found.get(createdDate);
-    return chat ? [{ ...chat, pinned: true }] : [];
-  });
+/**
+ * The user's folders are kept in one record of their own, like the pins.
+ * `folders` maps each folder's id to its name and when it was made, and
+ * `chats` maps the `createdDate` of each chat in a folder to the folder's id,
+ * so a chat is in one folder at most. Moving a chat changes only this record.
+ */
+const foldersKey = (_userId: string) => ({
+  id: `folder#user#${_userId}`,
+  createdDate: 'folders',
+});
+
+type FoldersRecord = {
+  folders: Record<string, { name: string; createdAt: string }>;
+  chats: Record<string, string>;
+};
+
+const getFoldersRecord = async (_userId: string): Promise<FoldersRecord> => {
+  const res = await dynamoDbDocument.send(
+    // Read right after a change, so the change must be in it
+    new GetCommand({
+      TableName: TABLE_NAME,
+      Key: foldersKey(_userId),
+      ConsistentRead: true,
+    })
+  );
+  return {
+    folders: res.Item?.folders ?? {},
+    chats: res.Item?.chats ?? {},
+  };
+};
+
+/** A name for a folder: trimmed, not empty and at most 100 characters. */
+export const normalizeFolderName = (name: unknown): string | null => {
+  if (typeof name !== 'string') return null;
+  const trimmed = name.trim();
+  return trimmed.length > 0 && trimmed.length <= 100 ? trimmed : null;
+};
+
+/** Make a folder; the record is created with the first folder. */
+export const createChatFolder = async (
+  _userId: string,
+  name: string
+): Promise<ChatFolder> => {
+  const folder: ChatFolder = {
+    folderId: crypto.randomUUID(),
+    name,
+    createdAt: `${Date.now()}`,
+  };
+  const value = { name: folder.name, createdAt: folder.createdAt };
+  const addToMap = () =>
+    dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: foldersKey(_userId),
+        UpdateExpression: 'SET #folders.#folderId = :folder',
+        ConditionExpression: 'attribute_exists(#folders)',
+        ExpressionAttributeNames: {
+          '#folders': 'folders',
+          '#folderId': folder.folderId,
+        },
+        ExpressionAttributeValues: { ':folder': value },
+      })
+    );
+  try {
+    await addToMap();
+    return folder;
+  } catch (e) {
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+  }
+  try {
+    await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: foldersKey(_userId),
+        UpdateExpression: 'SET #folders = :folders, #chats = :chats',
+        ConditionExpression: 'attribute_not_exists(#folders)',
+        ExpressionAttributeNames: { '#folders': 'folders', '#chats': 'chats' },
+        ExpressionAttributeValues: {
+          ':folders': { [folder.folderId]: value },
+          ':chats': {},
+        },
+      })
+    );
+  } catch (e) {
+    // Another request created the record in the meantime
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+    await addToMap();
+  }
+  return folder;
+};
+
+/** Rename a folder; null if the user has no such folder. */
+export const renameChatFolder = async (
+  _userId: string,
+  folderId: string,
+  name: string
+): Promise<ChatFolder | null> => {
+  try {
+    const res = await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: foldersKey(_userId),
+        UpdateExpression: 'SET #folders.#folderId.#name = :name',
+        ConditionExpression: 'attribute_exists(#folders.#folderId)',
+        ExpressionAttributeNames: {
+          '#folders': 'folders',
+          '#folderId': folderId,
+          '#name': 'name',
+        },
+        ExpressionAttributeValues: { ':name': name },
+        ReturnValues: 'ALL_NEW',
+      })
+    );
+    const folder = res.Attributes?.folders?.[folderId];
+    return { folderId, name, createdAt: folder?.createdAt ?? '' };
+  } catch (e) {
+    if (e instanceof ConditionalCheckFailedException) return null;
+    throw e;
+  }
+};
+
+/**
+ * Delete a folder, but not its chats: they go back to the history by date.
+ * Returns false if the user has no such folder.
+ */
+export const deleteChatFolder = async (
+  _userId: string,
+  folderId: string
+): Promise<boolean> => {
+  const record = await getFoldersRecord(_userId);
+  if (!record.folders[folderId]) return false;
+  try {
+    await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: foldersKey(_userId),
+        UpdateExpression: 'REMOVE #folders.#folderId',
+        ConditionExpression: 'attribute_exists(#folders.#folderId)',
+        ExpressionAttributeNames: {
+          '#folders': 'folders',
+          '#folderId': folderId,
+        },
+      })
+    );
+  } catch (e) {
+    if (e instanceof ConditionalCheckFailedException) return false;
+    throw e;
+  }
+  // Take the folder's chats out of the record. A chat whose folder is gone is
+  // not listed in any folder, so a chat missed here is still shown by date.
+  const createdDates = Object.keys(record.chats).filter(
+    (createdDate) => record.chats[createdDate] === folderId
+  );
+  const chunkSize = 50;
+  for (let i = 0; i < createdDates.length; i += chunkSize) {
+    const chunk = createdDates.slice(i, i + chunkSize);
+    const names: Record<string, string> = { '#chats': 'chats' };
+    const values: Record<string, string> = { ':folderId': folderId };
+    const removes = chunk.map((createdDate, j) => {
+      names[`#c${j}`] = createdDate;
+      return `#chats.#c${j}`;
+    });
+    // Leave the chats alone if one of them was moved in the meantime;
+    // pointing to a deleted folder, it is ignored all the same
+    try {
+      await dynamoDbDocument.send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: foldersKey(_userId),
+          UpdateExpression: `REMOVE ${removes.join(', ')}`,
+          ConditionExpression: chunk
+            .map((_, j) => `#chats.#c${j} = :folderId`)
+            .join(' AND '),
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
+        })
+      );
+    } catch (e) {
+      if (!(e instanceof ConditionalCheckFailedException)) throw e;
+    }
+  }
+  return true;
+};
+
+/**
+ * Put a chat in one of the user's folders, or take it out of its folder with
+ * `null`. Returns false if the folder does not exist.
+ */
+export const setChatFolder = async (
+  _userId: string,
+  createdDate: string,
+  folderId: string | null
+): Promise<boolean> => {
+  try {
+    if (folderId === null) {
+      await dynamoDbDocument.send(
+        new UpdateCommand({
+          TableName: TABLE_NAME,
+          Key: foldersKey(_userId),
+          UpdateExpression: 'REMOVE #chats.#createdDate',
+          ConditionExpression: 'attribute_exists(#chats)',
+          ExpressionAttributeNames: {
+            '#chats': 'chats',
+            '#createdDate': createdDate,
+          },
+        })
+      );
+      return true;
+    }
+    await dynamoDbDocument.send(
+      new UpdateCommand({
+        TableName: TABLE_NAME,
+        Key: foldersKey(_userId),
+        UpdateExpression: 'SET #chats.#createdDate = :folderId',
+        ConditionExpression: 'attribute_exists(#folders.#folderId)',
+        ExpressionAttributeNames: {
+          '#chats': 'chats',
+          '#createdDate': createdDate,
+          '#folders': 'folders',
+          '#folderId': folderId,
+        },
+        ExpressionAttributeValues: { ':folderId': folderId },
+      })
+    );
+    return true;
+  } catch (e) {
+    if (!(e instanceof ConditionalCheckFailedException)) throw e;
+    // Taking a chat out when the user has no folders yet changes nothing
+    return folderId === null;
+  }
+};
+
+/** All the user's folders, oldest first, each with its chats. */
+export const listChatFolders = async (
+  _userId: string
+): Promise<ChatFolderWithChats[]> => {
+  const record = await getFoldersRecord(_userId);
+  const folders = Object.entries(record.folders)
+    .map(([folderId, f]) => ({
+      folderId,
+      name: f.name,
+      createdAt: f.createdAt,
+    }))
+    .sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+  // A chat whose folder is gone is not in any folder
+  const createdDates = Object.keys(record.chats).filter(
+    (createdDate) => record.folders[record.chats[createdDate]]
+  );
+  const found = await getChatsByCreatedDate(_userId, createdDates);
+  return folders.map((folder) => ({
+    ...folder,
+    // A chat that is gone is left out
+    chats: createdDates.flatMap((createdDate) => {
+      const chat = found.get(createdDate);
+      return chat && record.chats[createdDate] === folder.folderId
+        ? [chat]
+        : [];
+    }),
+  }));
 };
 
 /**
@@ -685,6 +957,7 @@ export const deleteChat = async (
   );
   if (chatItem) {
     await removePin(_userId, chatItem.createdDate);
+    await setChatFolder(_userId, chatItem.createdDate, null);
   }
 
   // Delete Messages

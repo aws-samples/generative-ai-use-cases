@@ -189,17 +189,24 @@ chat:
   context_gauge_new_chat: 新しいチャットを開始
   context_gauge_warning: 会話が長くなってきました。
   continue_output: 続きを出力
+  create_and_move: 作成して移動
   create_link: リンクの作成
   create_link_message: リンクを作成することで、このアプリケーションにログイン可能な全ユーザーに対して会話履歴を公開します。
   create_system_prompt: システムプロンプトの作成
+  current_folder: 今のフォルダ
   delete_chat_confirmation: チャット「{{title}}」を削除しますか？
   delete_confirmation: 削除確認
+  delete_folder: フォルダを削除
+  delete_folder_confirmation: 'フォルダ「{{name}}」を削除しますか？中のチャットは削除されず、日付ごとの履歴に戻ります。'
   delete_link: リンクの削除
   delete_link_message: リンクを削除することで、会話履歴の公開を停止できます。
   drop_files: ファイルをドロップしてください
+  folder_chat_count: '{{count}} 件のチャット'
+  folder_name: フォルダ名
   hint_cmd_enter: ⌘ + Enter で送信
   hint_ctrl_enter: Ctrl + Enter で送信
   history: 履歴
+  history_folders: フォルダ
   history_last_30_days: 過去 30 日間
   history_last_7_days: 過去 7 日間
   history_pinned: ピン留め
@@ -207,11 +214,15 @@ chat:
   history_yesterday: 昨日
   initialize: 初期化
   more_actions: その他の操作
+  move_to_folder: フォルダへ移動
+  new_folder: 新しいフォルダ
   open_link: リンクを開く
   pin: ピン留めする
   pinned: ピン留め済み
   prompt_examples: プロンプト例
+  remove_from_folder: フォルダから外す
   rename: 名前を変更
+  rename_folder: フォルダの名前を変更
   save: 保存
   saved_system_prompts: 保存したシステムプロンプト
   search_by_title: 件名で検索
