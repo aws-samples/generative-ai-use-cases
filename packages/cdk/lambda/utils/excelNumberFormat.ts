@@ -341,7 +341,8 @@ const formatDate = (
   date1904: boolean
 ): string => {
   // Shown to the nearest second, as Excel does (2:57:46.6 → 2:57:47)
-  const date = serialToDate(Math.round(value * 86_400) / 86_400, date1904);
+  const seconds = Number(roundDecimal(value * 86_400, 0));
+  const date = serialToDate(seconds / 86_400, date1904);
   // A time alone (below 1) is day 0 of January 1900 in Excel, a Saturday: 1900/1/0
   const dayZero = value < 1 && !date1904;
   const y = dayZero ? 1900 : date.getUTCFullYear();
@@ -415,13 +416,12 @@ const formatDate = (
       if ('literal' in t) return t.literal;
       const code = t.code;
       const lower = code.toLowerCase();
-      const total = value * 24;
       if (lower === '[h]' || lower === '[hh]')
-        return pad(Math.floor(total), lower.length - 2);
+        return pad(Math.floor(seconds / 3600), lower.length - 2);
       if (lower === '[m]' || lower === '[mm]')
-        return pad(Math.floor(value * 1440), lower.length - 2);
+        return pad(Math.floor(seconds / 60), lower.length - 2);
       if (lower === '[s]' || lower === '[ss]')
-        return pad(Math.floor(value * 86400), lower.length - 2);
+        return pad(seconds, lower.length - 2);
       if (code === 'AM/PM') return h < 12 ? 'AM' : 'PM';
       if (code === 'A/P') return h < 12 ? 'A' : 'P';
       switch (lower[0]) {
