@@ -1,6 +1,9 @@
 import useChat from './useChat';
 import useAgentCoreApi from './useAgentCoreApi';
-import { AgentCoreRuntimeRequest } from 'generative-ai-use-cases';
+import {
+  AgentCoreRuntimeRequest,
+  AgentSkillInstructions,
+} from 'generative-ai-use-cases';
 import {
   AgentCoreConfiguration,
   UnrecordedMessage,
@@ -47,6 +50,8 @@ export type InvokeAgentRuntimeParams = {
   webSearchEnabled?: boolean;
   // Search the Knowledge Base (#1870)
   documentSearchEnabled?: boolean;
+  // The agent's skills, loaded by the caller
+  skills?: AgentSkillInstructions[];
 };
 
 const useAgentCore = (id: string) => {
@@ -77,6 +82,7 @@ const useAgentCore = (id: string) => {
     codeExecutionEnabled,
     webSearchEnabled,
     documentSearchEnabled,
+    skills,
   }: InvokeAgentRuntimeParams) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -133,6 +139,12 @@ const useAgentCore = (id: string) => {
       codeExecutionEnabled,
       webSearchEnabled,
       documentSearchEnabled,
+      // The optional SKILL.md fields stay out of the runtime
+      skills: skills?.map(({ name, description, instructions }) => ({
+        name,
+        description,
+        instructions,
+      })),
     };
 
     await postMessage(request);
