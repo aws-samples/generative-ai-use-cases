@@ -17,6 +17,11 @@ const { chatStore, hooks } = vi.hoisted(() => {
     continueGeneration: vi.fn(),
     stopReason: '',
     loading: false,
+    agentBuilderEnabled: false,
+    ask: vi.fn(async (prompt: string) => void prompt),
+    retryGeneration: vi.fn(),
+    editChat: vi.fn(),
+    messages: [] as { role: string; content: string; agentName?: string }[],
     setModelId(id: string) {
       chatStore.modelId = id;
       listeners.forEach((l) => l());
@@ -33,16 +38,22 @@ const { chatStore, hooks } = vi.hoisted(() => {
         },
         writing: false,
         loadingMessages: false,
-        isEmpty: true,
-        messages: [],
-        rawMessages: [],
+        get isEmpty() {
+          return chatStore.messages.length === 0;
+        },
+        get messages() {
+          return chatStore.messages;
+        },
+        get rawMessages() {
+          return chatStore.messages;
+        },
         clear: fn,
         postChat: chatStore.postChat,
-        editChat: fn,
+        editChat: chatStore.editChat,
         updateSystemContext: fn,
         updateSystemContextByModel: fn,
         getCurrentSystemContext: () => '',
-        retryGeneration: fn,
+        retryGeneration: chatStore.retryGeneration,
         continueGeneration: chatStore.continueGeneration,
         getStopReason: () => chatStore.stopReason,
         forceToStop: fn,
@@ -113,6 +124,7 @@ vi.mock('../../../src/prompts', () => ({
 vi.mock('../../../src/hooks/useModel', () => ({
   MODELS: {
     allModelIds: ['opus', 'sonnet', 'sonnet5'],
+    modelIds: ['opus', 'sonnet', 'sonnet5'],
     modelDisplayName: (id: string) => id,
     getModelMetadata: (id: string) => ({
       flags: {
@@ -138,6 +150,7 @@ vi.mock('../../../src/components/InputChatContent', () => ({
     modelId,
     onModelChange,
     modelOptions,
+    mention,
   }: {
     onSend: () => void;
     onReasoningSwitched: () => void;
@@ -146,8 +159,26 @@ vi.mock('../../../src/components/InputChatContent', () => ({
     modelId?: string;
     onModelChange?: (modelId: string) => void;
     modelOptions?: { value: string; label: string }[];
+    mention?: {
+      candidates: { id: string; label: string }[];
+      selected?: { label: string } | null;
+      onSelect: (candidate: { id: string } | null) => void;
+    };
   }) => (
     <div>
+      {mention && (
+        <>
+          <button
+            data-testid="pick-agent"
+            onClick={() => mention.onSelect(mention.candidates[0])}
+          />
+          <button
+            data-testid="clear-agent"
+            onClick={() => mention.onSelect(null)}
+          />
+        </>
+      )}
+      <span data-testid="asking">{mention?.selected?.label ?? ''}</span>
       <button data-testid="send" onClick={onSend} />
       <button data-testid="reasoning" onClick={onReasoningSwitched} />
       <button data-testid="settings" onClick={onSetting} />
@@ -205,7 +236,47 @@ vi.mock('../../../src/components/ModalDialog', () => ({
   }) => (isOpen ? <div>{children}</div> : null),
 }));
 
-vi.mock('../../../src/components/ChatMessage', () => ({ default: () => null }));
+vi.mock('../../../src/components/ChatMessage', () => ({
+  default: ({
+    allowRetry,
+    retryGeneration,
+    onCommitEdit,
+  }: {
+    allowRetry?: boolean;
+    retryGeneration?: () => void;
+    onCommitEdit?: (prompt: string) => void;
+  }) => (
+    <>
+      {allowRetry && <button data-testid="retry" onClick={retryGeneration} />}
+      {onCommitEdit && (
+        <button data-testid="edit" onClick={() => onCommitEdit('Changed')} />
+      )}
+    </>
+  ),
+}));
+
+// Asking an Agent Builder agent (#1818): the hook is tested on its own; here
+// the page only offers its mentions and hands it the message
+vi.mock('../../../src/hooks/agentBuilder/useAskAgent', async () => {
+  const { useState } = await import('react');
+  const useAskAgentMock = () => {
+    const [asking, setAsking] = useState(false);
+    return {
+      mention: chatStore.agentBuilderEnabled
+        ? {
+            candidates: [{ id: 'agent-1', label: 'Expense Assistant' }],
+            selected: asking
+              ? { id: 'agent-1', label: 'Expense Assistant' }
+              : null,
+            onSelect: (candidate: unknown) => setAsking(!!candidate),
+          }
+        : undefined,
+      asking,
+      ask: (prompt: string) => chatStore.ask(prompt),
+    };
+  };
+  return { default: useAskAgentMock };
+});
 vi.mock('../../../src/components/PromptList', () => ({ default: () => null }));
 vi.mock('../../../src/components/ScrollTopBottom', () => ({
   default: () => null,
@@ -442,5 +513,74 @@ describe('ChatPage continue output', () => {
     renderAt('/chat');
     fireEvent.click(continueButton()!);
     expect(chatStore.continueGeneration).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ChatPage asking an agent', () => {
+  afterEach(() => {
+    chatStore.agentBuilderEnabled = false;
+    chatStore.messages = [];
+    cleanup();
+  });
+
+  const load = async (enabled: boolean) => {
+    chatStore.agentBuilderEnabled = enabled;
+    localStorage.clear();
+    chatStore.modelId = 'opus';
+    chatStore.postChat.mockClear();
+    chatStore.ask.mockReset();
+    chatStore.retryGeneration.mockClear();
+    chatStore.editChat.mockClear();
+    await reload();
+    renderAt('/chat');
+  };
+
+  it('offers no agents when Agent Builder is off', async () => {
+    await load(false);
+    expect(screen.queryByTestId('pick-agent')).toBeNull();
+  });
+
+  it('sends the messages to the chosen agent until it is cleared', async () => {
+    await load(true);
+    fireEvent.click(screen.getByTestId('pick-agent'));
+    expect(screen.getByTestId('asking').textContent).toBe('Expense Assistant');
+    await send();
+    await Promise.resolve();
+
+    expect(chatStore.postChat).not.toHaveBeenCalled();
+    expect(chatStore.ask).toHaveBeenCalledTimes(1);
+
+    // The agent keeps answering
+    await send();
+    expect(chatStore.ask).toHaveBeenCalledTimes(2);
+    expect(chatStore.postChat).not.toHaveBeenCalled();
+
+    // Once it is cleared, the chat model answers again
+    fireEvent.click(screen.getByTestId('clear-agent'));
+    await send();
+    expect(chatStore.postChat).toHaveBeenCalledTimes(1);
+    expect(chatStore.ask).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no retry or edit of an agent's answer, which would go to the chat model", async () => {
+    chatStore.messages = [
+      { role: 'user', content: 'What is the limit?' },
+      { role: 'assistant', content: '10,000 yen', agentName: 'Expense' },
+    ];
+    await load(true);
+    expect(screen.queryByTestId('retry')).toBeNull();
+    expect(screen.queryByTestId('edit')).toBeNull();
+  });
+
+  it('retries and edits an answer of the chat model', async () => {
+    chatStore.messages = [
+      { role: 'user', content: 'Hi' },
+      { role: 'assistant', content: 'Hello' },
+    ];
+    await load(true);
+    fireEvent.click(screen.getByTestId('retry'));
+    fireEvent.click(screen.getByTestId('edit'));
+    expect(chatStore.retryGeneration).toHaveBeenCalledTimes(1);
+    expect(chatStore.editChat).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,6 +6,7 @@ import {
   UnrecordedMessage,
 } from 'generative-ai-use-cases';
 import { findModelByModelId } from './useModel';
+import { contentForAgent } from '../utils/agentInvocation';
 
 // Get environment variables for separated generic and external runtimes
 const agentCoreEnabled = import.meta.env.VITE_APP_AGENT_CORE_ENABLED === 'true';
@@ -47,6 +48,12 @@ export type InvokeAgentRuntimeParams = {
   webSearchEnabled?: boolean;
   // Search the Knowledge Base (#1870)
   documentSearchEnabled?: boolean;
+  // The system prompt to run with; the conversation's when not given
+  systemPrompt?: string;
+  // The Agent Builder agent that answers, shown on its answer
+  agentName?: string;
+  // The conversation also has answers from the chat model or other agents
+  sharedConversation?: boolean;
 };
 
 const useAgentCore = (id: string) => {
@@ -77,6 +84,9 @@ const useAgentCore = (id: string) => {
     codeExecutionEnabled,
     webSearchEnabled,
     documentSearchEnabled,
+    systemPrompt,
+    agentName,
+    sharedConversation,
   }: InvokeAgentRuntimeParams) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -109,7 +119,9 @@ const useAgentCore = (id: string) => {
       .map(
         (msg): UnrecordedMessage => ({
           role: msg.role,
-          content: msg.content,
+          content: sharedConversation
+            ? contentForAgent(msg, agentId)
+            : msg.content,
           trace: msg.trace,
           extraData: msg.extraData,
           llmType: msg.llmType,
@@ -122,7 +134,9 @@ const useAgentCore = (id: string) => {
       sessionId,
       qualifier,
       system_prompt:
-        getCurrentSystemContext() || 'You are a helpful assistant.',
+        systemPrompt ||
+        getCurrentSystemContext() ||
+        'You are a helpful assistant.',
       prompt,
       previousMessages, // Pass the raw messages to be converted in useAgentCoreApi
       model,
@@ -133,6 +147,7 @@ const useAgentCore = (id: string) => {
       codeExecutionEnabled,
       webSearchEnabled,
       documentSearchEnabled,
+      agentName,
     };
 
     await postMessage(request);

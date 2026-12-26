@@ -46,6 +46,9 @@ export type UnrecordedMessage = {
   trace?: string;
   extraData?: ExtraData[];
   llmType?: string;
+  // The Agent Builder agent that wrote this answer
+  agentName?: string;
+  agentId?: string;
   metadata?: Metadata;
 };
 

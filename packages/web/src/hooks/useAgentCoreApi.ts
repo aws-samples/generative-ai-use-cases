@@ -151,9 +151,11 @@ const useAgentCoreApi = (id: string) => {
           req.mode
         );
 
+      const answeredBy = { agentName: req.agentName, agentId: req.agentId };
+
       try {
         pushMessage('user', req.prompt);
-        pushMessage('assistant', 'Thinking...');
+        pushMessage('assistant', 'Thinking...', answeredBy);
 
         // Get the ID token from the authenticated user
         const token = (await fetchAuthSession()).tokens?.idToken?.toString();
@@ -275,7 +277,7 @@ const useAgentCoreApi = (id: string) => {
               if (controller.signal.aborted) break;
               if (isFirstChunk) {
                 popMessage(); // Remove loading message
-                pushMessage('assistant', '');
+                pushMessage('assistant', '', answeredBy);
                 setWriting(true);
                 isFirstChunk = false;
               }
@@ -327,7 +329,7 @@ const useAgentCoreApi = (id: string) => {
             // Fallback: treat as single response
             if (isFirstChunk) {
               popMessage();
-              pushMessage('assistant', '');
+              pushMessage('assistant', '', answeredBy);
               isFirstChunk = false;
             }
             processChunk(
@@ -341,7 +343,7 @@ const useAgentCoreApi = (id: string) => {
           // Fallback: if no response stream, stringify the entire response
           if (isFirstChunk) {
             popMessage();
-            pushMessage('assistant', '');
+            pushMessage('assistant', '', answeredBy);
             isFirstChunk = false;
           }
           processChunk(
