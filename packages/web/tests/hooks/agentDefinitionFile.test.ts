@@ -20,6 +20,7 @@ const complete = {
   codeExecutionEnabled: true,
   webSearchEnabled: true,
   documentSearchEnabled: true,
+  memoryEnabled: true,
 };
 
 describe('writing an agent out', () => {
@@ -51,6 +52,7 @@ describe('writing an agent out', () => {
       codeExecutionEnabled: false,
       webSearchEnabled: false,
       documentSearchEnabled: false,
+      memoryEnabled: false,
     });
   });
 });

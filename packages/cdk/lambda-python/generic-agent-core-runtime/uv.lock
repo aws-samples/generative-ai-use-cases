@@ -758,6 +758,7 @@ version = "0.0.1"
 source = { virtual = "." }
 dependencies = [
     { name = "aws-opentelemetry-distro" },
+    { name = "bedrock-agentcore" },
     { name = "boto3" },
     { name = "fastapi" },
     { name = "mcp" },
@@ -776,12 +777,13 @@ lint = [
 [package.metadata]
 requires-dist = [
     { name = "aws-opentelemetry-distro", specifier = ">=0.10.1" },
+    { name = "bedrock-agentcore", specifier = ">=1.21" },
     { name = "boto3", specifier = ">=1.43.127" },
     { name = "fastapi" },
     { name = "mcp" },
     { name = "pydantic" },
     { name = "pyjwt", extras = ["crypto"] },
-    { name = "strands-agents", specifier = ">=1.0" },
+    { name = "strands-agents", specifier = ">=1.46" },
     { name = "strands-agents-tools", extras = ["agent-core-code-interpreter", "agent-core-browser"] },
     { name = "uvicorn" },
 ]
