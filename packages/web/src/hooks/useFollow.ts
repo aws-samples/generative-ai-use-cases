@@ -2,7 +2,7 @@ import { useRef, useEffect, useState } from 'react';
 import useScreen from './useScreen';
 
 const useFollow = () => {
-  const { isAtBottom, scrollToBottom } = useScreen();
+  const { isScrolledUp, scrollToBottom } = useScreen();
 
   // The element that contains the scrollable element
   // The size is expected to be dynamic
@@ -10,8 +10,7 @@ const useFollow = () => {
   const scrollableContainer = useRef<HTMLDivElement>(null);
 
   // Whether to follow or not
-  // If the page is at the bottom, follow
-  // Otherwise (if manually scrolled up), do not follow
+  // Follow until the user scrolls up, and again from the bottom of the page
   const [following, setFollowing] = useState(true);
 
   // Monitor the size change of scrollableContainer
@@ -32,11 +31,11 @@ const useFollow = () => {
     }
   }, [following, scrollToBottom]);
 
-  // If the page is at the bottom, set following to true
   // If manually scrolled up, set following to false
+  // If the page is at the bottom again, set following to true
   useEffect(() => {
-    setFollowing(isAtBottom);
-  }, [isAtBottom, setFollowing]);
+    setFollowing(!isScrolledUp);
+  }, [isScrolledUp, setFollowing]);
 
   return {
     setFollowing,
