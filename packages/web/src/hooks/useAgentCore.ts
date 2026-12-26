@@ -47,6 +47,8 @@ export type InvokeAgentRuntimeParams = {
   webSearchEnabled?: boolean;
   // Search the Knowledge Base (#1870)
   documentSearchEnabled?: boolean;
+  // Browse web pages with AgentCore Browser
+  browserEnabled?: boolean;
 };
 
 const useAgentCore = (id: string) => {
@@ -77,6 +79,7 @@ const useAgentCore = (id: string) => {
     codeExecutionEnabled,
     webSearchEnabled,
     documentSearchEnabled,
+    browserEnabled,
   }: InvokeAgentRuntimeParams) => {
     // Use provided modelId or fall back to current model ID
     const targetModelId = modelId || getModelId();
@@ -133,6 +136,7 @@ const useAgentCore = (id: string) => {
       codeExecutionEnabled,
       webSearchEnabled,
       documentSearchEnabled,
+      browserEnabled,
     };
 
     await postMessage(request);
