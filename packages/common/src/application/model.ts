@@ -263,6 +263,15 @@ export const modelMetadata: Record<string, ModelMetadata> = {
     displayName: 'Claude Opus 4',
     defaultParams: CLAUDE_OPUS_4_DEFAULT_PARAMS,
   },
+  ...withPrefixes('anthropic.claude-opus-5-6', ['global', 'us'], {
+    flags: {
+      ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
+      ...MODEL_FEATURE.CLAUDE_PDF,
+    },
+    displayName: 'Claude Opus 5.6',
+    contextWindow: CONTEXT_1M,
+    defaultParams: CLAUDE_OPUS_5_5_DEFAULT_PARAMS,
+  }),
   ...withPrefixes(
     'anthropic.claude-opus-5-5',
     ['global', 'us', 'eu', 'au', 'jp'],
@@ -1143,6 +1152,7 @@ export const SUPPORTED_CACHE_FIELDS: Record<string, PromptCacheField[]> = {
   'anthropic.claude-haiku-5-5': ['messages', 'system', 'tools'],
   'anthropic.claude-sonnet-5-5': ['messages', 'system', 'tools'],
   'anthropic.claude-sonnet-5': ['messages', 'system', 'tools'],
+  'anthropic.claude-opus-5-6': ['messages', 'system', 'tools'],
   'anthropic.claude-opus-5-5': ['messages', 'system', 'tools'],
   'anthropic.claude-opus-5': ['messages', 'system', 'tools'],
   'anthropic.claude-fable-5-2': ['messages', 'system', 'tools'],

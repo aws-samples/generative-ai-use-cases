@@ -735,6 +735,8 @@ Agent は AgentCore Web Search の API (`InvokeWebSearch`) を直接呼び出す
 
 `agentBuilderWebSearchEnabled` が無効の場合、エージェントビルダーの画面に Web 検索の選択肢は表示されません。組織のポリシーで Web 検索を利用しない場合は、無効のままにしてください。
 
+閉域モード (`closedNetworkMode`) でも、AgentCore の VPC エンドポイント経由で利用できます。
+
 > [!NOTE]
 > Web Search Tool は一部のリージョンでのみ利用可能です。`agentCoreRegion` (未指定の場合は `modelRegion`) が対応リージョンである必要があります。対応リージョンは [Web Search Tool のドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html)を参照してください (2026年11月時点: 東京、バージニア北部、オハイオ、オレゴン、シドニー、アイルランド)。
 
@@ -1028,6 +1030,7 @@ const envs: Record<string, Partial<StackInput>> = {
 "{us|global}.anthropic.claude-opus-4-5-20251101-v1:0",
 "us.anthropic.claude-opus-4-1-20250805-v1:0",
 "us.anthropic.claude-opus-4-20250514-v1:0",
+"{global|us}.anthropic.claude-opus-5-6",
 "{global|us|eu|au|jp}.anthropic.claude-opus-5-5",
 "{global|us|eu|au}.anthropic.claude-opus-5",
 "{global|us|eu|au|jp}.anthropic.claude-haiku-5-5",

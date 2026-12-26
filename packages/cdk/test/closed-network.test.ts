@@ -176,12 +176,46 @@ describe('closedNetworkWarnings', () => {
     );
   });
 
+  // AgentCore Web Search goes through the AgentCore VPC endpoint
+  test('does not list web search among the agent tools that do not work', () => {
+    const message = closedNetworkWarnings(
+      params({ agentBuilderEnabled: true, agentBuilderWebSearchEnabled: true }),
+      'ap-northeast-1'
+    ).find(
+      (w) => w.id === 'genu:closedNetwork:agentCoreInternetTools'
+    )?.message;
+    expect(message).not.toContain('(web search');
+    expect(message).toContain('AgentCore Web Search tool');
+  });
+
+  test('tells that the microphone and the camera need HTTPS', () => {
+    const https = {
+      closedNetworkCertificateArn:
+        'arn:aws:acm:ap-northeast-1:123:certificate/a',
+      closedNetworkDomainName: 'genu.closed',
+    };
+    const hidden = {
+      transcribe: true,
+      meetingMinutes: true,
+      translate: true,
+      videoAnalyzer: true,
+    };
+    expect(ids(params())).toContain('genu:closedNetwork:http');
+    expect(ids(params(https))).not.toContain('genu:closedNetwork:http');
+    expect(ids(params({ hiddenUseCases: hidden }))).not.toContain(
+      'genu:closedNetwork:http'
+    );
+  });
+
   test('is quiet for a configuration that fits closed network mode', () => {
     expect(
       ids(
         params({
           hiddenUseCases: { webContent: true, voiceChat: true },
           closedNetworkCreateTestEnvironment: false,
+          closedNetworkCertificateArn:
+            'arn:aws:acm:ap-northeast-1:123:certificate/a',
+          closedNetworkDomainName: 'genu.closed',
           imageGenerationModelIds: [
             {
               modelId: 'amazon.nova-canvas-v1:0',

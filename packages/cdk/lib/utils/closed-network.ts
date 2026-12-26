@@ -28,6 +28,8 @@ type ClosedNetworkParams = Pick<
   | 'allowedCountryCodes'
   | 'hostName'
   | 'domainName'
+  | 'closedNetworkCertificateArn'
+  | 'closedNetworkDomainName'
   | 'closedNetworkCreateTestEnvironment'
   | 'closedNetworkCreateResolverEndpoint'
 >;
@@ -176,6 +178,19 @@ export const closedNetworkWarnings = (
       'Web Content Extraction can only fetch pages reachable from the closed VPC (for example, intranet pages), not the internet. Set hiddenUseCases.webContent to true if you do not need it.'
     );
   }
+  // Served over HTTP: browsers offer the microphone and the camera only to
+  // pages served over HTTPS
+  if (
+    !(params.closedNetworkCertificateArn && params.closedNetworkDomainName) &&
+    (
+      ['transcribe', 'meetingMinutes', 'translate', 'videoAnalyzer'] as const
+    ).some((useCase) => isVisible(params, useCase))
+  ) {
+    add(
+      'http',
+      'GenU is served over HTTP, where browsers do not allow the microphone and the camera: voice input in the chat, microphone and screen audio input for transcription, and Video Analysis do not work. Set closedNetworkCertificateArn and closedNetworkDomainName to serve it over HTTPS.'
+    );
+  }
   if (params.samlAuthEnabled) {
     add(
       'saml',
@@ -191,7 +206,7 @@ export const closedNetworkWarnings = (
   if (params.agentBuilderEnabled || params.createGenericAgentCoreRuntime) {
     add(
       'agentCoreInternetTools',
-      'AgentCore Runtime runs inside the closed VPC. Tools that need the internet (web search, URL fetch, MCP servers that call external APIs or install packages from npm/PyPI at run time) do not work. MCP servers on your own network and AWS services with VPC endpoints do.'
+      'AgentCore Runtime runs inside the closed VPC. Tools that need the internet (URL fetch, MCP servers that call external APIs or install packages from npm/PyPI at run time) do not work. MCP servers on your own network, AWS services with VPC endpoints, and the AgentCore Web Search tool (agentBuilderWebSearchEnabled) do.'
     );
   }
   if (params.agentBuilderEnabled && params.agentBuilderBrowserEnabled) {
