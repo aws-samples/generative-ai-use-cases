@@ -30,14 +30,12 @@ const useTyping = (typing?: boolean) => {
 
   // The unit of the number of characters to input at a time
   const inputUnit = useMemo(() => {
-    // If typing, change the number of input characters according to the number of remaining characters
-    // The unit of the number of input characters is at most 10 characters
-    if (typing) {
-      return Math.min(Math.floor(remainingTextLength / 10) + 1, 10);
-    } else {
-      // If not typing, input 10 characters at a time (the fastest input)
-      return 10;
-    }
+    // Advance by a tenth of what is left. There is no upper limit: each step
+    // renders the whole text again, so steps take longer as the text grows, and
+    // a fixed limit would make long outputs (e.g. code) fall behind the stream.
+    const unit = Math.floor(remainingTextLength / 10) + 1;
+    // If not typing, the output has ended, so input at least 10 characters
+    return typing ? unit : Math.max(unit, 10);
   }, [typing, remainingTextLength]);
 
   useEffect(() => {
