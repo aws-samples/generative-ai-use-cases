@@ -131,8 +131,11 @@ export const handler = async (
   const cleanHtml = sanitizeHtml(html, {
     // body and html are removed by default, so this option prevents that
     allowedTags: [...sanitizeHtml.defaults.allowedTags, 'body', 'html'],
+    // structuredText puts each td on its own line, but not each th
+    transformTags: { th: 'td' },
   });
-  const root = parse(cleanHtml, {
+  // The parser drops a line break next to a tag, but it keeps a space there
+  const root = parse(cleanHtml.replace(/[\r\n]+/g, ' '), {
     comment: false,
     blockTextElements: {
       script: false,
@@ -141,7 +144,7 @@ export const handler = async (
       pre: false,
     },
   });
-  const text = root?.querySelector('body')?.removeWhitespace().text;
+  const text = root?.querySelector('body')?.structuredText;
 
   return sendJson(response, 200, { text });
 };

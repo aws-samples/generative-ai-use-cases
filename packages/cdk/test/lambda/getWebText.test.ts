@@ -65,6 +65,55 @@ describe('getWebText Lambda handler', () => {
     expect(global.fetch).toHaveBeenCalledWith('https://example.com');
   });
 
+  // Test for the text of blocks, table cells and words next to each other
+  test.each([
+    [
+      'table cells',
+      `<table>
+        <tr><th>Year</th><th>Price</th></tr>
+        <tr><td>2025</td><td>10</td></tr>
+      </table>`,
+      ['Year', 'Price', '2025', '10'],
+    ],
+    [
+      'list items',
+      `<ul>
+        <li>Item 1</li>
+        <li>20 users</li>
+      </ul>`,
+      ['Item 1', '20 users'],
+    ],
+    [
+      'headings and paragraphs',
+      '<h1>Plans</h1><p>From April</p><p>Per user</p>',
+      ['Plans', 'From April', 'Per user'],
+    ],
+    [
+      'inline elements',
+      '<p>A <b>bold</b> <i>word</i> and H<sub>2</sub>O</p>',
+      ['A bold word and H2O'],
+    ],
+    [
+      'inline elements after a line break',
+      `<p>See the
+        <a href="#">guide</a>
+        now</p>`,
+      ['See the guide now'],
+    ],
+  ])('keeps the text of %s apart', async (_, body, lines) => {
+    (global.fetch as jest.Mock).mockImplementation(() =>
+      Promise.resolve({
+        text: () => Promise.resolve(`<html><body>${body}</body></html>`),
+      })
+    );
+
+    const result = await invokeHandler(handler, event('https://example.com'));
+
+    expect(result.statusCode).toBe(200);
+    const text: string = JSON.parse(result.body).text;
+    expect(text.split('\n').map((line) => line.trim())).toEqual(lines);
+  });
+
   // Test for missing URL parameter
   test('returns 400 error when URL parameter is missing', async () => {
     // Execute test
