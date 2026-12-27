@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { ShownMessage } from 'generative-ai-use-cases';
-import { currentDateLine, withCurrentDate } from '../../src/utils/currentDate';
+import {
+  currentDateLine,
+  currentTimeLine,
+  withCurrentDate,
+  withCurrentDateMode,
+} from '../../src/utils/currentDate';
 
 const now = new Date(2026, 10, 7, 8, 30); // 2026-11-07 08:30 local, a Saturday
 
@@ -20,6 +25,25 @@ describe('currentDateLine', () => {
   it('does not include the time, so it changes only once a day', () => {
     const later = new Date(2026, 10, 7, 23, 59);
     expect(currentDateLine(later, 'UTC')).toBe(currentDateLine(now, 'UTC'));
+  });
+});
+
+describe('currentTimeLine', () => {
+  it('formats zero-padded local HH:mm with the available time zone', () => {
+    const earlyMorning = new Date(2026, 10, 7, 8, 5);
+    expect(currentTimeLine(earlyMorning, 'Asia/Tokyo')).toBe(
+      'Current time: 08:05 (Asia/Tokyo).'
+    );
+    const midnight = new Date(2026, 10, 8, 0, 0);
+    expect(currentTimeLine(midnight, 'UTC')).toBe('Current time: 00:00 (UTC).');
+  });
+
+  it('leaves out the time zone when the browser does not report one', () => {
+    const earlyMorning = new Date(2026, 10, 7, 8, 5);
+    expect(currentTimeLine(earlyMorning, '')).toBe('Current time: 08:05.');
+    expect(currentTimeLine(earlyMorning, undefined)).toMatch(
+      /^Current time: 08:05/
+    );
   });
 });
 
@@ -53,5 +77,200 @@ describe('withCurrentDate', () => {
   it('leaves messages without a leading system message unchanged', () => {
     const userOnly: ShownMessage[] = [messages[1]];
     expect(withCurrentDate(userOnly, now)).toEqual(userOnly);
+  });
+});
+
+describe('withCurrentDateMode', () => {
+  it('preserves user whitespace when appending the time', () => {
+    const content = '    return value;  \n';
+    const result = withCurrentDateMode(
+      [{ role: 'user', content }],
+      'datetime',
+      now,
+      'UTC'
+    );
+    expect(result[0].content).toBe(`${content}\n\nCurrent time: 08:30 (UTC).`);
+  });
+
+  const conversation: ShownMessage[] = [
+    { role: 'system', content: 'You are a helpful assistant.' },
+    { role: 'user', content: 'First question' },
+    { role: 'assistant', content: 'First answer' },
+    {
+      role: 'user',
+      content: 'Second question',
+      extraData: [
+        {
+          type: 'image',
+          name: 'photo.png',
+          source: {
+            type: 's3',
+            mediaType: 'image/png',
+            data: 's3://bucket/photo.png',
+          },
+        },
+      ],
+    },
+  ];
+
+  it('leaves every message unchanged in off mode', () => {
+    const result = withCurrentDateMode(conversation, 'off', now, 'Asia/Tokyo');
+    expect(result).toBe(conversation);
+    expect(result[0]).toBe(conversation[0]);
+    expect(result[3]).toBe(conversation[3]);
+    expect(result[0].content).toBe('You are a helpful assistant.');
+    expect(result[3].content).toBe('Second question');
+  });
+
+  it('matches withCurrentDate byte for byte in date mode, with and without time zone', () => {
+    const withZone = withCurrentDateMode(
+      conversation,
+      'date',
+      now,
+      'Asia/Tokyo'
+    );
+    expect(withZone[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday, time zone: Asia/Tokyo)."
+    );
+    expect(withZone[0].content).toBe(
+      withCurrentDate(conversation, now, 'Asia/Tokyo')[0].content
+    );
+    expect(withZone[1]).toBe(conversation[1]);
+    expect(withZone[2]).toBe(conversation[2]);
+    expect(withZone[3]).toBe(conversation[3]);
+
+    const withoutZone = withCurrentDateMode(conversation, 'date', now, '');
+    expect(withoutZone[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday)."
+    );
+    expect(withoutZone[0].content).toBe(
+      withCurrentDate(conversation, now, '')[0].content
+    );
+  });
+
+  it('appends local time exclusively to the latest user message in datetime mode', () => {
+    const earlyMorning = new Date(2026, 10, 7, 8, 5);
+    const result = withCurrentDateMode(
+      conversation,
+      'datetime',
+      earlyMorning,
+      'Asia/Tokyo'
+    );
+
+    expect(result[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday, time zone: Asia/Tokyo)."
+    );
+    // Earlier turns are reused untouched
+    expect(result[1]).toBe(conversation[1]);
+    expect(result[2]).toBe(conversation[2]);
+    // Latest user message gets zero-padded time and keeps attachments/metadata
+    expect(result[3]).not.toBe(conversation[3]);
+    expect(result[3].content).toBe(
+      'Second question\n\nCurrent time: 08:05 (Asia/Tokyo).'
+    );
+    expect(result[3].extraData).toBe(conversation[3].extraData);
+    // Original input is never mutated
+    expect(conversation[0].content).toBe('You are a helpful assistant.');
+    expect(conversation[3].content).toBe('Second question');
+  });
+
+  it('omits the time zone in datetime mode when the browser supplies none', () => {
+    const earlyMorning = new Date(2026, 10, 7, 8, 5);
+    const result = withCurrentDateMode(
+      conversation,
+      'datetime',
+      earlyMorning,
+      ''
+    );
+
+    expect(result[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday)."
+    );
+    expect(result[3].content).toBe('Second question\n\nCurrent time: 08:05.');
+  });
+
+  it('keeps the system prompt identical across minutes on the same day while updating time', () => {
+    const first = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 7, 8, 5),
+      'Asia/Tokyo'
+    );
+    const second = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 7, 8, 42),
+      'Asia/Tokyo'
+    );
+
+    expect(second[0].content).toBe(first[0].content);
+    expect(first[3].content).toBe(
+      'Second question\n\nCurrent time: 08:05 (Asia/Tokyo).'
+    );
+    expect(second[3].content).toBe(
+      'Second question\n\nCurrent time: 08:42 (Asia/Tokyo).'
+    );
+  });
+
+  it('updates both date and weekday when crossing midnight', () => {
+    const beforeMidnight = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 7, 23, 59),
+      'Asia/Tokyo'
+    );
+    const afterMidnight = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 8, 0, 1),
+      'Asia/Tokyo'
+    );
+
+    expect(beforeMidnight[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday, time zone: Asia/Tokyo)."
+    );
+    expect(beforeMidnight[3].content).toBe(
+      'Second question\n\nCurrent time: 23:59 (Asia/Tokyo).'
+    );
+    expect(afterMidnight[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-08 (Sunday, time zone: Asia/Tokyo)."
+    );
+    expect(afterMidnight[3].content).toBe(
+      'Second question\n\nCurrent time: 00:01 (Asia/Tokyo).'
+    );
+  });
+
+  it('does not accumulate annotations when reprocessing the original conversation', () => {
+    const first = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 7, 9, 0),
+      'UTC'
+    );
+    const second = withCurrentDateMode(
+      conversation,
+      'datetime',
+      new Date(2026, 10, 7, 9, 15),
+      'UTC'
+    );
+
+    expect(first[0].content.match(/Today's date is/g)).toHaveLength(1);
+    expect(second[0].content.match(/Today's date is/g)).toHaveLength(1);
+    expect(first[3].content.match(/Current time:/g)).toHaveLength(1);
+    expect(second[3].content.match(/Current time:/g)).toHaveLength(1);
+  });
+
+  it('omits the time annotation safely when no user message exists', () => {
+    const systemOnly: ShownMessage[] = [
+      { role: 'system', content: 'You are a helpful assistant.' },
+      { role: 'assistant', content: 'Hello!' },
+    ];
+    const result = withCurrentDateMode(systemOnly, 'datetime', now, 'UTC');
+
+    expect(result[0].content).toBe(
+      "You are a helpful assistant.\n\nToday's date is 2026-11-07 (Saturday, time zone: UTC)."
+    );
+    expect(result[1]).toBe(systemOnly[1]);
+    expect(withCurrentDateMode([], 'datetime', now, 'UTC')).toEqual([]);
   });
 });
