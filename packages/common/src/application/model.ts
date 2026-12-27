@@ -338,7 +338,7 @@ export const modelMetadata: Record<string, ModelMetadata> = {
       defaultParams: CLAUDE_OPUS_4_6_DEFAULT_PARAMS,
     }
   ),
-  ...withPrefixes('anthropic.claude-sonnet-5-5', ['global', 'us'], {
+  ...withPrefixes('anthropic.claude-sonnet-5-5', ['global', 'us', 'jp'], {
     flags: {
       ...MODEL_FEATURE.TEXT_DOC_IMAGE_ADAPTIVE_THINKING_ALWAYS_ON_NO_SAMPLING,
       ...MODEL_FEATURE.CLAUDE_PDF,
