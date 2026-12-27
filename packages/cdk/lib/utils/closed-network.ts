@@ -257,7 +257,7 @@ export const closedNetworkWarnings = (
     }
     add(
       'vpcEndpoints',
-      `closedNetworkCreateVpcEndpoints=false. Provide these interface endpoints: ${[...endpoints].join(', ')}. Gateway endpoints: S3, DynamoDB.`
+      `closedNetworkCreateVpcEndpoints=false. Provide these interface endpoints: ${[...endpoints].join(', ')}. Gateway endpoints: S3, DynamoDB. AWS service names are listed under "VPC Endpoints Created" in docs/en/CLOSED_NETWORK.md.`
     );
   }
   if (params.closedNetworkCreateTestEnvironment) {

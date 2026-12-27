@@ -66,6 +66,7 @@ describe('closedNetworkCreateVpcEndpoints', () => {
       expect(warning?.message).toContain(
         `interface endpoints: ${expected.join(', ')}. Gateway endpoints: S3, DynamoDB.`
       );
+      expect(warning?.message).toContain('docs/en/CLOSED_NETWORK.md');
     }
   );
 });
