@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   PiPaperPlaneRightFill,
   PiSpinnerGap,
@@ -12,11 +13,20 @@ type Props = BaseProps & {
   onClick: () => void;
   icon?: React.ReactNode;
   canStop?: boolean;
+  'aria-label'?: string;
 };
 
 const ButtonSend: React.FC<Props> = (props) => {
+  const { t } = useTranslation();
+  const label = props.loading
+    ? props.canStop
+      ? t('inputs.stop')
+      : t('common.loading')
+    : (props['aria-label'] ?? t('inputs.send'));
+
   return (
     <button
+      aria-label={label}
       className={`${
         props.className ?? ''
       } flex items-center justify-center rounded-xl p-2 text-xl text-white ${

@@ -283,6 +283,8 @@ common:
   required: Required
   reviewComplete: Review completed
   save: Save
+  scroll_to_bottom: Scroll to bottom
+  scroll_to_top: Scroll to top
   selectUseCase: Select Use Case
   start_over: Start over
   submit: Submit
@@ -702,7 +704,9 @@ inputs:
   attachment: Attachment
   model: Model
   reasoning: Extended thinking
+  send: Send
   setting: Setting
+  stop: Stop
   voice_error_failed: Could not transcribe the recording. Please try again.
   voice_error_micDenied: The microphone is not available. Allow microphone access in your browser.
   voice_error_tooShort: The recording is too short. Please speak a little longer.

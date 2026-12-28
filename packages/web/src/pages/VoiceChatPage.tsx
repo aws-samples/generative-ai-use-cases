@@ -251,6 +251,7 @@ const VoiceChatPage: React.FC = () => {
                   hideReset={true}
                   disabled={inputSystemPrompt === systemPrompt}
                   sendIcon={<PiArrowClockwiseBold />}
+                  sendAriaLabel={t('common.update')}
                   onSend={() => {
                     setSystemPrompt(inputSystemPrompt);
                   }}

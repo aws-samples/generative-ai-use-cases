@@ -211,6 +211,7 @@ const McpChatPage: React.FC = () => {
                 resetDisabled={true}
                 disabled={inputSystemContext === currentSystemContext}
                 sendIcon={<PiArrowClockwiseBold />}
+                sendAriaLabel={t('common.update')}
                 onSend={() => {
                   updateSystemContext(inputSystemContext);
                 }}
