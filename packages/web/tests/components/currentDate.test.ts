@@ -5,6 +5,7 @@ import {
   currentTimeLine,
   withCurrentDate,
   withCurrentDateMode,
+  sentTimeLinesFor,
 } from '../../src/utils/currentDate';
 
 const now = new Date(2026, 10, 7, 8, 30); // 2026-11-07 08:30 local, a Saturday
@@ -272,5 +273,76 @@ describe('withCurrentDateMode', () => {
     );
     expect(result[1]).toBe(systemOnly[1]);
     expect(withCurrentDateMode([], 'datetime', now, 'UTC')).toEqual([]);
+  });
+});
+
+describe('withCurrentDateMode across the requests of one chat', () => {
+  const at = (minute: number) => new Date(2026, 10, 7, 8, minute);
+  const system: ShownMessage = { role: 'system', content: 'Be brief.' };
+  const user = (content: string): ShownMessage => ({ role: 'user', content });
+  const assistant = (content: string): ShownMessage => ({
+    role: 'assistant',
+    content,
+  });
+  const send = (
+    messages: ShownMessage[],
+    minute: number,
+    lines: Map<number, string>,
+    mode: 'off' | 'date' | 'datetime' = 'datetime'
+  ) => withCurrentDateMode(messages, mode, at(minute), 'UTC', lines);
+
+  it('sends earlier messages exactly as before, so the prompt cache matches', () => {
+    const lines = new Map<number, string>();
+    const first = [system, user('one')];
+    const second = [...first, assistant('1'), user('two')];
+    const third = [...second, assistant('2'), user('three')];
+
+    const sentFirst = send(first, 1, lines);
+    const sentSecond = send(second, 2, lines);
+    const sentThird = send(third, 3, lines);
+
+    expect(sentSecond.slice(0, sentFirst.length)).toEqual(sentFirst);
+    expect(sentThird.slice(0, sentSecond.length)).toEqual(sentSecond);
+    expect(sentThird[5].content).toBe('three\n\nCurrent time: 08:03 (UTC).');
+    expect(third[1].content).toBe('one');
+  });
+
+  it('gives an edited or retried message the new time and keeps the earlier ones', () => {
+    const lines = new Map<number, string>();
+    send([system, user('one')], 1, lines);
+    send([system, user('one'), assistant('1'), user('two')], 2, lines);
+    const sent = send(
+      [system, user('one'), assistant('1'), user('two, edited')],
+      5,
+      lines
+    );
+    expect(sent[1].content).toBe('one\n\nCurrent time: 08:01 (UTC).');
+    expect(sent[3].content).toBe('two, edited\n\nCurrent time: 08:05 (UTC).');
+  });
+
+  it('does not carry times from a cleared chat into the next one', () => {
+    const lines = new Map<number, string>();
+    send([system, user('one')], 1, lines);
+    send([system, user('one'), assistant('1'), user('two')], 2, lines);
+
+    // Started over with the time switched off, then switched on again
+    const restarted = [system, user('new')];
+    send(restarted, 10, lines, 'date');
+    const next = [...restarted, assistant('n'), user('new two')];
+    send(next, 11, lines, 'off');
+    const sent = send([...next, assistant('m'), user('last')], 12, lines);
+
+    expect(sent.map((m) => m.content).slice(1)).toEqual([
+      'new',
+      'n',
+      'new two',
+      'm',
+      'last\n\nCurrent time: 08:12 (UTC).',
+    ]);
+  });
+
+  it('keeps the times of each chat apart', () => {
+    expect(sentTimeLinesFor('/chat/a')).toBe(sentTimeLinesFor('/chat/a'));
+    expect(sentTimeLinesFor('/chat/a')).not.toBe(sentTimeLinesFor('/chat/b'));
   });
 });

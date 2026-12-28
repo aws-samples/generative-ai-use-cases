@@ -40,8 +40,8 @@ export const currentDateLine = (
 /**
  * One line telling the model the browser's current local time.
  *
- * Appended only to the latest user message in `datetime` mode so the system
- * prompt stays stable across the day.
+ * Appended to user messages in `datetime` mode, never to the system prompt, so
+ * the system prompt stays stable across the day.
  */
 export const currentTimeLine = (
   now: Date = new Date(),
@@ -54,45 +54,69 @@ export const currentTimeLine = (
   return `Current time: ${time}${zone}.`;
 };
 
+/** The time line sent with each user message, by its index in the chat. */
+export type SentTimeLines = Map<number, string>;
+
+const sentTimeLinesByChat = new Map<string, SentTimeLines>();
+
+/**
+ * The time lines already sent in a chat. Kept outside the page component, like
+ * the chat itself, so they survive moving to another page and back.
+ */
+export const sentTimeLinesFor = (chatKey: string): SentTimeLines => {
+  let lines = sentTimeLinesByChat.get(chatKey);
+  if (!lines) {
+    lines = new Map();
+    sentTimeLinesByChat.set(chatKey, lines);
+  }
+  return lines;
+};
+
 /**
  * Add today's date (and optionally local time) to a request according to mode.
  *
  * Used as `preProcessInput`, so it changes only what is sent to the model:
  * stored messages stay as the user wrote them, and a single `Date` is captured
  * per request so the date and time agree across midnight.
+ *
+ * Prompt caching needs the earlier messages to be sent exactly as before, so
+ * `sentTimeLines` remembers the line each user message went out with and later
+ * requests repeat it. This function updates it: the latest user message gets a
+ * new line, and lines from there on (an edit, a retry or a new chat) are
+ * dropped.
  */
 export const withCurrentDateMode = (
   messages: ShownMessage[],
   mode: CurrentDateMode = DEFAULT_CURRENT_DATE_MODE,
   now: Date = new Date(),
   timeZone: string | undefined = Intl.DateTimeFormat().resolvedOptions()
-    .timeZone
+    .timeZone,
+  sentTimeLines: SentTimeLines = new Map()
 ): ShownMessage[] => {
+  const lastUserIndex = messages.map((m) => m.role).lastIndexOf('user');
+  for (const index of [...sentTimeLines.keys()]) {
+    if (index >= lastUserIndex) {
+      sentTimeLines.delete(index);
+    }
+  }
+
   if (mode === 'off') {
     return messages;
   }
 
   const hasLeadingSystem = messages.length > 0 && messages[0].role === 'system';
+  const addsTime = mode === 'datetime' && lastUserIndex !== -1;
 
-  let lastUserIndex = -1;
-  if (mode === 'datetime') {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].role === 'user') {
-        lastUserIndex = i;
-        break;
-      }
-    }
-  }
-
-  if (!hasLeadingSystem && lastUserIndex === -1) {
+  if (!hasLeadingSystem && !addsTime) {
     return messages;
   }
 
   const dateLine = hasLeadingSystem
     ? currentDateLine(now, timeZone)
     : undefined;
-  const timeLine =
-    lastUserIndex !== -1 ? currentTimeLine(now, timeZone) : undefined;
+  if (addsTime) {
+    sentTimeLines.set(lastUserIndex, currentTimeLine(now, timeZone));
+  }
 
   return messages.map((message, i) => {
     if (i === 0 && dateLine !== undefined) {
@@ -101,7 +125,9 @@ export const withCurrentDateMode = (
         content: appendLine(message.content.trim(), dateLine),
       };
     }
-    if (i === lastUserIndex && timeLine !== undefined) {
+    const timeLine =
+      addsTime && message.role === 'user' ? sentTimeLines.get(i) : undefined;
+    if (timeLine !== undefined) {
       return {
         ...message,
         content: appendLine(message.content, timeLine),

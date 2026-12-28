@@ -39,7 +39,7 @@ import { modelMetadata } from '@generative-ai-use-cases/common';
 import ContextGauge from '../components/ContextGauge';
 import { contextUsage } from '../utils/contextUsage';
 import { getPrompter } from '../prompts';
-import { withCurrentDateMode } from '../utils/currentDate';
+import { sentTimeLinesFor, withCurrentDateMode } from '../utils/currentDate';
 import queryString from 'query-string';
 import useFiles from '../hooks/useFiles';
 import { effortLabel } from '../utils/reasoningEffort';
@@ -202,8 +202,14 @@ const ChatPage: React.FC = () => {
   const [currentDateMode, setCurrentDateMode] = useCurrentDateMode();
   const preProcessInput = useCallback(
     (messages: ShownMessage[]) =>
-      withCurrentDateMode(messages, currentDateMode),
-    [currentDateMode]
+      withCurrentDateMode(
+        messages,
+        currentDateMode,
+        undefined,
+        undefined,
+        sentTimeLinesFor(pathname)
+      ),
+    [currentDateMode, pathname]
   );
   // Start from the reasoning settings the user last chose (#923). The effect
   // below still adapts the type to the selected model's capabilities.
