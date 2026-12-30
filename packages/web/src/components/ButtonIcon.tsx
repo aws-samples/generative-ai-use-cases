@@ -9,6 +9,8 @@ type Props = BaseProps & {
   children: React.ReactNode;
   title?: string;
   'aria-label'?: string;
+  // For a button that turns something on and off, such as a favorite
+  'aria-pressed'?: boolean;
 };
 
 const ButtonIcon: React.FC<Props> = (props) => {
@@ -29,6 +31,7 @@ const ButtonIcon: React.FC<Props> = (props) => {
       }`}
       onClick={onClick}
       aria-label={props['aria-label']}
+      aria-pressed={props['aria-pressed']}
       disabled={props.disabled}
       title={props.title}>
       {props.loading ? (

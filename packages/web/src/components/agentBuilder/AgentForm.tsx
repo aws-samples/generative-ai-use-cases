@@ -380,7 +380,9 @@ const AgentForm: React.FC<AgentFormProps> = ({
               <PiArrowsOut />
             </ButtonIcon>
             {isGenerating ? (
-              <ButtonIcon onClick={handleCancelGeneration}>
+              <ButtonIcon
+                onClick={handleCancelGeneration}
+                aria-label={t('inputs.stop')}>
                 <PiStop className="text-red-500" />
               </ButtonIcon>
             ) : (

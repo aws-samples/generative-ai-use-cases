@@ -612,7 +612,8 @@ const UseCaseBuilderEditPage: React.FC = () => {
               <div className="absolute right-3 top-5">
                 <ButtonIcon
                   className="hover:text-aws-smile text-gray-600"
-                  onClick={handleImportClick}>
+                  onClick={handleImportClick}
+                  aria-label={t('common.import')}>
                   <PiDownloadSimple className="text-lg" />
                 </ButtonIcon>
               </div>
@@ -680,6 +681,9 @@ const UseCaseBuilderEditPage: React.FC = () => {
                           />
                           <ButtonIcon
                             className="absolute -right-1 -top-1 h-6 w-6"
+                            aria-label={t(
+                              'useCaseBuilder.remove_input_example'
+                            )}
                             onClick={() => {
                               removeInputExample(idx);
                             }}>
