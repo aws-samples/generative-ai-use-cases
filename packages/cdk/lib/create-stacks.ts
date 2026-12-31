@@ -105,6 +105,9 @@ export const createStacks = (app: cdk.App, params: ProcessedStackInput) => {
       })
     : null;
 
+  // The same guardrail as the chat, created in modelRegion
+  const agentCoreGuardrailIdentifier = guardrailStack?.guardrailIdentifier;
+
   // Agent Core Runtime (always create if either feature is enabled)
   const agentCoreStack =
     params.createGenericAgentCoreRuntime || params.agentBuilderEnabled
@@ -116,6 +119,9 @@ export const createStacks = (app: cdk.App, params: ProcessedStackInput) => {
           params: params,
           vpc: closedNetworkStack?.closedVpc.vpc,
           subnets: closedNetworkStack?.closedVpc.subnets,
+          guardrailIdentifier: agentCoreGuardrailIdentifier,
+          // The guardrail is in modelRegion, which can differ from agentCoreRegion
+          crossRegionReferences: !!agentCoreGuardrailIdentifier,
         })
       : null;
 
