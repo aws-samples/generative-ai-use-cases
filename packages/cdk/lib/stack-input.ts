@@ -261,6 +261,7 @@ const baseStackInputSchema = z.object({
   closedNetworkVpcIpv4Cidr: z.string().default('10.0.0.0/16'),
   closedNetworkVpcId: z.string().nullish(),
   closedNetworkSubnetIds: z.array(z.string()).nullish(),
+  closedNetworkCreateVpcEndpoints: z.boolean().default(true),
   closedNetworkVpcEndpointAzs: z.array(z.string()).nullish(),
   closedNetworkApiGatewayVpcEndpointIds: z.array(z.string()).nullish(),
   closedNetworkCertificateArn: z.string().nullish(),
@@ -273,8 +274,33 @@ const baseStackInputSchema = z.object({
   closedNetworkCreateResolverEndpoint: z.boolean().default(true),
 });
 
+const validateApiGatewayEndpoints = (
+  data: Pick<
+    z.infer<typeof baseStackInputSchema>,
+    | 'closedNetworkMode'
+    | 'closedNetworkCreateVpcEndpoints'
+    | 'closedNetworkApiGatewayVpcEndpointIds'
+  >,
+  ctx: z.RefinementCtx
+) => {
+  const ids = data.closedNetworkApiGatewayVpcEndpointIds;
+  if (
+    data.closedNetworkMode &&
+    !data.closedNetworkCreateVpcEndpoints &&
+    (!ids?.length || ids.some((id) => !id.trim()))
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      message:
+        'Set closedNetworkApiGatewayVpcEndpointIds to one or more nonblank endpoint IDs when closedNetworkCreateVpcEndpoints=false in closed network mode',
+      path: ['closedNetworkApiGatewayVpcEndpointIds'],
+    });
+  }
+};
+
 // Common Validator with refine
 export const stackInputSchema = baseStackInputSchema
+  .superRefine(validateApiGatewayEndpoints)
   .refine(
     (data) => {
       // If searchApiKey is provided, searchEngine must also be provided
@@ -349,49 +375,51 @@ export const stackInputSchema = baseStackInputSchema
   });
 
 // schema after conversion
-export const processedStackInputSchema = baseStackInputSchema.extend({
-  modelIds: z.array(
-    z.object({
-      modelId: z.string(),
-      region: z.string(),
-    })
-  ),
-  imageGenerationModelIds: z.array(
-    z.object({
-      modelId: z.string(),
-      region: z.string(),
-    })
-  ),
-  videoGenerationModelIds: z.array(
-    z.object({
-      modelId: z.string(),
-      region: z.string(),
-    })
-  ),
-  speechToSpeechModelIds: z.array(
-    z.object({
-      modelId: z.string(),
-      region: z.string(),
-    })
-  ),
-  endpointNames: z.array(
-    z.object({
-      modelId: z.string(),
-      region: z.string(),
-    })
-  ),
-  // Processed agentCoreRegion (null -> modelRegion)
-  agentCoreRegion: z.string(),
-  // Computed from VPC configuration (computed in parameter.ts)
-  isAgentCoreNetworkPrivate: z.boolean().optional(),
-  // Branding configuration
-  brandingConfig: z
-    .object({
-      logoPath: z.string().optional(),
-      title: z.string().optional(),
-    })
-    .optional(),
-});
+export const processedStackInputSchema = baseStackInputSchema
+  .extend({
+    modelIds: z.array(
+      z.object({
+        modelId: z.string(),
+        region: z.string(),
+      })
+    ),
+    imageGenerationModelIds: z.array(
+      z.object({
+        modelId: z.string(),
+        region: z.string(),
+      })
+    ),
+    videoGenerationModelIds: z.array(
+      z.object({
+        modelId: z.string(),
+        region: z.string(),
+      })
+    ),
+    speechToSpeechModelIds: z.array(
+      z.object({
+        modelId: z.string(),
+        region: z.string(),
+      })
+    ),
+    endpointNames: z.array(
+      z.object({
+        modelId: z.string(),
+        region: z.string(),
+      })
+    ),
+    // Processed agentCoreRegion (null -> modelRegion)
+    agentCoreRegion: z.string(),
+    // Computed from VPC configuration (computed in parameter.ts)
+    isAgentCoreNetworkPrivate: z.boolean().optional(),
+    // Branding configuration
+    brandingConfig: z
+      .object({
+        logoPath: z.string().optional(),
+        title: z.string().optional(),
+      })
+      .optional(),
+  })
+  .superRefine(validateApiGatewayEndpoints);
 
 export type StackInput = z.infer<typeof stackInputSchema>;
 export type ProcessedStackInput = z.infer<typeof processedStackInputSchema>;

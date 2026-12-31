@@ -759,14 +759,16 @@ export class Api extends Construct {
       endpointConfiguration: vpc
         ? {
             types: [EndpointType.PRIVATE],
-            vpcEndpoints: [apiGatewayVpcEndpoint!],
+            ...(apiGatewayVpcEndpoint
+              ? { vpcEndpoints: [apiGatewayVpcEndpoint] }
+              : {}),
           }
         : undefined,
     });
 
     if (vpc) {
       api.grantInvokeFromVpcEndpointsOnly([
-        apiGatewayVpcEndpoint!,
+        ...(apiGatewayVpcEndpoint ? [apiGatewayVpcEndpoint] : []),
         ...(additionalApiGatewayVpcEndpoints ?? []),
       ]);
     }
