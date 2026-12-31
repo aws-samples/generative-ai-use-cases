@@ -188,9 +188,11 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 
   const handleResetChat = useCallback(() => {
     clearChat();
+    // Clearing goes back to the default system prompt: put the agent's back
+    updateSystemContext(agentSystemPrompt(agent));
     setChatContent('');
     clearFiles();
-  }, [clearChat, clearFiles]);
+  }, [clearChat, updateSystemContext, agent, clearFiles]);
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
