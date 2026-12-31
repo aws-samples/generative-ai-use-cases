@@ -192,10 +192,24 @@ const useChatApi = () => {
       );
       const events = res.EventStream!;
 
+      // A network chunk can end inside a character or a JSON line. One
+      // decoder for the whole response keeps the bytes of a split character
+      // until the rest arrives, and only whole lines are passed on, so the
+      // callers can parse every line they get.
+      const decoder = new TextDecoder('utf-8');
+      let pending = '';
+
       for await (const event of events) {
         if (event.PayloadChunk) {
           if (decode) {
-            yield new TextDecoder('utf-8').decode(event.PayloadChunk.Payload);
+            pending += decoder.decode(event.PayloadChunk.Payload, {
+              stream: true,
+            });
+            const end = pending.lastIndexOf('\n') + 1;
+            if (end > 0) {
+              yield pending.slice(0, end);
+              pending = pending.slice(end);
+            }
           } else {
             yield event.PayloadChunk.Payload;
           }
@@ -203,6 +217,13 @@ const useChatApi = () => {
 
         if (event.InvokeComplete) {
           break;
+        }
+      }
+
+      if (decode) {
+        pending += decoder.decode();
+        if (pending) {
+          yield pending;
         }
       }
     },
