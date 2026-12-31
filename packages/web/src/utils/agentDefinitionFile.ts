@@ -17,6 +17,7 @@ export type PortableAgent = {
   codeExecutionEnabled: boolean;
   webSearchEnabled: boolean;
   documentSearchEnabled: boolean;
+  memoryEnabled: boolean;
 };
 
 export const toPortableAgent = (
@@ -30,6 +31,7 @@ export const toPortableAgent = (
   codeExecutionEnabled: !!agent.codeExecutionEnabled,
   webSearchEnabled: !!agent.webSearchEnabled,
   documentSearchEnabled: !!agent.documentSearchEnabled,
+  memoryEnabled: !!agent.memoryEnabled,
 });
 
 /**
@@ -64,6 +66,7 @@ export const fromPortableAgent = (parsed: unknown): PortableAgent => {
     // Files written before web search existed have no such field: off.
     webSearchEnabled: raw.webSearchEnabled === true,
     documentSearchEnabled: raw.documentSearchEnabled === true,
+    memoryEnabled: raw.memoryEnabled === true,
   };
 };
 
