@@ -202,6 +202,11 @@ chat:
     By creating a link, you will share the conversation history with all users
     who can log in to this application.
   create_system_prompt: Create System Prompt
+  current_date_mode: Current date and time
+  current_date_mode_date: Date only
+  current_date_mode_datetime: Date and time
+  current_date_mode_help: "Include the browser's local date and time in requests. The date-and-time option uses the browser's local clock when each message is sent."
+  current_date_mode_off: Off
   delete_chat_confirmation: Are you sure you want to delete the chat "{{title}}"?
   delete_confirmation: Delete Confirmation
   delete_link: Delete Link

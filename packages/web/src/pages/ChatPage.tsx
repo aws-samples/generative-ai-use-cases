@@ -23,7 +23,9 @@ import ScrollTopBottom from '../components/ScrollTopBottom';
 import useFollow from '../hooks/useFollow';
 import useChatPreferences, {
   pickInitialModelId,
+  sanitizeCurrentDateMode,
   sanitizeReasoningConfig,
+  useCurrentDateMode,
 } from '../hooks/useChatPreferences';
 import useDropOverlay from '../hooks/useDropOverlay';
 import usePreventNavigation from '../hooks/usePreventNavigation';
@@ -37,13 +39,14 @@ import { modelMetadata } from '@generative-ai-use-cases/common';
 import ContextGauge from '../components/ContextGauge';
 import { contextUsage } from '../utils/contextUsage';
 import { getPrompter } from '../prompts';
-import { withCurrentDate } from '../utils/currentDate';
+import { sentTimeLinesFor, withCurrentDateMode } from '../utils/currentDate';
 import queryString from 'query-string';
 import useFiles from '../hooks/useFiles';
 import { effortLabel } from '../utils/reasoningEffort';
 import {
   AdditionalModelRequestFields,
   FileLimit,
+  ShownMessage,
   SystemContext,
 } from 'generative-ai-use-cases';
 import ModelParameters from '../components/ModelParameters';
@@ -196,6 +199,18 @@ const ChatPage: React.FC = () => {
     setModelId: saveModelId,
     setReasoningConfig: saveReasoningConfig,
   } = useChatPreferences();
+  const [currentDateMode, setCurrentDateMode] = useCurrentDateMode();
+  const preProcessInput = useCallback(
+    (messages: ShownMessage[]) =>
+      withCurrentDateMode(
+        messages,
+        currentDateMode,
+        undefined,
+        undefined,
+        sentTimeLinesFor(pathname)
+      ),
+    [currentDateMode, pathname]
+  );
   // Start from the reasoning settings the user last chose (#923). The effect
   // below still adapts the type to the selected model's capabilities.
   const [overrideModelParameters, setOverrideModelParameters] =
@@ -278,10 +293,6 @@ const ChatPage: React.FC = () => {
       overrideModelParameters.reasoningConfig.type === 'adaptive'
     );
   }, [overrideModelParameters]);
-  // Currently, the settings modal is only used with the reasoning option
-  const setting = useMemo(() => {
-    return reasoning;
-  }, [reasoning]);
 
   // Whether reasoning was force-enabled by an always-on model while the
   // user had it disabled, so the disabled state can be restored later
@@ -394,7 +405,7 @@ const ChatPage: React.FC = () => {
     const success = await postChat(
       prompter.chatPrompt({ content: savedContent }),
       false,
-      withCurrentDate,
+      preProcessInput,
       undefined,
       undefined,
       fileUpload ? uploadedFiles : undefined,
@@ -418,12 +429,13 @@ const ChatPage: React.FC = () => {
     setFollowing,
     overrideModelParameters,
     uploadedFiles,
+    preProcessInput,
   ]);
 
   const onRetry = useCallback(() => {
     retryGeneration(
       undefined,
-      withCurrentDate,
+      preProcessInput,
       undefined,
       undefined,
       undefined,
@@ -433,13 +445,13 @@ const ChatPage: React.FC = () => {
       base64Cache,
       overrideModelParameters
     );
-  }, [retryGeneration, base64Cache, overrideModelParameters]);
+  }, [retryGeneration, preProcessInput, base64Cache, overrideModelParameters]);
 
   // Ask for the rest of a response that stopped at the output token limit
   const onContinue = useCallback(() => {
     continueGeneration(
       undefined,
-      withCurrentDate,
+      preProcessInput,
       undefined,
       undefined,
       undefined,
@@ -449,7 +461,12 @@ const ChatPage: React.FC = () => {
       base64Cache,
       overrideModelParameters
     );
-  }, [continueGeneration, base64Cache, overrideModelParameters]);
+  }, [
+    continueGeneration,
+    preProcessInput,
+    base64Cache,
+    overrideModelParameters,
+  ]);
 
   const onReset = useCallback(() => {
     clear();
@@ -476,7 +493,7 @@ const ChatPage: React.FC = () => {
       editChat(
         modifiedPrompt,
         false,
-        withCurrentDate,
+        preProcessInput,
         undefined,
         undefined,
         undefined,
@@ -487,7 +504,13 @@ const ChatPage: React.FC = () => {
         overrideModelParameters
       );
     },
-    [editChat, base64Cache, setFollowing, overrideModelParameters]
+    [
+      editChat,
+      preProcessInput,
+      base64Cache,
+      setFollowing,
+      overrideModelParameters,
+    ]
   );
 
   const [creatingShareId, setCreatingShareId] = useState(false);
@@ -863,9 +886,9 @@ const ChatPage: React.FC = () => {
             modelId={modelId}
             onModelChange={onChangeModel}
             modelOptions={modelOptions}
-            setting={setting}
+            setting={true}
             settingLabel={
-              setting &&
+              reasoning &&
               adaptiveThinking &&
               overrideModelParameters.reasoningConfig.type !== 'disabled'
                 ? effortLabel(overrideModelParameters.reasoningConfig.effort)
@@ -952,15 +975,36 @@ const ChatPage: React.FC = () => {
           setShowSetting(false);
         }}
         title={t('chat.advanced_options')}>
-        {setting && (
-          <div className="">
+        <div className="space-y-4">
+          {reasoning && (
             <ModelParameters
               modelFeatureFlags={MODELS.getModelMetadata(modelId).flags}
               overrideModelParameters={overrideModelParameters}
               setOverrideModelParameters={setAndRememberModelParameters}
             />
+          )}
+          <div>
+            <label htmlFor="chat-current-date-mode" className="mb-2 block">
+              {t('chat.current_date_mode')}
+            </label>
+            <select
+              id="chat-current-date-mode"
+              className="w-full rounded border border-gray-300 p-2 dark:border-gray-600 dark:bg-gray-800"
+              value={currentDateMode}
+              onChange={(e) =>
+                setCurrentDateMode(sanitizeCurrentDateMode(e.target.value))
+              }>
+              <option value="off">{t('chat.current_date_mode_off')}</option>
+              <option value="date">{t('chat.current_date_mode_date')}</option>
+              <option value="datetime">
+                {t('chat.current_date_mode_datetime')}
+              </option>
+            </select>
+            <p className="mt-1 text-xs text-gray-500">
+              {t('chat.current_date_mode_help')}
+            </p>
           </div>
-        )}
+        </div>
         <div className="mt-4 flex justify-end">
           <Button
             onClick={() => {

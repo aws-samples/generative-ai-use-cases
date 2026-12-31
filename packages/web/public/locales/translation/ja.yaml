@@ -192,6 +192,11 @@ chat:
   create_link: リンクの作成
   create_link_message: リンクを作成することで、このアプリケーションにログイン可能な全ユーザーに対して会話履歴を公開します。
   create_system_prompt: システムプロンプトの作成
+  current_date_mode: 現在の日時
+  current_date_mode_date: 日付のみ
+  current_date_mode_datetime: 日付と時刻
+  current_date_mode_help: 送信するリクエストにブラウザの現在の日時を含めます。「日付と時刻」では、各メッセージの送信時点のブラウザのローカル時刻を使用します。
+  current_date_mode_off: 含めない
   delete_chat_confirmation: チャット「{{title}}」を削除しますか？
   delete_confirmation: 削除確認
   delete_link: リンクの削除
