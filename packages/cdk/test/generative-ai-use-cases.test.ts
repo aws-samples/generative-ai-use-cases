@@ -444,6 +444,74 @@ describe('GenerativeAiUseCases', () => {
     }
   );
 
+  test('NextGen creates a collection group that scales to zero', () => {
+    const app = new cdk.App();
+    const params = processedStackInputSchema.parse({
+      ...stackInput,
+      ragKnowledgeBaseEnabled: true,
+      ragKnowledgeBaseOpenSearchGeneration: 'nextgen',
+    });
+    const { ragKnowledgeBaseStack } = createStacks(app, params);
+    if (!ragKnowledgeBaseStack) {
+      throw new Error('Stack was not created');
+    }
+    const template = Template.fromStack(ragKnowledgeBaseStack);
+
+    template.hasResourceProperties(
+      'AWS::OpenSearchServerless::CollectionGroup',
+      {
+        Generation: 'NEXTGEN',
+        StandbyReplicas: 'ENABLED',
+        CapacityLimits: Match.objectLike({
+          MinIndexingCapacityInOcu: 0,
+          MinSearchCapacityInOcu: 0,
+        }),
+      }
+    );
+    template.hasResourceProperties('AWS::OpenSearchServerless::Collection', {
+      CollectionGroupName: Match.anyValue(),
+      StandbyReplicas: Match.absent(),
+    });
+    template.hasResourceProperties('Custom::OssIndex', {
+      generation: 'nextgen',
+    });
+  });
+
+  test('classic creates no collection group', () => {
+    const app = new cdk.App();
+    const params = processedStackInputSchema.parse({
+      ...stackInput,
+      ragKnowledgeBaseEnabled: true,
+    });
+    const { ragKnowledgeBaseStack } = createStacks(app, params);
+    if (!ragKnowledgeBaseStack) {
+      throw new Error('Stack was not created');
+    }
+    Template.fromStack(ragKnowledgeBaseStack).resourceCountIs(
+      'AWS::OpenSearchServerless::CollectionGroup',
+      0
+    );
+  });
+
+  test('NextGen rejects other vector stores and binary vectors', () => {
+    expect(() =>
+      stackInputSchema.parse({
+        ...stackInput,
+        ragKnowledgeBaseEnabled: true,
+        ragKnowledgeBaseStorageType: 's3vectors',
+        ragKnowledgeBaseOpenSearchGeneration: 'nextgen',
+      })
+    ).toThrow(/ragKnowledgeBaseOpenSearchGeneration=nextgen/);
+    expect(() =>
+      stackInputSchema.parse({
+        ...stackInput,
+        ragKnowledgeBaseEnabled: true,
+        ragKnowledgeBaseBinaryVector: true,
+        ragKnowledgeBaseOpenSearchGeneration: 'nextgen',
+      })
+    ).toThrow(/ragKnowledgeBaseBinaryVector/);
+  });
+
   test('a managed knowledge base needs no vector store', () => {
     const app = new cdk.App();
     const params = processedStackInputSchema.parse({
