@@ -195,4 +195,5 @@ export type AgentCoreRuntimeRequest = {
   codeExecutionEnabled?: boolean; // Code execution setting
   webSearchEnabled?: boolean; // Web search setting
   documentSearchEnabled?: boolean; // Document search setting (#1870)
+  agentName?: string; // The Agent Builder agent that answers, kept on its answer
 };
