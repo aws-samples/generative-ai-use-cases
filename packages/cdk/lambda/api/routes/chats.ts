@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { handler as createChatHandler } from '../../createChat';
 import { handler as listChatsHandler } from '../../listChats';
+import { handler as searchChatsHandler } from '../../searchChats';
 import { handler as findChatByIdHandler } from '../../findChatById';
 import { handler as deleteChatHandler } from '../../deleteChat';
 import { handler as updateTitleHandler } from '../../updateTitle';
@@ -15,6 +16,7 @@ export const router = Router();
 
 router.post('/', route(createChatHandler));
 router.get('/', route(listChatsHandler));
+router.post('/search', route(searchChatsHandler));
 // Before '/:chatId', which would take 'pinned' as a chat id
 router.get('/pinned', route(listPinnedChatsHandler));
 router.get('/:chatId', route(findChatByIdHandler));

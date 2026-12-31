@@ -80,6 +80,11 @@ chat:
   save: 저장
   saved_system_prompts: 저장된 시스템 프롬프트
   search_by_title: 제목으로 검색
+  search_history_content: 제목과 메시지 검색
+  search_history_empty: 일치하는 채팅이 없습니다
+  search_history_error: 채팅 기록을 검색할 수 없습니다. 다시 시도하세요.
+  search_history_more: 이전 채팅 더 검색
+  search_history_retry: 다시 시도
   set_default_system_prompt: 새 채팅을 이 시스템 프롬프트로 시작
   settings: 설정
   share: 공유

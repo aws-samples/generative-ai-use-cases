@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { BaseProps } from '../@types/common';
 import useChatList from '../hooks/useChatList';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -19,18 +25,75 @@ type Props = BaseProps & {
 
 const ChatList: React.FC<Props> = (props) => {
   const { t, i18n } = useTranslation();
+  const searching = props.searchWords.length > 0;
+  const [searchEnabled, setSearchEnabled] = useState(false);
   const {
     chats,
     pinnedChats,
     setChatPinned,
     loading,
+    isValidating,
+    error,
+    size,
+    setSize,
+    mutate,
     deleteChat,
     updateChatTitle,
     canLoadMore,
     loadMore,
-  } = useChatList();
+  } = useChatList(!searching);
   const { chatId } = useParams();
   const navigate = useNavigate();
+  const browsingSize = useRef(size);
+  const expandedForSearch = useRef(false);
+
+  useEffect(() => {
+    if (!searching) browsingSize.current = size;
+  }, [searching, size]);
+
+  useEffect(() => {
+    if (!searching) return;
+
+    // Restore the browsing list on exit. SWR retains individual pages in its cache.
+    const previousSize = browsingSize.current;
+    return () => {
+      if (expandedForSearch.current) {
+        expandedForSearch.current = false;
+        void setSize(previousSize);
+      }
+    };
+  }, [searching, setSize]);
+
+  useEffect(() => {
+    if (!searching) {
+      setSearchEnabled(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setSearchEnabled(true), 250);
+    return () => window.clearTimeout(timer);
+  }, [searching]);
+
+  useEffect(() => {
+    if (
+      searching &&
+      searchEnabled &&
+      canLoadMore &&
+      !loading &&
+      !isValidating &&
+      !error
+    ) {
+      expandedForSearch.current = true;
+      loadMore();
+    }
+  }, [
+    searching,
+    searchEnabled,
+    canLoadMore,
+    loading,
+    isValidating,
+    error,
+    loadMore,
+  ]);
 
   const onDelete = useCallback(
     async (_chatId: string) => {
@@ -182,7 +245,7 @@ const ChatList: React.FC<Props> = (props) => {
             })}
           </React.Fragment>
         ))}
-        {canLoadMore && !loading && (
+        {!searching && !error && canLoadMore && !loading && (
           <div className="my-2 flex w-full justify-center">
             <button
               className="hover:underline"
@@ -193,7 +256,37 @@ const ChatList: React.FC<Props> = (props) => {
             </button>
           </div>
         )}
-        {loading &&
+        {error && (
+          <div className="my-2 px-2">
+            <p role="alert">
+              {t(searching ? 'chat.search_history_error' : 'common.error')}
+            </p>
+            <button
+              type="button"
+              className="hover:underline"
+              onClick={() => void mutate()}>
+              {t('chat.search_history_retry')}
+            </button>
+          </div>
+        )}
+        {searching && !error && (canLoadMore || loading || isValidating) && (
+          <p className="my-2 px-2" role="status">
+            {t('common.loading')}
+          </p>
+        )}
+        {searching &&
+          !error &&
+          !canLoadMore &&
+          !loading &&
+          !isValidating &&
+          searchedPinnedChats.length === 0 &&
+          searchedChats.length === 0 && (
+            <p className="my-2 px-2" role="status">
+              {t('chat.search_history_empty')}
+            </p>
+          )}
+        {!searching &&
+          loading &&
           new Array(10)
             .fill('')
             .map((_, idx) => (

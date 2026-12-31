@@ -97,7 +97,10 @@ const ChatListItem: React.FC<Props> = (props) => {
   const highlightText = useCallback((text: string, words: string[]) => {
     if (words.length === 0) return text;
 
-    const regex = new RegExp(`(${words.join('|')})`, 'gi');
+    const escapedWords = words.map((word) =>
+      word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    );
+    const regex = new RegExp(`(${escapedWords.join('|')})`, 'gi');
     return text.split(regex).map((part, i) => {
       if (words.some((word) => part.toLowerCase() === word.toLowerCase())) {
         return (

@@ -154,7 +154,8 @@ export const findSystemContextById = async (
 
 export const listChats = async (
   _userId: string,
-  _exclusiveStartKey?: string
+  _exclusiveStartKey?: string,
+  limit = 100
 ): Promise<ListChatsResponse> => {
   const exclusiveStartKey = _exclusiveStartKey
     ? JSON.parse(Buffer.from(_exclusiveStartKey, 'base64').toString())
@@ -171,7 +172,7 @@ export const listChats = async (
         ':id': userId,
       },
       ScanIndexForward: false,
-      Limit: 100, // Return the list of chats in 100 items at a time
+      Limit: limit,
       ExclusiveStartKey: exclusiveStartKey,
     })
   );
@@ -229,31 +230,35 @@ export const createSystemContext = async (
   return item;
 };
 
+export const listMessagePage = async (
+  chatId: string,
+  exclusiveStartKey?: Record<string, unknown>
+) => {
+  const res = await dynamoDbDocument.send(
+    new QueryCommand({
+      TableName: TABLE_NAME,
+      KeyConditionExpression: '#id = :id',
+      ExpressionAttributeNames: { '#id': 'id' },
+      ExpressionAttributeValues: { ':id': `chat#${chatId}` },
+      ExclusiveStartKey: exclusiveStartKey,
+    })
+  );
+  return {
+    messages: (res.Items ?? []) as RecordedMessage[],
+    lastEvaluatedKey: res.LastEvaluatedKey,
+  };
+};
+
 export const listMessages = async (
-  _chatId: string
+  chatId: string
 ): Promise<RecordedMessage[]> => {
-  const chatId = `chat#${_chatId}`;
   const items: RecordedMessage[] = [];
   let exclusiveStartKey: Record<string, unknown> | undefined;
-  // A query page stops at 1 MB, so long chats take several pages.
   do {
-    const res = await dynamoDbDocument.send(
-      new QueryCommand({
-        TableName: TABLE_NAME,
-        KeyConditionExpression: '#id = :id',
-        ExpressionAttributeNames: {
-          '#id': 'id',
-        },
-        ExpressionAttributeValues: {
-          ':id': chatId,
-        },
-        ExclusiveStartKey: exclusiveStartKey,
-      })
-    );
-    items.push(...((res.Items ?? []) as RecordedMessage[]));
-    exclusiveStartKey = res.LastEvaluatedKey;
+    const page = await listMessagePage(chatId, exclusiveStartKey);
+    items.push(...page.messages);
+    exclusiveStartKey = page.lastEvaluatedKey;
   } while (exclusiveStartKey);
-
   return items;
 };
 

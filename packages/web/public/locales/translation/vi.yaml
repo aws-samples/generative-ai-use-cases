@@ -69,6 +69,11 @@ chat:
   save: Lưu
   saved_system_prompts: System prompt đã lưu
   search_by_title: Tìm kiếm theo tiêu đề
+  search_history_content: Tìm theo tiêu đề và tin nhắn
+  search_history_empty: Không có cuộc trò chuyện phù hợp
+  search_history_error: Không thể tìm kiếm lịch sử trò chuyện. Vui lòng thử lại.
+  search_history_more: Tìm các cuộc trò chuyện cũ hơn
+  search_history_retry: Thử lại
   set_default_system_prompt: Bắt đầu cuộc trò chuyện mới với system prompt này
   settings: Cài đặt
   share: Chia sẻ

@@ -67,6 +67,11 @@ chat:
   save: 保存
   saved_system_prompts: 已保存的系统提示
   search_by_title: 按标题搜索
+  search_history_content: 搜索标题和消息
+  search_history_empty: 没有匹配的聊天
+  search_history_error: 无法搜索聊天记录。请重试。
+  search_history_more: 搜索更早的聊天
+  search_history_retry: 重试
   set_default_system_prompt: 使用此系统提示开始新对话
   settings: 设置
   share: 分享
