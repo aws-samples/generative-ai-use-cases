@@ -15,6 +15,7 @@ type ClosedNetworkParams = Pick<
   | 'inlineAgents'
   | 'agentBuilderEnabled'
   | 'createGenericAgentCoreRuntime'
+  | 'agentBuilderBrowserEnabled'
   | 'researchAgentEnabled'
   | 'agentCoreExternalRuntimes'
   | 'agentCoreGatewayArns'
@@ -206,6 +207,12 @@ export const closedNetworkWarnings = (
     add(
       'agentCoreInternetTools',
       'AgentCore Runtime runs inside the closed VPC. Tools that need the internet (URL fetch, MCP servers that call external APIs or install packages from npm/PyPI at run time) do not work. MCP servers on your own network, AWS services with VPC endpoints, and the AgentCore Web Search tool (agentBuilderWebSearchEnabled) do.'
+    );
+  }
+  if (params.agentBuilderEnabled && params.agentBuilderBrowserEnabled) {
+    add(
+      'agentCoreBrowser',
+      'The AgentCore Browser tool runs a browser on AWS, outside the closed VPC, and that browser can open any page on the internet. Agents in closed network mode can still read internet pages and enter text into them through it. Leave agentBuilderBrowserEnabled off if your policy keeps GenU from reaching the internet.'
     );
   }
   if (params.agentCoreVpcId) {
