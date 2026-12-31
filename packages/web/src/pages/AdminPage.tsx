@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
-import { format, subDays } from 'date-fns';
 import {
   PiCaretDown,
   PiCaretUp,
@@ -26,6 +25,7 @@ import Button from '../components/Button';
 import useIsAdmin from '../hooks/useIsAdmin';
 import useAdminApi from '../hooks/useAdminApi';
 import { toCsv } from '../utils/adminCsv';
+import { usageDateRange } from '../utils/usageDate';
 
 const TokensTimeSeriesChart = lazy(
   () => import('../components/charts/TokensTimeSeriesChart')
@@ -122,14 +122,7 @@ const AdminPage: React.FC = () => {
     desc: true,
   });
 
-  const range = useCallback(() => {
-    const end = new Date();
-    const start = subDays(end, Number(days) - 1);
-    return {
-      startDate: format(start, 'yyyy-MM-dd'),
-      endDate: format(end, 'yyyy-MM-dd'),
-    };
-  }, [days]);
+  const range = useCallback(() => usageDateRange(Number(days)), [days]);
 
   useEffect(() => {
     if (isAdmin !== true) return;

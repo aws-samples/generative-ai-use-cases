@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { ChartProps } from './types';
-import { format } from 'date-fns';
+import { usageDateLabel } from '../../utils/usageDate';
 import { Payload } from 'recharts/types/component/DefaultTooltipContent';
 import { MODELS } from '../../hooks/useModel';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ const ModelExecutionsChart: React.FC<ChartProps> = ({
   const chartData = useMemo(() => {
     return data.map((stat) => {
       const baseData: ModelExecutionData = {
-        date: format(new Date(stat.date), 'MM/dd'),
+        date: usageDateLabel(stat.date),
         total: stat.executions?.overall || 0,
       };
       // Add execution counts for each model

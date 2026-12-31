@@ -9,10 +9,10 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
-import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { modelMetadata } from '@generative-ai-use-cases/common';
 import { ChartProps } from './types';
+import { usageDateLabel } from '../../utils/usageDate';
 
 const COLORS = [
   '#ff9900',
@@ -58,7 +58,7 @@ const CostTimeSeriesChart: React.FC<ChartProps> = ({
     const hasOther = ranked.length > MAX_SERIES;
     const rows = data.map((stat) => {
       const row: Record<string, number | string> = {
-        date: format(new Date(stat.date), 'MM/dd'),
+        date: usageDateLabel(stat.date),
       };
       let other = 0;
       for (const [key, value] of Object.entries(stat.estimatedCostUsd ?? {})) {
