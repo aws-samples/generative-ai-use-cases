@@ -4,13 +4,16 @@ import NavigationBlockDialog from '../components/NavigationBlockDialog';
 
 /**
  * Asks before leaving a page with unsaved changes (other pages, the back
- * button, reload). `leave()` lets the next navigation through, such as the
- * one after saving.
+ * button, reload). `allow` lets some destinations through, and `leave()`
+ * lets the next navigation through, such as the one after saving.
  */
-const useLeaveGuard = (unsaved: boolean) => {
+const useLeaveGuard = (
+  unsaved: boolean,
+  allow?: (nextPathname: string) => boolean
+) => {
   const leaving = useRef(false);
   const blocker = usePreventNavigation(unsaved, {
-    allow: () => leaving.current,
+    allow: (path) => leaving.current || !!allow?.(path),
   });
   return {
     leave: () => {

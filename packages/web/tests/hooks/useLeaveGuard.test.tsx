@@ -20,13 +20,16 @@ vi.stubGlobal(
   })
 );
 
-// An edit page that can leave for another page, or after a save
+// An edit page that can leave for a skill, another page, or after a save
 const EditPage = ({ unsaved }: { unsaved: boolean }) => {
   const navigate = useNavigate();
-  const guard = useLeaveGuard(unsaved);
+  const guard = useLeaveGuard(unsaved, (path) =>
+    path.startsWith('/agent-builder/skills')
+  );
   return (
     <>
       {guard.dialog}
+      <Link to="/agent-builder/skills/s1/edit">skill</Link>
       <Link to="/other">other</Link>
       <button
         onClick={() => {
@@ -76,6 +79,14 @@ describe('useLeaveGuard', () => {
     await click('other');
     await click('common.cancel');
     expect(router.state.location.pathname).toBe('/agent-builder/a1/edit');
+  });
+
+  it('lets an allowed destination through', async () => {
+    const router = setup(true);
+    await click('skill');
+    expect(router.state.location.pathname).toBe(
+      '/agent-builder/skills/s1/edit'
+    );
   });
 
   it('lets the navigation after a save through', async () => {

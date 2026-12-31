@@ -14,6 +14,7 @@ export const toAgentFormData = (
   codeExecutionEnabled: agent.codeExecutionEnabled || false,
   webSearchEnabled: agent.webSearchEnabled || false,
   documentSearchEnabled: agent.documentSearchEnabled || false,
+  skillIds: agent.skillIds || [],
   isPublic: agent.isPublic || false,
   tags: agent.tags || [],
 });
