@@ -639,6 +639,8 @@ AgentCore ユースケースを有効化するためには、`docker` コマン�
 > ```
 >
 > このコマンドを実行することで、ホスト側の Linux Kernel に一時的な設定変更を行います。Binary Format Miscellaneous (binfmt_misc) に QEMU のカスタムハンドラを登録することで、ARM コンテナイメージをビルドできます。再起動で設定が元に戻るので、再度デプロイする際には、再実行が必要です。
+>
+> または、`agentCoreRuntimeArchitecture: 'X86_64'` (`agentCoreRuntimePlatformVersion: 'V2'` が必要) を指定すると、Runtime のイメージを x86_64 向けにビルドするため、このコマンドは不要です。
 
 **[parameter.ts](/packages/cdk/parameter.ts) を編集**
 
@@ -708,6 +710,39 @@ const envs: Record<string, Partial<StackInput>> = {
 
 > [!WARNING]
 > VPC モードを使用する場合、例えば PRIVATE から PUBLIC への変更により AgentCore Runtime 削除時にセキュリティグループが自動削除されません。AgentCore Runtime が作成する AWS マネージドな ENI がセキュリティグループを参照するため、CloudFormation では削除できません。AgentCore Runtime 削除後、マネージド ENI が自動削除されるまで待ってから、手動でセキュリティグループを削除してください。削除が必要なセキュリティグループ ID は CloudFormation の出力に表示されます。
+
+#### AgentCore Runtime のプラットフォームバージョン
+
+`agentCoreRuntimePlatformVersion` (`V1` または `V2`) で、GenU が作成する AgentCore Runtime (Generic Runtime、AgentBuilder Runtime、Research Agent Runtime) の [プラットフォームバージョン](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) を指定します。
+
+指定しない場合は AgentCore が決めます。新しく作る Runtime はリージョンの既定のバージョンになり、既存の Runtime は今のバージョンのままです。2026 年 11 月から、東京・バージニア北部を含む多くのリージョンで、新しく作る Runtime の既定は V2 です。既存の Runtime を V2 に移すには `V2` を、V1 のままにするには `V1` を指定してください。
+
+V2 は、準備済みのエージェントのスナップショットから各セッションを起動するため、新しいセッションの起動が速くなります。Runtime のイメージは、Amazon Linux 2023 のスナップショット対応の OpenSSL (`openssl-snapsafe-libs`) を使います。1 つのスナップショットから復元したセッションどうしで、乱数生成器の状態を共有しないためです。
+
+> [!NOTE]
+>
+> - V2 では Runtime の作成・更新のたびにスナップショットを作成するため、デプロイ時の Runtime の作成・更新に数分かかります。
+> - V2 を利用できるリージョンは [AWS 公式ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-how-it-works.html) を確認してください。
+> - `V2` から `V1` に戻すこともできます。切り替えは Runtime をその場で更新します。
+
+`agentCoreRuntimeArchitecture` (`ARM64` または `X86_64`) で、Runtime の CPU アーキテクチャを指定します。指定しない場合は ARM64 です。`X86_64` は V2 でだけ使えるため、`agentCoreRuntimePlatformVersion: 'V2'` と一緒に指定してください。x86_64 のマシンからデプロイする場合、`X86_64` にすると、ARM64 のイメージをエミュレーションでビルドする必要がなくなります。
+
+> [!NOTE]
+>
+> - アーキテクチャはあとから変更できません。変更すると Runtime が作り直されます。
+> - `X86_64` を利用できるリージョンは [AWS 公式ドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html) を確認してください。
+
+**[parameter.ts](/packages/cdk/parameter.ts) を編集**
+
+```typescript
+// parameter.ts
+const envs: Record<string, Partial<StackInput>> = {
+  dev: {
+    agentBuilderEnabled: true,
+    agentCoreRuntimePlatformVersion: 'V2',
+  },
+};
+```
 
 ### AgentBuilder ユースケースの有効化
 
