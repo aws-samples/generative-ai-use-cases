@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
 import InputChatContent from '../InputChatContent';
 import ChatMessage from '../ChatMessage';
 import ScrollTopBottom from '../ScrollTopBottom';
@@ -10,14 +9,12 @@ import useAgentInvocation from '../../hooks/agentBuilder/useAgentInvocation';
 import { agentModelId, agentSystemPrompt } from '../../utils/agentInvocation';
 import { MODELS } from '../../hooks/useModel';
 import useFiles from '../../hooks/useFiles';
+import useConversationSessionId from '../../hooks/useConversationSessionId';
 import { AgentConfiguration } from 'generative-ai-use-cases';
 import BedrockIcon from '../../assets/bedrock.svg?react';
-import {
-  PiRobot as RobotIcon,
-  PiPencil as EditIcon,
-  PiArrowLeft as BackIcon,
-} from 'react-icons/pi';
+import { PiRobot as RobotIcon, PiPencil as EditIcon } from 'react-icons/pi';
 import ButtonIcon from '../ButtonIcon';
+import FloatingBackButton from '../FloatingBackButton';
 import useDropOverlay from '../../hooks/useDropOverlay';
 import useAcceptedExtensions from '../../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../../utils/fileLimit';
@@ -26,6 +23,9 @@ import { fileLimitForModel } from '../../utils/MediaUtils';
 interface AgentChatProps {
   agent: AgentConfiguration;
   sessionId?: string;
+  // Keep the conversation when the user leaves the page and comes back, as
+  // the chat page does. The tester of the agent form starts over each time.
+  keepConversation?: boolean;
   className?: string;
   showHeader?: boolean;
   layout?: 'fullscreen' | 'card';
@@ -50,6 +50,7 @@ const documentSearchEnabledByDeployment =
 const AgentChatUnified: React.FC<AgentChatProps> = ({
   agent,
   sessionId: providedSessionId,
+  keepConversation = false,
   className = '',
   showHeader = true,
   layout = 'fullscreen',
@@ -62,9 +63,11 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  // Generate session ID if not provided
+  // The session of the conversation, unless the caller gives one
   const { pathname } = useLocation();
-  const [sessionId] = useState(() => providedSessionId || uuidv4());
+  const { sessionId: conversationSessionId, renewSessionId } =
+    useConversationSessionId(pathname);
+  const sessionId = providedSessionId ?? conversationSessionId;
   const { scrollableContainer, setFollowing } = useFollow();
 
   // AgentCore for chat functionality
@@ -106,7 +109,9 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 
       updateSystemContext(agentSystemPrompt(agent));
       setInitialized(true);
-      handleResetChat();
+      if (!keepConversation) {
+        handleResetChat();
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent?.agentId, initialized]);
@@ -205,7 +210,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     updateSystemContext(agentSystemPrompt(agent));
     setChatContent('');
     clearFiles();
-  }, [clearChat, updateSystemContext, agent, clearFiles]);
+    renewSessionId();
+  }, [clearChat, updateSystemContext, agent, clearFiles, renewSessionId]);
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
@@ -220,14 +226,8 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     <div className="flex flex-col items-center gap-3">
       {/* Header with title, description and actions */}
       <div className="flex items-start justify-center gap-3">
-        {/* Back button positioned absolutely on the left */}
-        {onBack && (
-          <div className="absolute left-5">
-            <ButtonIcon onClick={onBack} title={t('common.back')}>
-              <BackIcon />
-            </ButtonIcon>
-          </div>
-        )}
+        {/* Back button, kept on screen while the conversation scrolls */}
+        {onBack && <FloatingBackButton onClick={onBack} />}
 
         <div className="min-w-0 flex-1 text-center">
           {/* Agent Title */}
