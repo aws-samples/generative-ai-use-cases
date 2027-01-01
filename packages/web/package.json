@@ -34,7 +34,7 @@
     "@tiptap/react": "^2.11.2",
     "@uiw/react-md-editor": "^4.0.5",
     "aws-amplify": "^6.3.8",
-    "axios": "^1.18.1",
+    "axios": "^1.23.0",
     "buffer": "^6.0.3",
     "cmdk": "^1.0.4",
     "copy-to-clipboard": "^3.3.3",
