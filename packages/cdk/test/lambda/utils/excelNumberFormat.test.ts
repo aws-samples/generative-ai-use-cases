@@ -81,6 +81,28 @@ describe('formatCellNumber', () => {
     expect(formatCellNumber(44538, 'yyyy/m/d', true)).toBe('2025/12/9');
   });
 
+  it.each([
+    [0.333333333333333, '[h]:mm', '8:00'],
+    [0.009027777777777777, '[mm]:ss', '13:00'],
+    [0.24999999999999997, '[h]:mm', '6:00'],
+    [0.12499999999999999, '[h]:mm', '3:00'],
+    [28799.49 / 86_400, '[h]:mm', '7:59'],
+    [28799.5 / 86_400, '[h]:mm', '8:00'],
+    [28799.49 / 86_400, '[h]', '7'],
+    [28799.5 / 86_400, '[h]', '8'],
+    [28799.49 / 86_400, '[m]', '479'],
+    [28799.5 / 86_400, '[m]', '480'],
+    [28799.49 / 86_400, '[s]', '28799'],
+    [28799.5 / 86_400, '[s]', '28800'],
+    [5.5 / 86_400, '[h]:mm:ss', '0:00:06'],
+    [86399.5 / 86_400, '[h]:mm:ss', '24:00:00'],
+  ])(
+    'counts elapsed time from the nearest second: %p with %p shows %p',
+    (value, format, shown) => {
+      expect(formatCellNumber(value, format)).toBe(shown);
+    }
+  );
+
   it('falls back to General for a format it does not read', () => {
     expect(formatCellNumber(1.5, '[<1]0.00;0')).toBe('1.5');
     expect(formatCellNumber(13409.871428571429, '# ??/??')).toBe('13409.87143');
