@@ -352,6 +352,7 @@ const AgentBuilderListPage: React.FC = () => {
               outlined
               onClick={refreshAll}
               disabled={currentTabData.isLoading}
+              aria-label={t('common.refresh')}
               className="p-2.5">
               <RefreshIcon className="h-4 w-4" />
             </Button>
@@ -418,6 +419,8 @@ const AgentBuilderListPage: React.FC = () => {
               {currentFilter !== 'external' && (
                 <ButtonIcon
                   onClick={() => toggleFavorite(agent.agentId)}
+                  aria-label={t('common.favorite')}
+                  aria-pressed={!!agent.isFavorite}
                   className={
                     agent.isFavorite ? 'text-aws-smile' : 'text-gray-400'
                   }>
@@ -425,7 +428,9 @@ const AgentBuilderListPage: React.FC = () => {
                 </ButtonIcon>
               )}
               {currentFilter === 'my' && (
-                <ButtonIcon onClick={() => handleEdit(agent.agentId)}>
+                <ButtonIcon
+                  onClick={() => handleEdit(agent.agentId)}
+                  aria-label={t('common.edit')}>
                   <EditIcon />
                 </ButtonIcon>
               )}
@@ -436,6 +441,7 @@ const AgentBuilderListPage: React.FC = () => {
                 <div className="dropdown-container relative">
                   <ButtonIcon
                     onClick={() => toggleDropdown(agent.agentId)}
+                    aria-label={t('chat.more_actions')}
                     className="text-gray-600">
                     <MoreIcon />
                   </ButtonIcon>

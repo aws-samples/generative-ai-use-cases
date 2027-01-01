@@ -20,7 +20,6 @@ import {
   PiArrowLeft as BackIcon,
 } from 'react-icons/pi';
 import ButtonIcon from '../ButtonIcon';
-import Select from '../Select';
 import useDropOverlay from '../../hooks/useDropOverlay';
 import useAcceptedExtensions from '../../hooks/useAcceptedExtensions';
 import { agentCoreFileLimit } from '../../utils/fileLimit';
@@ -124,6 +123,20 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent?.name, agent?.description, agent?.systemPrompt, initialized]);
 
+  // Picked in the input box, as on the chat page; the agent's own model is
+  // marked as the default
+  const modelOptions = useMemo(
+    () =>
+      availableModels.map((model) => ({
+        value: model,
+        label:
+          model === agent.modelId
+            ? `${modelDisplayName(model)} (${t('common.default')})`
+            : modelDisplayName(model),
+      })),
+    [availableModels, modelDisplayName, agent.modelId, t]
+  );
+
   const fileLimit = useMemo(
     () => fileLimitForModel(agentCoreFileLimit, modelId),
     [modelId]
@@ -195,9 +208,11 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
 
   const handleResetChat = useCallback(() => {
     clearChat();
+    // Clearing goes back to the default system prompt: put the agent's back
+    updateSystemContext(agentSystemPrompt(agent));
     setChatContent('');
     clearFiles();
-  }, [clearChat, clearFiles]);
+  }, [clearChat, updateSystemContext, agent, clearFiles]);
 
   // Drop overlay; see useDropOverlay for why it closes on its own.
   const onDropFiles = useCallback(
@@ -247,23 +262,6 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
       {/* Controls - all stacked vertically for consistent layout */}
       {showAgentInfo && (
         <div className="flex w-full flex-col items-center gap-3 print:hidden">
-          {/* Model Selection */}
-          <div className="w-full max-w-md">
-            <Select
-              value={modelId}
-              onChange={setModelId}
-              options={availableModels.map((model) => ({
-                value: model,
-                label:
-                  model === agent.modelId
-                    ? `${modelDisplayName(model)} (${t('common.default')})`
-                    : modelDisplayName(model),
-              }))}
-              fullWidth
-              showTags
-            />
-          </div>
-
           {/* Agent Capabilities */}
           {(agent.codeExecutionEnabled ||
             (webSearchEnabledByDeployment && agent.webSearchEnabled) ||
@@ -467,6 +465,9 @@ const AgentChatUnified: React.FC<AgentChatProps> = ({
           fileLimit={fileLimit}
           accept={accept}
           {...reasoningSetting.inputProps}
+          modelId={modelId}
+          onModelChange={setModelId}
+          modelOptions={modelOptions}
         />
       </div>
       <ReasoningSettingDialog {...reasoningSetting.dialogProps} />

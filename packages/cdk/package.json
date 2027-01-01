@@ -59,7 +59,7 @@
     "cors": "^2.8.5",
     "express": "^4.22.3",
     "node-html-parser": "^6.1.13",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "source-map-support": "^0.5.21",
     "upsert-slr": "^1.0.4",
     "uuid": "13.0.2",

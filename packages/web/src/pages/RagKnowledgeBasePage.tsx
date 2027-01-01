@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
 import ChatMessage from '../components/ChatMessage';
-import Select from '../components/Select';
 import ScrollTopBottom from '../components/ScrollTopBottom';
 import ExpandableField from '../components/ExpandableField';
 import KbFilter from '../components/KbFilter';
@@ -396,6 +395,12 @@ const RagKnowledgeBasePage: React.FC = () => {
     [setContent, updateSystemContext]
   );
 
+  const modelOptions = useMemo(
+    () =>
+      availableModels.map((m) => ({ value: m, label: modelDisplayName(m) })),
+    [availableModels, modelDisplayName]
+  );
+
   const onChangeModel = useCallback(
     (newModelId: string) => {
       if (newModelId !== modelId) {
@@ -411,16 +416,6 @@ const RagKnowledgeBasePage: React.FC = () => {
       <div className={`${!isEmpty ? 'screen:pb-48' : ''} relative`}>
         <div className="invisible my-0 flex h-0 items-center justify-center text-xl font-semibold lg:visible lg:my-5 lg:h-min print:visible print:my-5 print:h-min">
           {t('rag.title')}
-        </div>
-
-        <div className="mt-2 flex w-full items-end justify-center lg:mt-0">
-          <Select
-            value={modelId}
-            onChange={onChangeModel}
-            options={availableModels.map((m) => {
-              return { value: m, label: modelDisplayName(m) };
-            })}
-          />
         </div>
 
         {isEmpty && (
@@ -505,6 +500,7 @@ const RagKnowledgeBasePage: React.FC = () => {
                   resetDisabled={true}
                   disabled={inputSystemContext === currentSystemContext}
                   sendIcon={<PiArrowClockwiseBold />}
+                  sendAriaLabel={t('common.update')}
                   onSend={() => {
                     updateSystemContext(inputSystemContext);
                   }}
@@ -526,6 +522,9 @@ const RagKnowledgeBasePage: React.FC = () => {
               }
             }}
             onReset={onReset}
+            modelId={modelId}
+            onModelChange={onChangeModel}
+            modelOptions={modelOptions}
             setting={true}
             onSetting={() => {
               setShowSetting(true);

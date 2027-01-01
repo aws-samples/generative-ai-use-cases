@@ -183,6 +183,7 @@ chart:
   zoom: チャートを拡大
 chat:
   advanced_options: 高度なオプション
+  bad_answer: 良くない回答
   context_gauge_critical: 会話の量が上限に近づいています。
   context_gauge_help: この会話をあとどれくらい続けられるかの目安です。これまでのやり取りと添付ファイルは、送信のたびにまとめてモデルに送られます。
   context_gauge_label: '会話の残り {{percent}}%'
@@ -197,6 +198,8 @@ chat:
   delete_link: リンクの削除
   delete_link_message: リンクを削除することで、会話履歴の公開を停止できます。
   drop_files: ファイルをドロップしてください
+  edit_message: メッセージを編集
+  good_answer: 良い回答
   hint_cmd_enter: ⌘ + Enter で送信
   hint_ctrl_enter: Ctrl + Enter で送信
   history: 履歴
@@ -211,8 +214,12 @@ chat:
   pin: ピン留めする
   pinned: ピン留め済み
   prompt_examples: プロンプト例
+  regenerate: 回答を作り直す
   rename: 名前を変更
+  resend_edited: 編集したメッセージを送信
   save: 保存
+  save_as_system_prompt: システムプロンプトとして保存
+  save_title: タイトルを保存
   saved_system_prompts: 保存したシステムプロンプト
   search_by_title: 件名で検索
   set_default_system_prompt: 新しいチャットをこのシステムプロンプトで始める
@@ -236,12 +243,15 @@ common:
   collapse: 折りたたみ
   colon: ':'
   complete: 完了
+  copied: コピーしました
+  copy: コピー
   copy_table: 表をコピー
   create: 作成
   default: デフォルト
   delete: 削除
   disable: 無効化
   disabled: 無効
+  download: ダウンロード
   edit: 編集
   enable: 有効化
   enabled: 有効
@@ -251,10 +261,12 @@ common:
   execute: 実行
   expand: 展開
   export: エクスポート
+  favorite: お気に入り
   feedback_received: フィードバックを受け付けました。ありがとうございます。
   first_page: 最初のページ
   form: フォーム
   here: こちら
+  import: インポート
   last_page: 最後のページ
   load_more: さらに読み込む
   loading: 読み込み中...
@@ -267,12 +279,16 @@ common:
   not_selected: 選択されていません
   optional: 任意
   other: その他
+  play: 再生
   previous: 前
   previous_page: 前のページ
+  refresh: 最新の状態にする
   remove: 削除
   required: 必須
   reviewComplete: レビュー完了
   save: 保存
+  scroll_to_bottom: 一番下へスクロール
+  scroll_to_top: 一番上へスクロール
   selectUseCase: ユースケースを選択
   start_over: 最初からやり直す
   submit: 送信
@@ -583,6 +599,8 @@ generateImage:
   model: モデル
   negative_prompt: ネガティブプロンプト
   prompt: プロンプト
+  random_seed: シードをランダムにする
+  remove_color: 色を削除
   resolution: 解像度
   seed: シード
   set: 設定
@@ -604,7 +622,9 @@ inputs:
   attachment: 添付ファイル
   model: モデル
   reasoning: 深く考える
+  send: 送信
   setting: 設定
+  stop: 停止
   voice_error_failed: 音声を文字にできませんでした。もう一度お試しください。
   voice_error_micDenied: マイクを使えません。ブラウザでマイクの利用を許可してください。
   voice_error_tooShort: 録音が短すぎます。もう少し長く話してください。
@@ -1324,6 +1344,7 @@ useCaseBuilder:
   publicUseCases: 公開ユースケース
   publicUseCasesDescription: ユーザーが共有したユースケースです。このアプリケーションにログインできる全ユーザーが利用できます。
   recentlyUsed: 利用履歴
+  remove_input_example: 入力例を削除
   resultPlaceholder: ここに結果が表示されます
   returnToTop: TOP画面に戻る
   samples: サンプル集
@@ -1371,6 +1392,7 @@ video:
     display: プロンプトはここに表示されます
     placeholder: Kids are playing with many balls
     title: プロンプト
+    translate: プロンプトを英語に翻訳
   resolution: 解像度
   seed:
     help: 乱数のシード値です。同じシード値を指定すると同じ動画が生成されます。

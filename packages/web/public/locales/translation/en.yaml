@@ -191,6 +191,7 @@ chart:
   zoom: Zoom chart
 chat:
   advanced_options: Advanced Options
+  bad_answer: Bad response
   context_gauge_critical: The conversation is almost at its limit.
   context_gauge_help: "How much more this conversation can hold before it reaches the model's limit. Past messages and attachments are sent again with each message."
   context_gauge_label: 'Conversation left: {{percent}}%'
@@ -207,6 +208,8 @@ chat:
   delete_link: Delete Link
   delete_link_message: You can stop sharing the conversation history by deleting the link.
   drop_files: Drop files here
+  edit_message: Edit message
+  good_answer: Good response
   hint_cmd_enter: ⌘ + Enter to Submit
   hint_ctrl_enter: Ctrl + Enter to Submit
   history: History
@@ -221,8 +224,12 @@ chat:
   pin: Pin
   pinned: Pinned
   prompt_examples: Prompt Examples
+  regenerate: Regenerate response
   rename: Rename
+  resend_edited: Send the edited message
   save: Save
+  save_as_system_prompt: Save as a system prompt
+  save_title: Save title
   saved_system_prompts: Saved System Prompts
   search_by_title: Search by title
   set_default_system_prompt: Start new chats with this system prompt
@@ -246,12 +253,15 @@ common:
   collapse: Collapse
   colon: ':'
   complete: Complete
+  copied: Copied
+  copy: Copy
   copy_table: Copy table
   create: Create
   default: Default
   delete: Delete
   disable: Disable
   disabled: Disabled
+  download: Download
   edit: Edit
   enable: Enable
   enabled: Enabled
@@ -261,10 +271,12 @@ common:
   execute: Execute
   expand: Expand
   export: Export
+  favorite: Favorite
   feedback_received: Feedback received. Thank you.
   first_page: First page
   form: Form
   here: here
+  import: Import
   last_page: Last page
   load_more: Load more
   loading: Loading...
@@ -277,12 +289,16 @@ common:
   not_selected: Not selected
   optional: Optional
   other: Other
+  play: Play
   previous: Previous
   previous_page: Previous page
+  refresh: Refresh
   remove: Remove
   required: Required
   reviewComplete: Review completed
   save: Save
+  scroll_to_bottom: Scroll to bottom
+  scroll_to_top: Scroll to top
   selectUseCase: Select Use Case
   start_over: Start over
   submit: Submit
@@ -681,6 +697,8 @@ generateImage:
   model: Model
   negative_prompt: Negative Prompt
   prompt: Prompt
+  random_seed: Random seed
+  remove_color: Remove color
   resolution: Resolution
   seed: Seed
   set: Set
@@ -702,7 +720,9 @@ inputs:
   attachment: Attachment
   model: Model
   reasoning: Extended thinking
+  send: Send
   setting: Setting
+  stop: Stop
   voice_error_failed: Could not transcribe the recording. Please try again.
   voice_error_micDenied: The microphone is not available. Allow microphone access in your browser.
   voice_error_tooShort: The recording is too short. Please speak a little longer.
@@ -1586,6 +1606,7 @@ useCaseBuilder:
   publicUseCases: Public Use Cases
   publicUseCasesDescription: Use cases that users have shared. Everyone who can sign in to this application can use them.
   recentlyUsed: Recently Used
+  remove_input_example: Remove input example
   resultPlaceholder: Results will appear here
   returnToTop: Return to Top
   samples: Sample Collection
@@ -1635,6 +1656,7 @@ video:
     display: Prompt will be displayed here
     placeholder: Kids are playing with many balls
     title: Prompt
+    translate: Translate the prompt into English
   resolution: Resolution
   seed:
     help: >-

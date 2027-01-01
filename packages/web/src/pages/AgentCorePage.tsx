@@ -290,10 +290,10 @@ const AgentCorePage: React.FC = () => {
           </div>
         )}
 
-        {/* Selection Controls */}
-        <div className="my-2 flex w-full flex-col items-center justify-center gap-x-2 md:flex-row print:hidden">
-          {/* AgentCore Runtime Selection - Hide if specific agent is selected */}
-          {!agentArn && (
+        {/* AgentCore Runtime Selection - Hide if specific agent is selected.
+            The model is picked in the input box, as on the chat page. */}
+        {!agentArn && (
+          <div className="my-2 flex w-full flex-col items-center justify-center print:hidden">
             <div className="w-4/5 sm:w-1/2 md:w-fit">
               <Select
                 value={selectedArn}
@@ -304,18 +304,8 @@ const AgentCorePage: React.FC = () => {
                 showTags
               />
             </div>
-          )}
-          {/* Model Selection */}
-          <div className="w-4/5 sm:w-1/2 md:w-fit">
-            <Select
-              value={modelId}
-              onChange={setModelId}
-              options={modelOptions}
-              label={t('agent_core.model')}
-              fullWidth
-            />
           </div>
-        </div>
+        )}
 
         {/* Empty State */}
         {isEmpty && (
@@ -375,6 +365,9 @@ const AgentCorePage: React.FC = () => {
             fileLimit={fileLimit}
             accept={accept}
             {...reasoningSetting.inputProps}
+            modelId={modelId}
+            onModelChange={setModelId}
+            modelOptions={modelOptions}
             canStop={writing}
           />
         </div>

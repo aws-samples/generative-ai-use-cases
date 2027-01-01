@@ -25,6 +25,7 @@ import { streamingChunk } from './streamingChunk';
 import { classifyStreamingError } from './streamingError';
 import { verifyToken } from './auth';
 import { initBedrockAgentRuntimeClient } from './bedrockClient';
+import { documentFileName, resolveDocumentUrl } from './documentUrl';
 import { knowledgeBaseRetrievalConfiguration } from './knowledgeBaseRetrieval';
 
 const MODEL_REGION = process.env.MODEL_REGION as string;
@@ -48,26 +49,13 @@ const shortenUrl = (rawUrl: string, maxLen = 60): string => {
   }
 };
 
-// Convert s3://<BUCKET>/<PREFIX> to https://s3.<REGION>.amazonaws.com/<BUCKET>/<PREFIX>
-const convertS3UriToUrl = (s3Uri: string, region: string): string => {
-  const result = /^s3:\/\/(?<bucketName>.+?)\/(?<prefix>.+)/.exec(s3Uri);
-  if (!result) return '';
-  const { bucketName, prefix } = result.groups as {
-    bucketName: string;
-    prefix: string;
-  };
-  return `https://s3.${region}.amazonaws.com/${bucketName}/${prefix}`;
-};
-
 // Resolve source URL from a retrieved reference
 export const resolveSourceUrl = (
   ref: RetrievedReference
 ): string | undefined => {
   const region = process.env.MODEL_REGION || '';
   if (ref?.location?.s3Location?.uri) {
-    const uri = ref.location.s3Location.uri;
-    // A managed knowledge base gives the object's https URL already
-    return uri.startsWith('https://') ? uri : convertS3UriToUrl(uri, region);
+    return resolveDocumentUrl(ref.location.s3Location.uri, region);
   }
   if (ref?.location?.webLocation?.url) {
     return ref.location.webLocation.url;
@@ -76,10 +64,7 @@ export const resolveSourceUrl = (
   // reserved metadata with an underscore prefix)
   const sourceUri = (ref?.metadata?.['x-amz-bedrock-kb-source-uri'] ??
     ref?.metadata?.['_source_uri']) as string | undefined;
-  if (!sourceUri) return undefined;
-  return sourceUri.startsWith('s3://')
-    ? convertS3UriToUrl(sourceUri, region)
-    : sourceUri;
+  return sourceUri && resolveDocumentUrl(sourceUri, region);
 };
 
 // Resolve display title from a retrieved reference
@@ -98,14 +83,10 @@ export const resolveDisplayTitle = (
   const isWebSource = !ref?.location?.s3Location?.uri;
   return isWebSource
     ? shortenUrl(url)
-    : url
-        .split('/')
-        .pop()
-        ?.split('?')[0]
-        ?.replace(/\.(html?|pdf)$/i, '') || url;
+    : documentFileName(url.split('?')[0]).replace(/\.(html?|pdf)$/i, '') || url;
 };
 
-// Build reference URL with encoding and page anchor
+// Build reference URL with page anchor
 export const buildRefUrl = (
   ref: RetrievedReference,
   url: string,
@@ -113,13 +94,7 @@ export const buildRefUrl = (
 ): string => {
   const isWebSource = !ref?.location?.s3Location?.uri;
   if (isWebSource) return url;
-  const fileName = url.split('/').pop() || '';
-  try {
-    const encoded = encodeURIComponent(fileName);
-    return `${url.replace(fileName, encoded)}${pageNumber ? `#page=${pageNumber}` : ''}`;
-  } catch {
-    return url;
-  }
+  return `${url}${pageNumber ? `#page=${pageNumber}` : ''}`;
 };
 
 // The model of ragKnowledgeBaseImplicitFilterModelId
