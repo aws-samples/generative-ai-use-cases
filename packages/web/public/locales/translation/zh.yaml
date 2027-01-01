@@ -37,6 +37,7 @@ auth:
   title: Generative AI Use Cases on AWS
 chat:
   advanced_options: 高级选项
+  bad_answer: 不好的回答
   context_gauge_critical: 对话量即将达到上限。
   context_gauge_help: 表示此对话在达到模型上限前还能继续多少。之前的消息和附件会随每条消息一起发送给模型。
   context_gauge_label: '对话剩余 {{percent}}%'
@@ -51,6 +52,8 @@ chat:
   delete_link: 删除链接
   delete_link_message: 通过删除链接，您可以停止公开对话历史。
   drop_files: 请拖放文件
+  edit_message: 编辑消息
+  good_answer: 好的回答
   history: 对话历史
   history_last_30_days: 过去 30 天
   history_last_7_days: 过去 7 天
@@ -63,8 +66,12 @@ chat:
   pin: 置顶
   pinned: 已置顶
   prompt_examples: 提示示例
+  regenerate: 重新生成回答
   rename: 重命名
+  resend_edited: 发送编辑后的消息
   save: 保存
+  save_as_system_prompt: 保存为系统提示词
+  save_title: 保存标题
   saved_system_prompts: 已保存的系统提示
   search_by_title: 按标题搜索
   set_default_system_prompt: 使用此系统提示开始新对话
@@ -84,17 +91,23 @@ common:
   collapse: 折叠
   colon: ':'
   complete: 完成
+  copied: 已复制
+  copy: 复制
   copy_table: 复制表格
   create: 创建
   delete: 删除
+  download: 下载
+  edit: 编辑
   enter_text: 请输入
   error: 错误
   errorNoSuggestions: 未找到建议。
   execute: 执行
   expand: 展开
   export: 导出
+  favorite: 收藏
   feedback_received: 已收到反馈。谢谢。
   here: 这里
+  import: 导入
   load_more: 加载更多
   loading: 加载中...
   next: 下一步
@@ -105,7 +118,10 @@ common:
   not_selected: 未选择
   optional: 可选
   other: 其他
+  play: 播放
   previous: 上一步
+  refresh: 刷新
+  remove: 移除
   required: 必填
   reviewComplete: 审核完成
   save: 保存
@@ -396,6 +412,8 @@ generateImage:
   model: 模型
   negative_prompt: 负面提示
   prompt: 提示
+  random_seed: 随机种子
+  remove_color: 删除颜色
   resolution: 分辨率
   seed: 种子
   set: 设置
@@ -739,22 +757,42 @@ transcribe:
   direct_input_instruction: 请在下方"转录文本"区域中直接输入会议记录的源文本
   direct_input_placeholder: 请在此处输入会议记录的源文本...
   file_upload: 文件上传
+  job_delete: 删除
+  job_delete_confirmation: '要删除 {{fileName}} 的转录吗？转录结果也会被删除，且无法恢复。'
+  job_delete_error: 删除失败
+  job_deleted: '已删除 {{fileName}}'
+  job_expires: '保留至 {{date}}'
+  job_list: 任务列表
+  job_no_jobs: 没有转录任务
+  job_result_error: 获取转录结果失败
+  job_result_expired: 转录结果已被删除。
+  job_show_result: 显示结果
+  job_status_COMPLETED: 已完成
+  job_status_FAILED: 失败
+  job_status_IN_PROGRESS: 处理中
+  job_status_QUEUED: 排队中
   max_speakers: 最大发言人数
   max_speakers_help: 要识别的最大发言人数
   mic_input: 麦克风输入
   reconnect_failed: 由于重新连接失败，转录已停止。请重新开始转录
   reconnecting: 转录连接已中断，正在自动重新连接
   result_placeholder: 语音识别结果将显示在这里
+  retention_notice: 转录结束后将删除音频。结果会保留到删除任务为止。如有保留期限，每个任务会显示日期。
   screen_audio: 屏幕音频
   screen_audio_error: 屏幕音频错误：
   screen_audio_notice: 'Windows 的情况:选择「整个屏幕」选项卡，并启用「共享系统音频」。<br/>Mac 的情况:选择「Chrome Tab」，并启用「Also share tab audio」。<br/>Chrome 和 Edge 可以使用。Firefox 无法使用。'
   select_input_method: 请选择麦克风输入或文件上传
+  selected_files: '已选择 {{count}} 个文件'
   speaker_names: 发言人姓名（逗号分隔）
   speaker_recognition: 说话人识别
+  start_bulk: '开始转录（{{count}} 个）'
   start_recording: 开始转录
   stop_recording: 停止转录
   supported_files: 支持mp3、mp4、wav、flac、ogg、amr、webm、m4a文件
   title: 语音识别
+  upload_error: 上传失败
+  upload_uploading: 上传中
+  upload_waiting: 等待中
 translate:
   additional_context: 附加上下文
   additional_context_placeholder: 您可以输入希望额外考虑的点（如随意程度等）
@@ -969,6 +1007,7 @@ useCaseBuilder:
   publicUseCases: 公开的用例
   publicUseCasesDescription: 用户共享的用例。所有可以登录此应用的用户都可以使用。
   recentlyUsed: 使用历史
+  remove_input_example: 删除输入示例
   resultPlaceholder: 结果将显示在这里
   returnToTop: 返回首页
   samples: 示例集
@@ -1016,6 +1055,7 @@ video:
     display: 提示将显示在这里
     placeholder: 孩子们在玩很多球
     title: 提示
+    translate: 将提示词翻译成英语
   resolution: 分辨率
   seed:
     help: 随机数种子值。指定相同的种子值将生成相同的视频。

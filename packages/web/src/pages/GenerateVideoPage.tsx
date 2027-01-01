@@ -495,6 +495,7 @@ const GenerateVideoPage: React.FC = () => {
                 <ButtonIcon
                   className="absolute bottom-2 right-1"
                   onClick={translateAndSetAsPrompt}
+                  aria-label={t('video.prompt.translate')}
                   disabled={translating}>
                   {translating ? (
                     <PiSpinnerGap className="animate-spin" />
@@ -763,6 +764,7 @@ const GenerateVideoPage: React.FC = () => {
             <ButtonIcon
               loading={isValidatingVideoJobs}
               onClick={mutateVideoJobs}
+              aria-label={t('common.refresh')}
               className="h-8 w-8">
               <PiArrowClockwise className="text-base" />
             </ButtonIcon>
@@ -830,6 +832,7 @@ const GenerateVideoPage: React.FC = () => {
                             onClick={() => {
                               setPreview(job);
                             }}
+                            aria-label={t('common.play')}
                             disabled={job.status !== 'Completed'}>
                             <PiPlayFill className="text-aws-smile" />
                           </ButtonIcon>
@@ -861,6 +864,7 @@ const GenerateVideoPage: React.FC = () => {
                             onClick={() => {
                               downloadFile(job);
                             }}
+                            aria-label={t('common.download')}
                             disabled={job.status !== 'Completed'}
                             loading={downloadingJobIds[job.createdDate]}>
                             <PiDownload className="text-aws-smile" />
@@ -873,6 +877,7 @@ const GenerateVideoPage: React.FC = () => {
                             onClick={() => {
                               deleteVideoJob(job);
                             }}
+                            aria-label={t('common.delete')}
                             disabled={job.status === 'InProgress'}
                             loading={deletingJobIds[job.createdDate]}>
                             <PiTrash className="text-red-500" />

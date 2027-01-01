@@ -39,7 +39,7 @@ import {
   ListUsersCommand,
   ListUsersCommandOutput,
 } from '@aws-sdk/client-cognito-identity-provider';
-import { USER_FILE_PREFIX } from '@generative-ai-use-cases/common';
+import { isCurrentLayoutKey } from '@generative-ai-use-cases/common';
 import {
   AlertReason,
   BucketObject,
@@ -93,7 +93,8 @@ const listLegacyObjects = async (
       new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token })
     );
     for (const o of res.Contents ?? []) {
-      if (o.Key && !o.Key.startsWith(USER_FILE_PREFIX)) {
+      // `transient/` holds working copies of the current version
+      if (o.Key && !isCurrentLayoutKey(o.Key)) {
         objects.push({ key: o.Key, size: o.Size ?? 0 });
       }
     }

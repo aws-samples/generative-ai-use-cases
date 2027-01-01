@@ -37,6 +37,7 @@ auth:
   title: Generative AI Use Cases on AWS
 chat:
   advanced_options: ตัวเลือกขั้นสูง
+  bad_answer: คำตอบที่ไม่ดี
   context_gauge_critical: บทสนทนาใกล้ถึงขีดจำกัดแล้ว
   context_gauge_help: ปริมาณที่บทสนทนานี้ยังรองรับได้ก่อนถึงขีดจำกัดของโมเดล ข้อความก่อนหน้าและไฟล์แนบจะถูกส่งไปพร้อมกับทุกข้อความ
   context_gauge_label: 'บทสนทนาเหลือ {{percent}}%'
@@ -51,6 +52,8 @@ chat:
   delete_link: ลบลิงก์
   delete_link_message: คุณสามารถหยุดการแชร์ประวัติการสนทนาโดยการลบลิงก์
   drop_files: วางไฟล์ที่นี่
+  edit_message: แก้ไขข้อความ
+  good_answer: คำตอบที่ดี
   hint_cmd_enter: ⌘ + Enter เพื่อส่ง
   hint_ctrl_enter: Ctrl + Enter เพื่อส่ง
   history: ประวัติ
@@ -65,8 +68,12 @@ chat:
   pin: ปักหมุด
   pinned: ปักหมุดแล้ว
   prompt_examples: ตัวอย่าง prompt
+  regenerate: สร้างคำตอบใหม่
   rename: เปลี่ยนชื่อ
+  resend_edited: ส่งข้อความที่แก้ไข
   save: บันทึก
+  save_as_system_prompt: บันทึกเป็นพรอมต์ระบบ
+  save_title: บันทึกชื่อ
   saved_system_prompts: System Prompts ที่บันทึกไว้
   search_by_title: ค้นหาตามชื่อเรื่อง
   set_default_system_prompt: เริ่มแชทใหม่ด้วย System Prompt นี้
@@ -87,17 +94,23 @@ common:
   collapse: ย่อ
   colon: ':'
   complete: เสร็จสิ้น
+  copied: คัดลอกแล้ว
+  copy: คัดลอก
   copy_table: คัดลอกตาราง
   create: สร้าง
   delete: ลบ
+  download: ดาวน์โหลด
+  edit: แก้ไข
   enter_text: ป้อนข้อความ
   error: เกิดข้อผิดพลาด
   errorNoSuggestions: ไม่พบคำแนะนำ
   execute: ดำเนินการ
   expand: ขยาย
   export: ส่งออก
+  favorite: รายการโปรด
   feedback_received: ได้รับข้อเสนอแนะแล้ว ขอบคุณ
   here: ที่นี่
+  import: นำเข้า
   load_more: โหลดเพิ่มเติม
   loading: กำลังโหลด...
   next: ถัดไป
@@ -108,7 +121,10 @@ common:
   not_selected: ไม่ได้เลือก
   optional: ไม่บังคับ
   other: อื่นๆ
+  play: เล่น
   previous: ก่อนหน้า
+  refresh: รีเฟรช
+  remove: นำออก
   required: จำเป็น
   reviewComplete: การตรวจสอบเสร็จสิ้น
   save: บันทึก
@@ -494,6 +510,8 @@ generateImage:
   model: โมเดล
   negative_prompt: Negative Prompt
   prompt: Prompt
+  random_seed: สุ่มค่า Seed
+  remove_color: ลบสี
   resolution: ความละเอียด
   seed: Seed
   set: ตั้งค่า
@@ -872,22 +890,42 @@ transcribe:
   direct_input_instruction: โปรดป้อนข้อความต้นฉบับสำหรับรายงานการประชุมโดยตรงในพื้นที่ "บันทึกการถอดความ" ด้านล่าง
   direct_input_placeholder: โปรดป้อนข้อความต้นฉบับสำหรับรายงานการประชุมที่นี่...
   file_upload: อัปโหลดไฟล์
+  job_delete: ลบ
+  job_delete_confirmation: 'ลบการถอดเสียงของ {{fileName}} หรือไม่ ผลการถอดเสียงจะถูกลบด้วยและไม่สามารถกู้คืนได้'
+  job_delete_error: ลบไม่สำเร็จ
+  job_deleted: 'ลบ {{fileName}} แล้ว'
+  job_expires: 'เก็บไว้จนถึง {{date}}'
+  job_list: รายการงาน
+  job_no_jobs: ไม่มีงานถอดเสียง
+  job_result_error: ไม่สามารถโหลดผลการถอดเสียงได้
+  job_result_expired: ผลการถอดเสียงถูกลบแล้ว
+  job_show_result: แสดงผลลัพธ์
+  job_status_COMPLETED: เสร็จสิ้น
+  job_status_FAILED: ล้มเหลว
+  job_status_IN_PROGRESS: กำลังประมวลผล
+  job_status_QUEUED: รอคิว
   max_speakers: จำนวนผู้พูดสูงสุด
   max_speakers_help: จำนวนผู้พูดสูงสุดในบทสนทนาที่ต้องการแยกแยะ
   mic_input: อินพุตไมโครโฟน
   reconnect_failed: การถอดเสียงหยุดลงเนื่องจากการเชื่อมต่อใหม่ล้มเหลว กรุณาเริ่มการถอดเสียงอีกครั้ง
   reconnecting: การเชื่อมต่อการถอดเสียงถูกขัดจังหวะ กำลังเชื่อมต่อใหม่โดยอัตโนมัติ
   result_placeholder: ข้อความที่แปลงจากเสียงของคุณ
+  retention_notice: ไฟล์เสียงจะถูกลบเมื่อการถอดเสียงสิ้นสุด ผลลัพธ์จะถูกเก็บไว้จนกว่าจะลบงาน หากมีระยะเวลาการเก็บ จะแสดงวันที่ในแต่ละงาน
   screen_audio: เสียงหน้าจอ
   screen_audio_error: ข้อผิดพลาดเสียงหน้าจอ
   screen_audio_notice: 'สำหรับ Windows: เลือกแท็บ "หน้าจอทั้งหมด" และเปิด "แชร์เสียงระบบด้วย"<br/>สำหรับ Mac: เลือก "Chrome Tab" และเปิด "Also share tab audio"<br/>Chrome และ Edge ใช้งานได้ Firefox ใช้งานไม่ได้'
   select_input_method: โปรดเลือกจากอินพุตไมโครโฟนหรืออัปโหลดไฟล์
+  selected_files: 'เลือก {{count}} ไฟล์'
   speaker_names: ชื่อผู้พูด (คั่นด้วยเครื่องหมายจุลภาค)
   speaker_recognition: การแยกแยะผู้พูด
+  start_bulk: 'เริ่มถอดเสียง ({{count}} ไฟล์)'
   start_recording: เริ่มการถอดเสียง
   stop_recording: หยุดการถอดเสียง
   supported_files: 'ไฟล์ mp3, mp4, wav, flac, ogg, amr, webm, m4a สามารถใช้ได้'
   title: แปลงเสียงพูดเป็นข้อความ
+  upload_error: อัปโหลดไม่สำเร็จ
+  upload_uploading: กำลังอัปโหลด
+  upload_waiting: รอดำเนินการ
 translate:
   additional_context: บริบทเพิ่มเติม
   additional_context_placeholder: คุณสามารถป้อนประเด็นเพิ่มเติมที่ต้องการพิจารณา (เช่น ความไม่เป็นทางการ ฯลฯ)
@@ -1152,6 +1190,7 @@ useCaseBuilder:
   publicUseCases: Use cases สาธารณะ
   publicUseCasesDescription: Use cases ที่ผู้ใช้แชร์ไว้ ผู้ใช้ทุกคนที่เข้าสู่ระบบแอปพลิเคชันนี้ได้สามารถใช้ได้
   recentlyUsed: ใช้ล่าสุด
+  remove_input_example: ลบตัวอย่างอินพุต
   resultPlaceholder: ผลลัพธ์จะแสดงที่นี่
   returnToTop: กลับไปด้านบน
   samples: คอลเลกชันตัวอย่าง
@@ -1199,6 +1238,7 @@ video:
     display: prompt จะแสดงที่นี่
     placeholder: เด็กๆ กำลังเล่นกับลูกบอลหลายลูก
     title: Prompt
+    translate: แปลพรอมต์เป็นภาษาอังกฤษ
   resolution: ความละเอียด
   seed:
     help: ค่า seed แบบสุ่ม วิดีโอเดียวกันจะถูกสร้างด้วยค่า seed เดียวกัน

@@ -29,8 +29,9 @@ const Button = React.forwardRef<HTMLButtonElement, Props>((props, ref) => {
       onClick={props.onClick}
       disabled={props.disabled || props.loading}>
       {props.loading && <PiSpinnerGap className="mr-2 animate-spin" />}
-      {/* A span keeps a translated label from breaking the spinner insertion */}
-      <span>{props.children}</span>
+      {/* A span keeps a translated label from breaking the spinner insertion.
+          `contents` keeps the children in the button's flex layout. */}
+      <span className="contents">{props.children}</span>
     </button>
   );
 });

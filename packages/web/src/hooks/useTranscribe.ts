@@ -53,6 +53,7 @@ const useTranscribeState = create<{
 
     // Get the signed URL
     const signedUrlRes = await api.getSignedUrl({
+      filename: get().file?.name,
       mediaFormat: mediaFormat,
     });
     const signedUrl = signedUrlRes.data;
@@ -67,6 +68,7 @@ const useTranscribeState = create<{
       speakerLabel: speakerLabel,
       maxSpeakers: maxSpeakers,
       languageCode: languageCode,
+      fileName: get().file?.name,
       languageOptions: languageCode
         ? undefined
         : getTranscribeLanguageOptions(),

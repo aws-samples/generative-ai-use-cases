@@ -719,6 +719,8 @@ The exclusion applies to the pages returned by the search. It does not stop an a
 
 When `agentBuilderWebSearchEnabled` is disabled, the web search option is not shown in the agent builder. Leave it disabled if your organization does not allow web search.
 
+It also works in closed network mode (`closedNetworkMode`), through the AgentCore VPC endpoint.
+
 > [!NOTE]
 > The Web Search Tool is only available in some Regions. `agentCoreRegion` (or `modelRegion` when it is not specified) must be a supported Region. See the [Web Search Tool documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html) for the supported Regions (as of November 2026: Tokyo, N. Virginia, Ohio, Oregon, Sydney and Ireland).
 
@@ -846,6 +848,7 @@ As of 2025/03, the multimodal models are:
 "jp.anthropic.claude-haiku-5-5",
 "jp.anthropic.claude-opus-4-8",
 "jp.anthropic.claude-opus-4-7",
+"jp.anthropic.claude-sonnet-5-5",
 "jp.anthropic.claude-sonnet-4-5-20250929-v1:0",
 "jp.anthropic.claude-haiku-4-5-20251001-v1:0",
 "qwen.qwen3-vl-235b-a22b",
@@ -985,13 +988,14 @@ This solution supports the following text generation models. `{global|us|eu}.mod
 "{us|global}.anthropic.claude-opus-4-5-20251101-v1:0",
 "us.anthropic.claude-opus-4-1-20250805-v1:0",
 "us.anthropic.claude-opus-4-20250514-v1:0",
+"{global|us}.anthropic.claude-opus-5-6",
 "{global|us|eu|au|jp}.anthropic.claude-opus-5-5",
 "{global|us|eu|au}.anthropic.claude-opus-5",
 "{global|us|eu|au|jp}.anthropic.claude-haiku-5-5",
 "{global|us|eu|jp}.anthropic.claude-opus-4-8",
 "{global|us|eu|jp}.anthropic.claude-opus-4-7",
 "{global|us|au|eu}.anthropic.claude-opus-4-6-v1",
-"{global|us}.anthropic.claude-sonnet-5-5",
+"{global|us|jp}.anthropic.claude-sonnet-5-5",
 "{global|us}.anthropic.claude-sonnet-5",
 "global.anthropic.claude-fable-5",
 "{global|us}.anthropic.claude-fable-5-1",
@@ -1601,7 +1605,9 @@ EventBridge rules are used for scheduling, and Step Functions for process contro
 
 Set `fileExpirationDays` to delete the files users add or generate from S3 after that many days (an S3 lifecycle rule). Without it, files are kept, as before.
 
-- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, audio for transcription, generated videos and files returned by agents. Also the transcription buckets and the temporary bucket of video generation
+- Covered: the files under `users/` in the file bucket (`APIFileBucket…` in `GenerativeAiUseCasesStack`): chat attachments, generated videos, files returned by agents and transcription results. Also the buckets earlier versions used for transcription and the temporary bucket of video generation. A job past this period also leaves the job list on the meeting minutes page
+- Audio uploaded for transcription is a working copy and is deleted when its job ends (what that misses, by an S3 lifecycle rule about a day later), whether or not this parameter is set. Without it, transcription results are kept until the user deletes the job
+- A transcript used to generate meeting minutes is saved in that chat, so it stays in the chat history after its result file expires
 - Days are counted from when a file was stored, not from when a chat last used it
 - An expired file no longer opens from earlier chats. Sending again in such a chat fails with an error that an attachment cannot be read; attach the file again in a new chat
 - Files stored outside `users/` by earlier versions are not covered. See the migration item in the [release notes](./RELEASE_NOTES.md)

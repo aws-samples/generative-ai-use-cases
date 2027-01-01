@@ -111,6 +111,7 @@ const MCPServerManager: React.FC<MCPServerManagerProps> = ({
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
+                aria-label={t('common.clear')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                 <PiX className="h-4 w-4" />
               </button>

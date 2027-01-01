@@ -20,17 +20,14 @@ export const VoiceInputButton: React.FC<ButtonProps> = ({
   disabled,
 }) => {
   const { t } = useTranslation();
+  const label =
+    voice.status === 'recording'
+      ? t('inputs.voice_stop')
+      : t('inputs.voice_input');
   return (
-    <Tooltip
-      message={
-        voice.status === 'recording'
-          ? t('inputs.voice_stop')
-          : t('inputs.voice_input')
-      }
-      position="center"
-      topPosition="-top-16"
-      nowrap>
+    <Tooltip message={label} position="center" topPosition="-top-16" nowrap>
       <ButtonIcon
+        aria-label={label}
         onClick={voice.toggle}
         disabled={voice.status === 'transcribing' || disabled}
         className={

@@ -183,6 +183,7 @@ chart:
   zoom: チャートを拡大
 chat:
   advanced_options: 高度なオプション
+  bad_answer: 良くない回答
   context_gauge_critical: 会話の量が上限に近づいています。
   context_gauge_help: この会話をあとどれくらい続けられるかの目安です。これまでのやり取りと添付ファイルは、送信のたびにまとめてモデルに送られます。
   context_gauge_label: '会話の残り {{percent}}%'
@@ -197,6 +198,8 @@ chat:
   delete_link: リンクの削除
   delete_link_message: リンクを削除することで、会話履歴の公開を停止できます。
   drop_files: ファイルをドロップしてください
+  edit_message: メッセージを編集
+  good_answer: 良い回答
   hint_cmd_enter: ⌘ + Enter で送信
   hint_ctrl_enter: Ctrl + Enter で送信
   history: 履歴
@@ -211,8 +214,12 @@ chat:
   pin: ピン留めする
   pinned: ピン留め済み
   prompt_examples: プロンプト例
+  regenerate: 回答を作り直す
   rename: 名前を変更
+  resend_edited: 編集したメッセージを送信
   save: 保存
+  save_as_system_prompt: システムプロンプトとして保存
+  save_title: タイトルを保存
   saved_system_prompts: 保存したシステムプロンプト
   search_by_title: 件名で検索
   set_default_system_prompt: 新しいチャットをこのシステムプロンプトで始める
@@ -236,12 +243,15 @@ common:
   collapse: 折りたたみ
   colon: ':'
   complete: 完了
+  copied: コピーしました
+  copy: コピー
   copy_table: 表をコピー
   create: 作成
   default: デフォルト
   delete: 削除
   disable: 無効化
   disabled: 無効
+  download: ダウンロード
   edit: 編集
   enable: 有効化
   enabled: 有効
@@ -251,10 +261,12 @@ common:
   execute: 実行
   expand: 展開
   export: エクスポート
+  favorite: お気に入り
   feedback_received: フィードバックを受け付けました。ありがとうございます。
   first_page: 最初のページ
   form: フォーム
   here: こちら
+  import: インポート
   last_page: 最後のページ
   load_more: さらに読み込む
   loading: 読み込み中...
@@ -267,12 +279,16 @@ common:
   not_selected: 選択されていません
   optional: 任意
   other: その他
+  play: 再生
   previous: 前
   previous_page: 前のページ
+  refresh: 最新の状態にする
   remove: 削除
   required: 必須
   reviewComplete: レビュー完了
   save: 保存
+  scroll_to_bottom: 一番下へスクロール
+  scroll_to_top: 一番上へスクロール
   selectUseCase: ユースケースを選択
   start_over: 最初からやり直す
   submit: 送信
@@ -583,6 +599,8 @@ generateImage:
   model: モデル
   negative_prompt: ネガティブプロンプト
   prompt: プロンプト
+  random_seed: シードをランダムにする
+  remove_color: 色を削除
   resolution: 解像度
   seed: シード
   set: 設定
@@ -604,7 +622,9 @@ inputs:
   attachment: 添付ファイル
   model: モデル
   reasoning: 深く考える
+  send: 送信
   setting: 設定
+  stop: 停止
   voice_error_failed: 音声を文字にできませんでした。もう一度お試しください。
   voice_error_micDenied: マイクを使えません。ブラウザでマイクの利用を許可してください。
   voice_error_tooShort: 録音が短すぎます。もう少し長く話してください。
@@ -1044,22 +1064,42 @@ transcribe:
   direct_input_instruction: 下の「文字起こし」エリアに議事録の元となるテキストを直接入力してください。
   direct_input_placeholder: ここに議事録の元となるテキストを入力してください...
   file_upload: ファイルアップロード
+  job_delete: 削除
+  job_delete_confirmation: '{{fileName}} の文字起こしを削除しますか？文字起こしの結果も削除され、元に戻せません。'
+  job_delete_error: 削除に失敗しました
+  job_deleted: '{{fileName}} を削除しました'
+  job_expires: '{{date}} まで保持'
+  job_list: ジョブ一覧
+  job_no_jobs: 文字起こしジョブはありません
+  job_result_error: 文字起こし結果の取得に失敗しました
+  job_result_expired: 文字起こしの結果は削除されています。
+  job_show_result: 結果を表示
+  job_status_COMPLETED: 完了
+  job_status_FAILED: 失敗
+  job_status_IN_PROGRESS: 処理中
+  job_status_QUEUED: 待機中
   max_speakers: Max Speakers
   max_speakers_help: 認識する話者の最大数
   mic_input: マイク入力
   reconnect_failed: 文字起こしの再接続に失敗したため、停止しました。もう一度文字起こしを開始してください
   reconnecting: 文字起こしの接続が切断されたため、自動的に再接続しています
   result_placeholder: 音声認識結果がここに表示されます
+  retention_notice: 音声は文字起こしの終了後に削除されます。結果は、ジョブを削除するまで保持されます。保持期限がある場合は、各ジョブに日付が表示されます。
   screen_audio: スクリーン音声
   screen_audio_error: スクリーン音声エラー
   screen_audio_notice: 'Windows の場合:「画面全体」タブより、「システム音声も共有する」を ON にしてください。Mac の場合:「Chrome Tab」から、「Also share tab audio」を ON にしてください。Chrome と Edge は動作します。Firefox は動作しません。'
   select_input_method: マイク入力 or ファイルアップロードから選択してください
+  selected_files: '{{count}} 件のファイルを選択中'
   speaker_names: 話し手の名前（カンマ区切り）
   speaker_recognition: 話者認識
+  start_bulk: '文字起こしを開始（{{count}} 件）'
   start_recording: 文字起こしを開始する
   stop_recording: 文字起こしを停止する
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a ファイルが利用可能です
   title: 音声認識
+  upload_error: アップロードに失敗しました
+  upload_uploading: アップロード中
+  upload_waiting: 待機中
   voice_transcription: 音声文字起こし
 translate:
   additional_context: 追加コンテキスト
@@ -1304,6 +1344,7 @@ useCaseBuilder:
   publicUseCases: 公開ユースケース
   publicUseCasesDescription: ユーザーが共有したユースケースです。このアプリケーションにログインできる全ユーザーが利用できます。
   recentlyUsed: 利用履歴
+  remove_input_example: 入力例を削除
   resultPlaceholder: ここに結果が表示されます
   returnToTop: TOP画面に戻る
   samples: サンプル集
@@ -1351,6 +1392,7 @@ video:
     display: プロンプトはここに表示されます
     placeholder: Kids are playing with many balls
     title: プロンプト
+    translate: プロンプトを英語に翻訳
   resolution: 解像度
   seed:
     help: 乱数のシード値です。同じシード値を指定すると同じ動画が生成されます。

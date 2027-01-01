@@ -75,6 +75,7 @@ const UseCaseBuilderRoot: React.FC = () => {
           <div className="flex w-10 items-center justify-start">
             <button
               className="focus:ring-aws-sky mr-2 rounded-full  p-2 hover:opacity-50 focus:outline-none focus:ring-1"
+              aria-label={t('drawer.expand_sidebar')}
               onClick={() => {
                 switchDrawer();
               }}>
@@ -103,7 +104,8 @@ const UseCaseBuilderRoot: React.FC = () => {
             onClick={switchDrawer}></div>
           <ButtonIcon
             className="fixed left-64 top-0 z-40 text-white"
-            onClick={switchDrawer}>
+            onClick={switchDrawer}
+            aria-label={t('drawer.collapse_sidebar')}>
             <PiX />
           </ButtonIcon>
         </div>

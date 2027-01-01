@@ -557,37 +557,44 @@ const cases: Case[] = [
     ],
   },
 
-  // transcription results are checked against the caller's Cognito sub
+  // transcription results are checked against the caller's Cognito sub: the
+  // job record lives under it, so another user's job finds no record
   {
     name: 'GET /transcribe/result/:jobName of another user',
     mount: transcribe,
     method: 'GET',
     path: '/transcribe/result/job1',
-    setup: () =>
+    setup: () => {
+      mock(minutesRepository.findTranscribeJob).mockResolvedValue(null);
       mockTranscribeSend.mockResolvedValue({
-        TranscriptionJob: {
-          TranscriptionJobStatus: 'IN_PROGRESS',
-          Tags: [{ Key: 'userId', Value: 'sub-bob' }],
-        },
-      }),
-    status: 403,
-    responseBody: JSON.stringify({ message: 'Forbidden' }),
+        TranscriptionJob: { TranscriptionJobStatus: 'IN_PROGRESS' },
+      });
+    },
+    status: 404,
+    responseBody: JSON.stringify({ message: 'Transcription job not found' }),
+    calls: [[minutesRepository.findTranscribeJob, ['sub-alice', 'job1']]],
   },
   {
     name: 'GET /transcribe/result/:jobName in progress',
     mount: transcribe,
     method: 'GET',
     path: '/transcribe/result/job1',
-    setup: () =>
+    setup: () => {
+      mock(minutesRepository.findTranscribeJob).mockResolvedValue({
+        jobName: 'job1',
+        fileName: 'a.mp3',
+        status: 'IN_PROGRESS',
+        speakerLabel: false,
+        createdAt: 1,
+      });
       mockTranscribeSend.mockResolvedValue({
-        TranscriptionJob: {
-          TranscriptionJobStatus: 'IN_PROGRESS',
-          Tags: [{ Key: 'userId', Value: 'sub-alice' }],
-        },
-      }),
+        TranscriptionJob: { TranscriptionJobStatus: 'IN_PROGRESS' },
+      });
+    },
     status: 200,
     responseBody: JSON.stringify({ status: 'IN_PROGRESS' }),
     calls: [
+      [minutesRepository.findTranscribeJob, ['sub-alice', 'job1']],
       [
         mockTranscribeSend,
         [

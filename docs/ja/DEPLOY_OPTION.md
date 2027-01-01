@@ -735,6 +735,8 @@ Agent は AgentCore Web Search の API (`InvokeWebSearch`) を直接呼び出す
 
 `agentBuilderWebSearchEnabled` が無効の場合、エージェントビルダーの画面に Web 検索の選択肢は表示されません。組織のポリシーで Web 検索を利用しない場合は、無効のままにしてください。
 
+閉域モード (`closedNetworkMode`) でも、AgentCore の VPC エンドポイント経由で利用できます。
+
 > [!NOTE]
 > Web Search Tool は一部のリージョンでのみ利用可能です。`agentCoreRegion` (未指定の場合は `modelRegion`) が対応リージョンである必要があります。対応リージョンは [Web Search Tool のドキュメント](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html)を参照してください (2026年11月時点: 東京、バージニア北部、オハイオ、オレゴン、シドニー、アイルランド)。
 
@@ -862,6 +864,7 @@ const envs: Record<string, Partial<StackInput>> = {
 "jp.anthropic.claude-haiku-5-5",
 "jp.anthropic.claude-opus-4-8",
 "jp.anthropic.claude-opus-4-7",
+"jp.anthropic.claude-sonnet-5-5",
 "jp.anthropic.claude-sonnet-4-5-20250929-v1:0",
 "jp.anthropic.claude-haiku-4-5-20251001-v1:0",
 "qwen.qwen3-vl-235b-a22b",
@@ -1001,13 +1004,14 @@ const envs: Record<string, Partial<StackInput>> = {
 "{us|global}.anthropic.claude-opus-4-5-20251101-v1:0",
 "us.anthropic.claude-opus-4-1-20250805-v1:0",
 "us.anthropic.claude-opus-4-20250514-v1:0",
+"{global|us}.anthropic.claude-opus-5-6",
 "{global|us|eu|au|jp}.anthropic.claude-opus-5-5",
 "{global|us|eu|au}.anthropic.claude-opus-5",
 "{global|us|eu|au|jp}.anthropic.claude-haiku-5-5",
 "{global|us|eu|jp}.anthropic.claude-opus-4-8",
 "{global|us|eu|jp}.anthropic.claude-opus-4-7",
 "{global|us|au|eu}.anthropic.claude-opus-4-6-v1",
-"{global|us}.anthropic.claude-sonnet-5-5",
+"{global|us|jp}.anthropic.claude-sonnet-5-5",
 "{global|us}.anthropic.claude-sonnet-5",
 "global.anthropic.claude-fable-5",
 "{global|us}.anthropic.claude-fable-5-1",
@@ -1616,7 +1620,9 @@ Kendraのインデックスが削除されても、RAG機能はオンのまま�
 
 `fileExpirationDays` に日数を指定すると、利用者が追加・生成したファイルを、その日数が過ぎたら S3 から自動で削除します (S3 のライフサイクルルール)。指定しない場合は、これまでどおり削除しません。
 
-- 対象: ファイル用バケット (`GenerativeAiUseCasesStack` の `APIFileBucket…`) の `users/` の下にあるファイル (チャットの添付ファイル、文字起こしの音声、生成した動画、エージェントが出力したファイル)、文字起こしの結果と音声用のバケット、動画生成の一時バケット
+- 対象: ファイル用バケット (`GenerativeAiUseCasesStack` の `APIFileBucket…`) の `users/` の下にあるファイル (チャットの添付ファイル、生成した動画、エージェントが出力したファイル、文字起こしの結果)、以前のバージョンで文字起こしに使っていたバケット、動画生成の一時バケット。期限を過ぎたジョブは、議事録画面のジョブ一覧からも消えます
+- 文字起こし用にアップロードした音声は作業用のコピーなので、このパラメータに関係なく、ジョブが終わった時点で削除します (削除できなかった分も、S3 のライフサイクルルールでおよそ 1 日後に削除されます)。このパラメータを指定しない場合、文字起こしの結果は利用者がジョブを削除するまで保持します
+- 議事録の生成に使った文字起こしの本文はチャットに保存されるので、結果のファイルが期限で消えても会話履歴には残ります
 - 期限は、ファイルを保存した日から数えます。会話の中で最後に使った日からではありません
 - 期限を過ぎたファイルは、過去のチャットから開けなくなります。そのチャットで続けて送信すると、添付ファイルが読めない旨のエラーになるので、新しいチャットで添付し直してください
 - `users/` の外にある、以前のバージョンで保存したファイルは対象外です。扱いは [リリースノート](./RELEASE_NOTES.md) の移行の項目を参照してください

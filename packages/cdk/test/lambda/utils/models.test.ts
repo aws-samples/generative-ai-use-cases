@@ -8,6 +8,13 @@ const OPUS_5_5_IDS = [
   'jp.anthropic.claude-opus-5-5',
 ];
 
+// Claude Opus 5.6 is set up like Opus 5.5
+const OPUS_IDS = [
+  ...OPUS_5_5_IDS,
+  'global.anthropic.claude-opus-5-6',
+  'us.anthropic.claude-opus-5-6',
+];
+
 const messages: UnrecordedMessage[] = [
   { role: 'system', content: 'You are a helpful assistant.' },
   { role: 'user', content: 'Hello' },
@@ -20,7 +27,7 @@ beforeEach(() => {
     ...originalEnv,
     // models.ts reads MODEL_IDS when it is imported
     MODEL_IDS: JSON.stringify(
-      OPUS_5_5_IDS.map((modelId) => ({ modelId, region: 'us-east-1' }))
+      OPUS_IDS.map((modelId) => ({ modelId, region: 'us-east-1' }))
     ),
   };
 });
@@ -42,14 +49,14 @@ const createInput = async (model: Model, id: string) => {
   );
 };
 
-describe('Claude Opus 5.5', () => {
-  it.each(OPUS_5_5_IDS)('should be a supported text model: %s', async (id) => {
+describe('Claude Opus 5.5 and 5.6', () => {
+  it.each(OPUS_IDS)('should be a supported text model: %s', async (id) => {
     const { BEDROCK_TEXT_MODELS } =
       await import('@generative-ai-use-cases/common');
     expect(BEDROCK_TEXT_MODELS).toContain(id);
   });
 
-  it.each(OPUS_5_5_IDS)(
+  it.each(OPUS_IDS)(
     'should keep adaptive thinking always on: %s',
     async (id) => {
       const { modelMetadata } = await import('@generative-ai-use-cases/common');
@@ -58,7 +65,7 @@ describe('Claude Opus 5.5', () => {
     }
   );
 
-  it.each(OPUS_5_5_IDS)(
+  it.each(OPUS_IDS)(
     'should drop the /rag temperature and send no thinking: %s',
     async (modelId) => {
       const input = await createInput({ type: 'bedrock', modelId }, '/rag');

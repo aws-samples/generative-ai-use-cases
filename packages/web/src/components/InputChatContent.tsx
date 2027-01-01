@@ -41,6 +41,7 @@ type Props = {
   // Without onSend, the send button is hidden (e.g. an input that applies as you type)
   onSend?: () => void;
   sendIcon?: React.ReactNode;
+  sendAriaLabel?: string;
   // When using it outside the bottom of the page, disable the margin bottom
   disableMarginBottom?: boolean;
   fileUpload?: boolean;
@@ -289,6 +290,7 @@ const InputChatContent: React.FC<Props> = (props) => {
                 topPosition="-top-16"
                 nowrap>
                 <ButtonToggle
+                  aria-label={t('inputs.reasoning')}
                   onSwitch={props.onReasoningSwitched ?? (() => {})}
                   icon={<PiClockCountdownLight />}
                   isEnabled={!!props.reasoningEnabled}
@@ -339,6 +341,9 @@ const InputChatContent: React.FC<Props> = (props) => {
                 topPosition="-top-16"
                 nowrap>
                 <ButtonIcon
+                  aria-label={
+                    props.settingLabel ? undefined : t('inputs.setting')
+                  }
                   onClick={props.onSetting ?? (() => {})}
                   className="text-gray-500">
                   <PiSlidersHorizontal />
@@ -350,6 +355,7 @@ const InputChatContent: React.FC<Props> = (props) => {
             )}
             {props.onSend && (
               <ButtonSend
+                aria-label={props.sendAriaLabel}
                 className=""
                 disabled={disabledSend}
                 loading={loading || uploading}

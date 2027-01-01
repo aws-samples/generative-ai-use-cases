@@ -10,7 +10,11 @@ import {
   backupEntry,
   restoreInput,
 } from '../../scripts/migrate-user-files/backup';
-import { canAccessFile, fileBucketKey } from '@generative-ai-use-cases/common';
+import {
+  canAccessFile,
+  fileBucketKey,
+  isCurrentLayoutKey,
+} from '@generative-ai-use-cases/common';
 
 const FILE = 'file-bucket';
 const AGENT = 'agentcore-bucket';
@@ -362,6 +366,18 @@ describe('planMigration', () => {
     expect(p.alerts).toEqual([
       { reason: 'unreferenced', bucket: FILE, key: 'u5/audio.webm' },
     ]);
+  });
+
+  test('leaves working copies of the current version under transient/ alone', () => {
+    const audio = 'transient/transcription-audio/sub-a/u1/audio.mp3';
+    const p = plan([message({ owner: 'alice', attach: [url(audio)] })], {});
+    expect(p.updates).toEqual([]);
+    expect(p.alerts).toEqual([]);
+    // cli.ts lists only keys outside the current layout as earlier files
+    expect(isCurrentLayoutKey(audio)).toBe(true);
+    expect(isCurrentLayoutKey('users/sub-a/attachments/u1/a.png')).toBe(true);
+    expect(isCurrentLayoutKey('u5/audio.webm')).toBe(false);
+    expect(isCurrentLayoutKey('transcription-audio/u1/a.mp3')).toBe(false);
   });
 
   test('a second run after the rewrite plans nothing', () => {

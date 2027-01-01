@@ -1036,7 +1036,8 @@ const GenerateImagePage: React.FC = () => {
                 />
                 <ButtonIcon
                   className="absolute -top-0.5 right-[8.2rem]"
-                  onClick={onClickRandomSeed}>
+                  onClick={onClickRandomSeed}
+                  aria-label={t('generateImage.random_seed')}>
                   <PiDiceFive />
                 </ButtonIcon>
               </div>
@@ -1185,6 +1186,7 @@ const GenerateImagePage: React.FC = () => {
                               className="w-24"
                             />
                             <ButtonIcon
+                              aria-label={t('generateImage.remove_color')}
                               onClick={() => {
                                 const newColors = colorList.filter(
                                   (_, i) => i !== index

@@ -46,6 +46,7 @@ auth:
   title: AWS 생성형 AI 사용 사례
 chat:
   advanced_options: 고급 옵션
+  bad_answer: 좋지 않은 응답
   context_gauge_critical: 대화량이 한도에 가까워졌습니다.
   context_gauge_help: 이 대화를 얼마나 더 이어갈 수 있는지의 기준입니다. 이전 메시지와 첨부 파일은 메시지를 보낼 때마다 함께 모델로 전송됩니다.
   context_gauge_label: '남은 대화량 {{percent}}%'
@@ -61,6 +62,8 @@ chat:
   delete_link: 링크 삭제
   delete_link_message: 링크를 삭제하여 대화 기록 공유를 중단할 수 있습니다.
   drop_files: 파일을 여기에 드롭
+  edit_message: 메시지 편집
+  good_answer: 좋은 응답
   hint_cmd_enter: ⌘ + Enter로 전송
   hint_ctrl_enter: Ctrl + Enter로 전송
   history: 기록
@@ -76,8 +79,12 @@ chat:
   pin: 고정
   pinned: 고정됨
   prompt_examples: 프롬프트 예시
+  regenerate: 응답 다시 생성
   rename: 이름 바꾸기
+  resend_edited: 편집한 메시지 보내기
   save: 저장
+  save_as_system_prompt: 시스템 프롬프트로 저장
+  save_title: 제목 저장
   saved_system_prompts: 저장된 시스템 프롬프트
   search_by_title: 제목으로 검색
   set_default_system_prompt: 새 채팅을 이 시스템 프롬프트로 시작
@@ -98,17 +105,23 @@ common:
   collapse: 접기
   colon: ':'
   complete: 완료
+  copied: 복사됨
+  copy: 복사
   copy_table: 표 복사
   create: 생성
   delete: 삭제
+  download: 다운로드
+  edit: 편집
   enter_text: 텍스트 입력
   error: 오류가 발생했습니다
   errorNoSuggestions: 제안을 찾을 수 없습니다.
   execute: 실행
   expand: 펼치기
   export: 내보내기
+  favorite: 즐겨찾기
   feedback_received: 피드백을 받았습니다. 감사합니다.
   here: 여기
+  import: 가져오기
   load_more: 더 보기
   loading: 로딩 중...
   next: 다음
@@ -119,7 +132,10 @@ common:
   not_selected: 선택되지 않음
   optional: 선택사항
   other: 기타
+  play: 재생
   previous: 이전
+  refresh: 새로고침
+  remove: 제거
   required: 필수
   reviewComplete: 검토 완료
   save: 저장
@@ -464,6 +480,8 @@ generateImage:
   model: 모델
   negative_prompt: 네거티브 프롬프트
   prompt: 프롬프트
+  random_seed: 무작위 시드
+  remove_color: 색상 삭제
   resolution: 해상도
   seed: 시드
   set: 설정
@@ -758,22 +776,42 @@ transcribe:
     아래 "전사" 영역에 회의록의 소스 텍스트를 직접 입력해주세요.
   direct_input_placeholder: 여기에 회의록의 소스 텍스트를 입력해주세요...
   file_upload: 파일 업로드
+  job_delete: 삭제
+  job_delete_confirmation: '{{fileName}}의 음성 인식을 삭제하시겠습니까? 음성 인식 결과도 삭제되며 되돌릴 수 없습니다.'
+  job_delete_error: 삭제에 실패했습니다
+  job_deleted: '{{fileName}}을(를) 삭제했습니다'
+  job_expires: '{{date}}까지 보관'
+  job_list: 작업 목록
+  job_no_jobs: 음성 인식 작업이 없습니다
+  job_result_error: 음성 인식 결과를 가져오지 못했습니다
+  job_result_expired: 음성 인식 결과가 삭제되었습니다.
+  job_show_result: 결과 표시
+  job_status_COMPLETED: 완료
+  job_status_FAILED: 실패
+  job_status_IN_PROGRESS: 처리 중
+  job_status_QUEUED: 대기 중
   max_speakers: 최대 화자 수
   max_speakers_help: 인식할 화자의 최대 수
   mic_input: 마이크 입력
   reconnect_failed: 재연결에 실패하여 전사가 중지되었습니다. 다시 전사를 시작해 주세요
   reconnecting: 전사 연결이 끊어져 자동으로 다시 연결하고 있습니다
   result_placeholder: 음성 인식 결과가 여기에 표시됩니다
+  retention_notice: 음성 인식이 끝나면 오디오는 삭제됩니다. 결과는 작업을 삭제할 때까지 보관됩니다. 보관 기한이 있으면 각 작업에 날짜가 표시됩니다.
   screen_audio: 화면 오디오
   screen_audio_error: 화면 오디오 오류
   screen_audio_notice: 'Windows의 경우: "전체 화면" 탭을 선택하고 "시스템 오디오도 공유"를 켜주세요.<br/>Mac의 경우: "Chrome 탭"을 선택하고 "Also share tab audio"를 켜주세요.<br/>Chrome과 Edge가 작동합니다. Firefox는 작동하지 않습니다.'
   select_input_method: 마이크 입력 또는 파일 업로드를 선택해주세요
+  selected_files: '{{count}}개 파일 선택됨'
   speaker_names: 화자 이름 (쉼표로 구분)
   speaker_recognition: 화자 인식
+  start_bulk: '음성 인식 시작 ({{count}}개)'
   start_recording: 전사 시작
   stop_recording: 전사 중지
   supported_files: mp3, mp4, wav, flac, ogg, amr, webm, m4a 파일을 사용할 수 있습니다
   title: 음성 인식
+  upload_error: 업로드에 실패했습니다
+  upload_uploading: 업로드 중
+  upload_waiting: 대기 중
 translate:
   additional_context: 추가 맥락
   additional_context_placeholder: >-
@@ -878,6 +916,7 @@ useCaseBuilder:
   publicUseCases: 공개 사용 사례
   publicUseCasesDescription: 사용자가 공유한 사용 사례입니다. 이 애플리케이션에 로그인할 수 있는 모든 사용자가 사용할 수 있습니다.
   recentlyUsed: 최근 사용
+  remove_input_example: 입력 예시 삭제
   resultPlaceholder: 결과가 여기에 나타납니다
   returnToTop: 맨 위로 돌아가기
   samples: 샘플 모음
@@ -927,6 +966,7 @@ video:
     display: 프롬프트가 여기에 표시됩니다
     placeholder: 아이들이 많은 공으로 놀고 있습니다
     title: 프롬프트
+    translate: 프롬프트를 영어로 번역
   resolution: 해상도
   seed:
     help: >-
