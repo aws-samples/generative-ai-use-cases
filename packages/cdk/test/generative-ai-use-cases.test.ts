@@ -66,6 +66,36 @@ describe('GenerativeAiUseCases', () => {
     expect(dashboardTemplate.toJSON()).toMatchSnapshot();
   });
 
+  // A VPC takes one endpoint with private DNS per service
+  test.each([
+    { runtimes: true, testEnvironment: true },
+    { runtimes: true, testEnvironment: false },
+    { runtimes: false, testEnvironment: true },
+  ])(
+    'creates each interface endpoint once in closed network mode (%j)',
+    ({ runtimes, testEnvironment }) => {
+      const { closedNetworkStack } = createStacks(
+        new cdk.App({ context: appContext }),
+        processedStackInputSchema.parse({
+          ...stackInput,
+          closedNetworkMode: true,
+          closedNetworkCreateTestEnvironment: testEnvironment,
+          agentBuilderEnabled: runtimes,
+          createGenericAgentCoreRuntime: runtimes,
+        })
+      );
+      const services = Object.values(
+        Template.fromStack(closedNetworkStack!).findResources(
+          'AWS::EC2::VPCEndpoint',
+          { Properties: { VpcEndpointType: 'Interface' } }
+        )
+      ).map((endpoint) => JSON.stringify(endpoint.Properties.ServiceName));
+
+      expect(services).toHaveLength(new Set(services).size);
+      expect(services.filter((name) => /\.ssm"/.test(name))).toHaveLength(1);
+    }
+  );
+
   test('matches the snapshot (closed network mode)', () => {
     const app = new cdk.App({
       context: appContext,

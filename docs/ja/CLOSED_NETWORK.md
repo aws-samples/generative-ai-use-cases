@@ -95,7 +95,11 @@ Interface 型の VPC Endpoint はエンドポイントごと・AZ ごとに課�
 | `bedrock-agentcore.gateway`                                                                                                                                   | `agentBuilderEnabled` または `agentCoreGatewayArns` (ランタイム内の MCP サーバーが AgentCore Gateway を呼ぶ場合) |
 | `bedrock-agent`                                                                                                                                               | `agentEnabled`、`searchAgentEnabled`、`agents` のいずれか                                                        |
 | `kendra`                                                                                                                                                      | `ragEnabled`                                                                                                     |
-| `ssm`、`ssmmessages`、`ec2messages`                                                                                                                           | `closedNetworkCreateTestEnvironment`                                                                             |
+| `ssm`                                                                                                                                                         | `agentBuilderEnabled`、`createGenericAgentCoreRuntime`、`closedNetworkCreateTestEnvironment` のいずれか          |
+| `ssmmessages`、`ec2messages`                                                                                                                                  | `closedNetworkCreateTestEnvironment`                                                                             |
+
+> [!NOTE]
+> 検証環境 (`closedNetworkCreateTestEnvironment`) だけの環境でエージェントビルダーや汎用ランタイムを有効にする場合 (またはその逆に無効にする場合) は、先に `closedNetworkCreateTestEnvironment` を `false` にしてデプロイしてください。`ssm` の VPC Endpoint が作り直されるため、一度に変更すると、古い VPC Endpoint が削除される前に新しいものが作成され、デプロイに失敗します。
 
 ## 固定費の目安
 

@@ -58,13 +58,14 @@ export class ClosedNetworkStack extends Stack {
       );
     }
 
+    const vpcEndpointNames = requiredClosedNetworkVpcEndpoints(props.params);
     const closedVpc = new ClosedVpc(this, 'ClosedVpc', {
       vpcId: closedNetworkVpcId,
       subnetIds: closedNetworkSubnetIds,
       vpcEndpointAvailabilityZones: closedNetworkVpcEndpointAzs,
       ipv4Cidr: closedNetworkVpcIpv4Cidr,
       domainName: closedNetworkDomainName,
-      vpcEndpointNames: requiredClosedNetworkVpcEndpoints(props.params),
+      vpcEndpointNames,
     });
 
     for (const warning of closedNetworkWarnings(props.params, modelRegion)) {
@@ -116,6 +117,7 @@ export class ClosedNetworkStack extends Stack {
         subnetIds: closedNetworkSubnetIds,
         vpcEndpointAvailabilityZones: closedNetworkVpcEndpointAzs,
         instanceType: closedNetworkTestEnvironmentInstanceType,
+        existingVpcEndpointNames: vpcEndpointNames,
       });
     }
 

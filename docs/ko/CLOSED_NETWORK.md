@@ -76,7 +76,11 @@ Interface형 VPC Endpoint는 엔드포인트별·AZ별로 과금되므로, 활�
 | `bedrock-agentcore.gateway`                                                                                                                                   | `agentBuilderEnabled` 또는 `agentCoreGatewayArns` (런타임 내 MCP 서버가 AgentCore Gateway를 호출하는 경우) |
 | `bedrock-agent`                                                                                                                                               | `agentEnabled`, `searchAgentEnabled`, `agents` 중 하나                                                     |
 | `kendra`                                                                                                                                                      | `ragEnabled`                                                                                               |
-| `ssm`, `ssmmessages`, `ec2messages`                                                                                                                           | `closedNetworkCreateTestEnvironment`                                                                       |
+| `ssm`                                                                                                                                                         | `agentBuilderEnabled`, `createGenericAgentCoreRuntime`, `closedNetworkCreateTestEnvironment` 중 하나       |
+| `ssmmessages`, `ec2messages`                                                                                                                                  | `closedNetworkCreateTestEnvironment`                                                                       |
+
+> [!NOTE]
+> 검증 환경(`closedNetworkCreateTestEnvironment`)만 있는 환경에서 에이전트 빌더나 범용 런타임을 활성화하거나, 반대로 비활성화하고 검증 환경을 유지하는 경우에는 먼저 `closedNetworkCreateTestEnvironment`를 `false`로 설정하여 배포하세요. `ssm` VPC Endpoint가 교체되므로, 한 번에 변경하면 이전 VPC Endpoint가 삭제되기 전에 새 VPC Endpoint가 생성되어 배포에 실패합니다.
 
 ## 고정비 목안
 

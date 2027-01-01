@@ -15,6 +15,8 @@ export interface WindowsRdpProps {
   readonly subnetIds?: string[] | null;
   readonly vpcEndpointAvailabilityZones?: string[] | null;
   readonly instanceType: string;
+  // Interface VPC Endpoints the VPC already has (names in closed-vpc.ts)
+  readonly existingVpcEndpointNames: string[];
 }
 
 export class WindowsRdp extends Construct {
@@ -60,7 +62,11 @@ export class WindowsRdp extends Construct {
       endpointSubnetFilters.push(azFilter);
     }
 
-    for (const [name, service] of Object.entries(VPC_ENDPOINTS)) {
+    // A VPC takes one endpoint with private DNS per service, and the AgentCore
+    // Runtimes need the one for SSM too
+    for (const [name, service] of Object.entries(VPC_ENDPOINTS).filter(
+      ([name]) => !props.existingVpcEndpointNames.includes(name)
+    )) {
       const vpcEndpoint = new ec2.InterfaceVpcEndpoint(
         this,
         `VpcEndpoint${name}`,
