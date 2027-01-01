@@ -6322,7 +6322,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiAccountF2C87424": {
-      "DeletionPolicy": "Delete",
+      "DeletionPolicy": "Retain",
       "DependsOn": [
         "APIApiFFA96F67",
       ],
@@ -6335,7 +6335,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         },
       },
       "Type": "AWS::ApiGateway::Account",
-      "UpdateReplacePolicy": "Delete",
+      "UpdateReplacePolicy": "Retain",
     },
     "APIApiApi4XXDCF913C8": {
       "DeletionPolicy": "Delete",
@@ -6403,7 +6403,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiCloudWatchRoleD747A0A6": {
-      "DeletionPolicy": "Delete",
+      "DeletionPolicy": "Retain",
       "Properties": {
         "AssumeRolePolicyDocument": {
           "Statement": [
@@ -6439,7 +6439,7 @@ exports[`GenerativeAiUseCases matches the snapshot (closed network mode) 6`] = `
         ],
       },
       "Type": "AWS::IAM::Role",
-      "UpdateReplacePolicy": "Delete",
+      "UpdateReplacePolicy": "Retain",
     },
     "APIApiDeployment3A502123d76f3347453215183c92b5385a7eecb7": {
       "DeletionPolicy": "Delete",
@@ -19718,7 +19718,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiAccountF2C87424": {
-      "DeletionPolicy": "Delete",
+      "DeletionPolicy": "Retain",
       "DependsOn": [
         "APIApiFFA96F67",
       ],
@@ -19731,7 +19731,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         },
       },
       "Type": "AWS::ApiGateway::Account",
-      "UpdateReplacePolicy": "Delete",
+      "UpdateReplacePolicy": "Retain",
     },
     "APIApiApi4XXDCF913C8": {
       "DeletionPolicy": "Delete",
@@ -19799,7 +19799,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
       "UpdateReplacePolicy": "Delete",
     },
     "APIApiCloudWatchRoleD747A0A6": {
-      "DeletionPolicy": "Delete",
+      "DeletionPolicy": "Retain",
       "Properties": {
         "AssumeRolePolicyDocument": {
           "Statement": [
@@ -19835,7 +19835,7 @@ exports[`GenerativeAiUseCases matches the snapshot 6`] = `
         ],
       },
       "Type": "AWS::IAM::Role",
-      "UpdateReplacePolicy": "Delete",
+      "UpdateReplacePolicy": "Retain",
     },
     "APIApiDeployment3A5021233d85dc67e0ccf2b4fce6653f7b4204dc": {
       "DeletionPolicy": "Delete",

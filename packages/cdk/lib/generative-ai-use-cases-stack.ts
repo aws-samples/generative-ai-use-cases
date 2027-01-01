@@ -291,6 +291,7 @@ export class GenerativeAiUseCasesStack extends Stack {
       speechToSpeechTaskFunctionArn:
         speechToSpeech.speechToSpeechTaskFunctionArn,
       speechToSpeechModelIds: params.speechToSpeechModelIds,
+      apiGatewayCloudWatchRoleEnabled: params.apiGatewayCloudWatchRoleEnabled,
       // IP restrictions
       allowedIpV4AddressRanges: params.allowedIpV4AddressRanges ?? undefined,
       allowedIpV6AddressRanges: params.allowedIpV6AddressRanges ?? undefined,

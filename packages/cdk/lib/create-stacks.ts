@@ -11,12 +11,13 @@ import { ResearchAgentCoreStack } from './research-agent-core-stack';
 import { ProcessedStackInput } from './stack-input';
 import { VideoTmpBucketStack } from './video-tmp-bucket-stack';
 import { ClosedNetworkStack } from './closed-network-stack';
+import { isKeptOnStackDeletion } from './utils/keep-on-stack-deletion';
 
 class DeletionPolicySetter implements cdk.IAspect {
   constructor(private readonly policy: cdk.RemovalPolicy) {}
 
   visit(node: IConstruct): void {
-    if (node instanceof cdk.CfnResource) {
+    if (node instanceof cdk.CfnResource && !isKeptOnStackDeletion(node)) {
       node.applyRemovalPolicy(this.policy);
     }
   }

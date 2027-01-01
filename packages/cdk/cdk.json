@@ -84,6 +84,7 @@
     "researchAgentBraveApiKey": "",
     "researchAgentTavilyApiKey": "",
     "researchAgentWebSearchEnabled": false,
+    "apiGatewayCloudWatchRoleEnabled": true,
     "allowedIpV4AddressRanges": null,
     "allowedIpV6AddressRanges": null,
     "allowedCountryCodes": null,
