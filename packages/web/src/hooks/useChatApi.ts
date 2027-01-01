@@ -16,6 +16,12 @@ import {
   UpdateChatPinRequest,
   UpdateChatPinResponse,
   ListPinnedChatsResponse,
+  ListChatFoldersResponse,
+  CreateChatFolderRequest,
+  CreateChatFolderResponse,
+  UpdateChatFolderRequest,
+  UpdateChatFolderResponse,
+  UpdateChatFolderOfChatRequest,
   WebTextRequest,
   WebTextResponse,
   CreateShareIdResponse,
@@ -124,6 +130,40 @@ const useChatApi = () => {
         req
       );
       return res.data;
+    },
+    /**
+     * All the user's folders with their chats (SWR). Like the pins, it is
+     * fetched once and then kept in step by the calls that change it.
+     */
+    listChatFolders: () => {
+      return http.get<ListChatFoldersResponse>('chats/folders', {
+        revalidateIfStale: false,
+        revalidateOnFocus: false,
+      });
+    },
+    createChatFolder: async (name: string) => {
+      const req: CreateChatFolderRequest = { name };
+      const res = await http.post<CreateChatFolderResponse>(
+        'chats/folders',
+        req
+      );
+      return res.data.folder;
+    },
+    renameChatFolder: async (folderId: string, name: string) => {
+      const req: UpdateChatFolderRequest = { name };
+      const res = await http.put<UpdateChatFolderResponse>(
+        `chats/folders/${folderId}`,
+        req
+      );
+      return res.data.folder;
+    },
+    deleteChatFolder: async (folderId: string) => {
+      await http.delete(`chats/folders/${folderId}`);
+    },
+    /** Put a chat in a folder, or take it out of its folder with `null`. */
+    updateChatFolderOfChat: async (chatId: string, folderId: string | null) => {
+      const req: UpdateChatFolderOfChatRequest = { folderId };
+      await http.put(`chats/${chatId}/folder`, req);
     },
     updateFeedback: async (
       _chatId: string,

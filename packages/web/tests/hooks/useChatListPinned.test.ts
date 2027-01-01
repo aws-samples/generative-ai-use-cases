@@ -10,6 +10,7 @@ const api = {
   updateTitle: vi.fn(() => Promise.resolve()),
   updateChatPin: vi.fn(() => Promise.resolve()),
   listPinnedChats: () => ({ data: pinned, mutate: mutatePinned }),
+  listChatFolders: () => ({ data: [], mutate: vi.fn() }),
 };
 const chat = (id: string, title: string) => ({
   id: 'user#u-1',
