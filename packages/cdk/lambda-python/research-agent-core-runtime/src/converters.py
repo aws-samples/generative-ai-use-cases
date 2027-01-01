@@ -70,7 +70,8 @@ class ContentBlockConverter:
         
         handlers = {
             "TextBlock": lambda b: self._convert_text_block(b.text if hasattr(b, "text") else ""),
-            "ThinkingBlock": lambda b: self._convert_thinking_block(b.text if hasattr(b, "text") else ""),
+            # The SDK's ThinkingBlock keeps its text in `thinking`
+            "ThinkingBlock": lambda b: self._convert_thinking_block(getattr(b, "thinking", "") or ""),
             "ToolUseBlock": lambda b: self._convert_tool_use_block(b),
             "ToolResultBlock": lambda b: self._convert_tool_result_block(b),
         }

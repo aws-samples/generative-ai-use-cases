@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator
 from typing import Any
 
 from src import web_search
-from src.config import extract_model_info, get_max_iterations
+from src.config import extract_model_info, get_max_iterations, get_thinking_options
 from src.converters import ContentBlockConverter
 from src.tools import ToolManager, search_tools_note
 from src.types import Message, ModelInfo
@@ -124,6 +124,8 @@ class AgentManager:
             # Create options
             options = ClaudeAgentOptions(
                 model=model_id,
+                # "Think deeply" from the chat screen, as the chat applies it
+                **get_thinking_options(model_info),
                 system_prompt=mode_system_prompt,
                 max_turns=200,
                 permission_mode="default",  # Use default mode - allows tool execution

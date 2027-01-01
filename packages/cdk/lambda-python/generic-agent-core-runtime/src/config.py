@@ -168,3 +168,40 @@ def supports_prompt_cache(model_id: str) -> bool:
 def supports_tools_cache(model_id: str) -> bool:
     """Check if a model supports tools caching"""
     return "tools" in get_supported_cache_fields(model_id)
+
+
+# Reasoning ("think deeply") as the chat screens send it in the model info.
+# The fields follow the chat's Bedrock request (createConverseCommandInput in
+# packages/cdk/lambda/utils/models.ts), so an agent thinks as the chat does.
+REASONING_EFFORTS = {"low", "medium", "high", "xhigh", "max"}
+
+
+def get_reasoning_request_fields(model_info: Any) -> dict[str, Any] | None:
+    """Bedrock request fields that turn on reasoning, or None to leave it off.
+
+    `model_info["modelParameters"]["reasoningConfig"]` is the chat's setting:
+    `{"type": "adaptive", "effort": "high"}` for models with adaptive thinking
+    (Claude Opus 4.6+), or `{"type": "enabled", "budgetTokens": 4096}` for
+    extended thinking (Claude 3.7 Sonnet, Claude 4 to 4.5). The screens send it
+    only for models that reason; anything else leaves reasoning off.
+    """
+    params = model_info.get("modelParameters") if isinstance(model_info, dict) else None
+    config = params.get("reasoningConfig") if isinstance(params, dict) else None
+    if not isinstance(config, dict):
+        return None
+
+    if config.get("type") == "adaptive":
+        effort = config.get("effort")
+        return {
+            # Opus 4.7+ and the 5.x models return no thinking text without display
+            "thinking": {"type": "adaptive", "display": "summarized"},
+            "output_config": {"effort": effort if effort in REASONING_EFFORTS else "high"},
+        }
+
+    if config.get("type") == "enabled":
+        budget = config.get("budgetTokens")
+        if not isinstance(budget, int) or isinstance(budget, bool) or budget <= 0:
+            return None
+        return {"reasoning_config": {"type": "enabled", "budget_tokens": budget}}
+
+    return None

@@ -9,6 +9,9 @@ from strands.types.content import Message
 class ModelInfo(BaseModel):
     modelId: str
     region: str = "us-east-1"
+    # The chat's model parameters, e.g. {"reasoningConfig": {"type":
+    # "adaptive", "effort": "high"}}. Without them the agent does not reason.
+    modelParameters: dict[str, Any] | None = None
 
 
 class AgentCoreRequest(BaseModel):

@@ -216,6 +216,10 @@ const useAgentCoreApi = (id: string) => {
               req.model.modelId ||
               'us.anthropic.claude-3-5-sonnet-20241022-v2:0',
             region: req.model.region || modelRegion,
+            // "Think deeply", applied by the runtime as the chat applies it
+            ...(req.model.modelParameters && {
+              modelParameters: req.model.modelParameters,
+            }),
           },
           ...(req.userId && { user_id: req.userId }),
           ...(req.mcpServers && { mcp_servers: req.mcpServers }),

@@ -81,3 +81,33 @@ describe('useAgentCore invokeAgentRuntime', () => {
     );
   });
 });
+
+describe('useAgentCore reasoning', () => {
+  beforeEach(() => postMessage.mockClear());
+
+  it('sends the "think deeply" setting with the model', async () => {
+    const { result } = renderHook(() => useAgentCore('/agent'));
+    const modelParameters = {
+      reasoningConfig: {
+        type: 'adaptive' as const,
+        budgetTokens: 4096,
+        effort: 'low' as const,
+      },
+    };
+    await result.current.invokeAgentRuntime({
+      agentRuntimeArn: 'arn',
+      sessionId: 's1',
+      prompt: 'Hi',
+      modelParameters,
+    });
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: {
+          type: 'bedrock',
+          modelId: 'conversation-model',
+          modelParameters,
+        },
+      })
+    );
+  });
+});

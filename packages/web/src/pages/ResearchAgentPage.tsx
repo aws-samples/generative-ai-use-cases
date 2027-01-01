@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
+import ReasoningSettingDialog from '../components/ReasoningSettingDialog';
+import useReasoningSetting from '../hooks/useReasoningSetting';
 import ChatMessage from '../components/ChatMessage';
 import ScrollTopBottom from '../components/ScrollTopBottom';
 import useFollow from '../hooks/useFollow';
@@ -70,6 +72,8 @@ const ResearchAgentPage: React.FC = () => {
     [modelIds, modelDisplayName]
   );
   const [sessionId] = useState(uuidv4());
+  // "Think deeply", as in the chat
+  const reasoningSetting = useReasoningSetting(modelId);
   const { clear: clearFiles, uploadedFiles } = useFiles(pathname);
 
   useEffect(() => {
@@ -101,6 +105,7 @@ const ResearchAgentPage: React.FC = () => {
       type: 'bedrock' as const,
       modelId: modelId,
       region: import.meta.env.VITE_APP_MODEL_REGION,
+      modelParameters: reasoningSetting.overrideModelParameters,
     };
 
     // Use AgentCore Runtime
@@ -131,6 +136,7 @@ const ResearchAgentPage: React.FC = () => {
     clearFiles,
     uploadedFiles,
     modelId,
+    reasoningSetting.overrideModelParameters,
     setSelectedMode,
     setContent,
   ]);
@@ -232,12 +238,14 @@ const ResearchAgentPage: React.FC = () => {
             isEmpty={isEmpty}
             onSend={onSend}
             onReset={onReset}
+            {...reasoningSetting.inputProps}
             modelId={modelId}
             onModelChange={setModelId}
             modelOptions={modelOptions}
           />
         </div>
       </div>
+      <ReasoningSettingDialog {...reasoningSetting.dialogProps} />
     </>
   );
 };

@@ -7,7 +7,11 @@ vi.mock('react-i18next', () => ({
 }));
 
 vi.mock('../../../src/hooks/useModel', () => ({
-  MODELS: { modelIds: ['test.model-1'], modelDisplayName: (id: string) => id },
+  MODELS: {
+    modelIds: ['test.model-1'],
+    modelDisplayName: (id: string) => id,
+    getModelMetadata: () => ({ flags: {} }),
+  },
   findModelByModelId: () => undefined,
 }));
 

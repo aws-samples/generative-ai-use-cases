@@ -10,6 +10,7 @@ vi.mock('../../../src/hooks/useModel', () => ({
   MODELS: {
     modelIds: ['test.model-1', 'test.model-2'],
     modelDisplayName: (id: string) => `Model ${id.slice(-1)}`,
+    getModelMetadata: () => ({ flags: {} }),
   },
   findModelByModelId: () => undefined,
 }));
