@@ -82,6 +82,52 @@ export interface GetAdminTokenUsageResponse {
   estimatedCostUsd: number;
   /** Date of the list prices (YYYY-MM-DD). */
   pricingDate: string;
+  /** How many people use GenU and keep using it, over the same period. */
+  adoption: AdoptionStats;
+}
+
+/** One day or week of `AdoptionStats.series`. */
+export interface AdoptionPeriod {
+  /** First and last day (YYYY-MM-DD, inclusive). The oldest week may be shorter. */
+  startDate: string;
+  endDate: string;
+  /** Users with usage in the period. */
+  users: number;
+  /** Of them, users who also had usage in the 7 days before the period. */
+  returningUsers: number;
+}
+
+/** Whether the users of the week before the last 7 days came back in them. */
+export interface AdoptionRetention {
+  /** Users with usage in the 7 days before the last 7 days of the period. */
+  previousUsers: number;
+  /** Of them, users who also had usage in the last 7 days. */
+  retainedUsers: number;
+}
+
+/** How many users one use case had in the period and in each half of it. */
+export interface UsecaseAdoption {
+  usecase: string;
+  users: number;
+  firstHalfUsers: number;
+  secondHalfUsers: number;
+}
+
+/**
+ * Counts of users, from the same per-user daily records as the token usage
+ * (so the same scope: no Bedrock Agents, images or videos).
+ */
+export interface AdoptionStats {
+  /** Users in the user pool (Cognito's estimate); missing when it could not be read. */
+  registeredUsers?: number;
+  /** Users with usage in the period. */
+  activeUsers: number;
+  /** Days for up to 14 days, otherwise 7-day weeks counted back from the end date. */
+  granularity: 'day' | 'week';
+  series: AdoptionPeriod[];
+  retention: AdoptionRetention;
+  /** Most users first. */
+  usecases: UsecaseAdoption[];
 }
 
 /** List price of a model, USD per 1,000 tokens (on-demand). */

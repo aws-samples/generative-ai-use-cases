@@ -1,6 +1,7 @@
 import {
   AdminGetUserCommand,
   CognitoIdentityProviderClient,
+  DescribeUserPoolCommand,
   ListUsersCommand,
   ListUsersCommandOutput,
   UserNotFoundException,
@@ -92,5 +93,30 @@ export const lookupEmails = async (
   return result;
 };
 
+let registered: { count: number; expiresAt: number } | undefined;
+
+/**
+ * Users in the user pool, Cognito's estimate (EstimatedNumberOfUsers), for the
+ * admin page's adoption rate. Undefined when it could not be read.
+ */
+export const countRegisteredUsers = async (): Promise<number | undefined> => {
+  if (registered && registered.expiresAt > Date.now()) return registered.count;
+  try {
+    const res = await client.send(
+      new DescribeUserPoolCommand({ UserPoolId: process.env.USER_POOL_ID! })
+    );
+    const count = res.UserPool?.EstimatedNumberOfUsers;
+    if (count === undefined) return undefined;
+    registered = { count, expiresAt: Date.now() + TTL_MS };
+    return count;
+  } catch (error) {
+    console.error('Counting users failed:', error);
+    return undefined;
+  }
+};
+
 /** Only for tests. */
-export const clearEmailCache = (): void => cache.clear();
+export const clearEmailCache = (): void => {
+  cache.clear();
+  registered = undefined;
+};

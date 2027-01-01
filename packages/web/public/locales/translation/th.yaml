@@ -1,33 +1,51 @@
 admin:
   active_users: ผู้ใช้ที่ใช้งาน
+  adoption_heading: การใช้งานต่อเนื่อง
+  adoption_rate: อัตราการใช้งาน
+  adoption_rate_note: '{{active}} / {{registered}} คน (ผู้ใช้ในช่วงเวลา ÷ ผู้ใช้ที่ลงทะเบียน)'
   clear_filter: แสดงผู้ใช้ทั้งหมด
   cost: ค่าใช้จ่าย
   cost_note: 'ค่าใช้จ่ายคำนวณจากราคาปกติของ AWS (ออนดีมานด์, USD) ของรีเจียนที่เรียกใช้แต่ละโมเดล ไม่รวมส่วนลด Savings Plans และ Free Tier ดูค่าใช้จ่ายจริงได้ใน AWS Cost Explorer'
+  decreased: ลดลง
   description: ปริมาณการใช้โทเค็นของผู้ใช้ทุกคนจากบันทึกที่ GenU เก็บไว้ สำหรับการวิเคราะห์โดยละเอียด ให้ใช้ CloudWatch Logs Insights กับบันทึกการเรียกใช้โมเดลของ Bedrock
   download_csv: ดาวน์โหลด CSV
   executions: จำนวนครั้งที่เรียกใช้
   filter_selected: 'สรุปเฉพาะ {{users}} คนที่เลือก'
   filtered_to_users: 'กำลังแสดงยอดรวมของผู้ใช้ {{users}} คนที่เลือก'
+  first_to_second_half: ครึ่งแรก → ครึ่งหลัง
+  half_change: '{{first}} → {{second}}'
+  increased: เพิ่มขึ้น
   last_active: ใช้งานล่าสุด
   last_n_days: '{{days}} วันที่ผ่านมา'
   load_failed: โหลดข้อมูลการใช้งานไม่สำเร็จ
   model: โมเดล
   models_heading: ตามโมเดล
+  new_or_back_users: ผู้ใช้ใหม่หรือกลับมาใช้
   next: ถัดไป
   no_price: ไม่มีราคา
   page_range: '{{from}}–{{to}} จาก {{total}}'
   period: ช่วงเวลา
+  period_days: '{{label}} ({{days}} วัน)'
   previous: ก่อนหน้า
   pricing_note: 'ราคาปกติ ณ วันที่ {{date}}'
-  scope_note: นับเฉพาะการสร้างข้อความที่ GenU บันทึกพร้อมข้อความแชท ไม่รวมเอเจนต์ (Bedrock Agents, AgentCore) และการสร้างรูปภาพหรือวิดีโอ
+  retention_rate: อัตราการใช้ต่อเนื่อง
+  retention_rate_note: '{{retained}} / {{previous}} คน (ผู้ที่ใช้ใน 7 วันก่อน 7 วันล่าสุด และใช้อีกใน 7 วันล่าสุด)'
+  returning_note: ผู้ใช้ที่ใช้งานใน 7 วันก่อนหน้าด้วย และผู้ใช้อื่น ๆ คือผู้ใช้ใหม่หรือผู้ที่กลับมาใช้หลังจากห่างไประยะหนึ่ง
+  returning_users: ใช้งานใน 7 วันก่อนหน้าด้วย
+  scope_note: นับการสร้างข้อความที่ GenU บันทึกพร้อมข้อความแชท รวมถึงเอเจนต์ AgentCore ไม่รวม Bedrock Agents และการสร้างรูปภาพหรือวิดีโอ
   search_users: ค้นหาผู้ใช้
   select_page: เลือกผู้ใช้ทั้งหมดในหน้านี้
   title: ผู้ดูแลระบบ
   tokens: โทเค็น (อินพุต เอาต์พุต และแคช)
   too_many_selected: 'เลือกได้สูงสุด {{max}} คน'
   unpriced_models: 'โมเดลที่ไม่มีราคาปกติและไม่ได้รวมในค่าใช้จ่าย: {{models}}'
+  usecase: กรณีการใช้งาน
+  usecase_users_heading: ผู้ใช้ตามกรณีการใช้งาน
   user: ผู้ใช้
+  users: จำนวนผู้ใช้
   users_heading: ตามผู้ใช้
+  users_per_day: ผู้ใช้ต่อวัน
+  users_per_week: ผู้ใช้ต่อสัปดาห์
 agent:
   drop_files: วางไฟล์เพื่ออัปโหลด
   title: Agent Chat

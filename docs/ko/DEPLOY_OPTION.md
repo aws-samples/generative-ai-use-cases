@@ -1559,7 +1559,7 @@ npm -w packages/cdk run pricing:update
 
 > [!NOTE]
 >
-> - 에이전트(Bedrock Agents, AgentCore)와 이미지, 비디오 생성의 사용량은 포함되지 않습니다. 포함하려면 위의 "사용자별, 사용 사례별 사용 현황"처럼 CloudWatch Logs Insights를 사용하세요.
+> - AgentCore 에이전트의 사용량은 포함됩니다. Bedrock Agents와 이미지, 비디오 생성의 사용량은 포함되지 않습니다. 포함하려면 위의 "사용자별, 사용 사례별 사용 현황"처럼 CloudWatch Logs Insights를 사용하세요.
 > - 비용은 정가를 사용합니다. 캐시 쓰기는 5분 캐시 요금, 200K 토큰을 넘는 요청은 표준 요금으로 계산하므로 이들을 사용하는 경우 실제보다 낮게 표시됩니다. 할인, Savings Plans, 프리 티어는 반영되지 않으므로 실제 요금은 AWS Cost Explorer에서 확인하세요. 가격표에 없는 모델은 비용에서 제외되고 "No price"로 표시됩니다.
 > - 합계는 관리자 페이지를 열 때마다 계산됩니다. 기간이 90일이고 활성 사용자가 1,000~2,000명을 넘으면 요청이 API Gateway의 29초 제한에 가까워지므로, 그 규모에서는 기간을 짧게 하거나 CloudWatch Logs Insights를 사용하세요.
 > - 사용자별 표와 CSV의 `userId`는 Cognito 사용자 이름입니다. 모델 호출 로그의 `genu_user`는 Cognito의 `sub`이므로 SAML 사용자 등에서는 두 값이 다릅니다.

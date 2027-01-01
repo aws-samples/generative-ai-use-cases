@@ -1,33 +1,51 @@
 admin:
   active_users: Người dùng hoạt động
+  adoption_heading: Mức độ sử dụng
+  adoption_rate: Tỷ lệ sử dụng
+  adoption_rate_note: '{{active}} / {{registered}} người (người dùng trong kỳ ÷ người dùng đã đăng ký)'
   clear_filter: Hiện tất cả người dùng
   cost: Chi phí
   cost_note: 'Chi phí dùng giá niêm yết của AWS (theo yêu cầu, USD) tại Region gọi từng mô hình. Không tính chiết khấu, Savings Plans và bậc miễn phí; xem chi phí thực tế trong AWS Cost Explorer.'
+  decreased: Giảm
   description: 'Lượng token của mọi người dùng theo dữ liệu GenU ghi lại. Để phân tích chi tiết, hãy dùng CloudWatch Logs Insights trên nhật ký gọi mô hình của Bedrock.'
   download_csv: Tải xuống CSV
   executions: Số lần thực thi
   filter_selected: 'Tổng hợp {{users}} người đã chọn'
   filtered_to_users: 'Đang hiển thị tổng của {{users}} người dùng đã chọn'
+  first_to_second_half: Nửa đầu → nửa sau
+  half_change: '{{first}} → {{second}}'
+  increased: Tăng
   last_active: Lần dùng gần nhất
   last_n_days: '{{days}} ngày qua'
   load_failed: Không tải được dữ liệu sử dụng.
   model: Mô hình
   models_heading: Theo mô hình
+  new_or_back_users: Mới hoặc quay lại
   next: Tiếp
   no_price: Không có giá
   page_range: '{{from}}–{{to}} trên {{total}}'
   period: Khoảng thời gian
+  period_days: '{{label}} ({{days}} ngày)'
   previous: Trước
   pricing_note: 'Giá niêm yết ngày {{date}}'
-  scope_note: Chỉ tính phần tạo văn bản mà GenU lưu cùng tin nhắn trò chuyện. Không bao gồm tác tử (Bedrock Agents, AgentCore) và tạo ảnh hoặc video.
+  retention_rate: Tỷ lệ tiếp tục sử dụng
+  retention_rate_note: '{{retained}} / {{previous}} người (người dùng trong 7 ngày trước 7 ngày gần nhất vẫn dùng trong 7 ngày gần nhất)'
+  returning_note: 'Người dùng cũng đã sử dụng trong 7 ngày trước đó, và những người khác: người dùng mới hoặc quay lại sau một thời gian.'
+  returning_users: Cũng dùng trong 7 ngày trước
+  scope_note: Tính phần tạo văn bản mà GenU lưu cùng tin nhắn trò chuyện, bao gồm cả tác tử AgentCore. Không bao gồm Bedrock Agents và tạo ảnh hoặc video.
   search_users: Tìm người dùng
   select_page: Chọn tất cả người dùng trên trang này
   title: Quản trị
   tokens: 'Token (đầu vào, đầu ra và bộ nhớ đệm)'
   too_many_selected: 'Chọn tối đa {{max}} người dùng'
   unpriced_models: 'Mô hình không có giá niêm yết, không tính vào chi phí: {{models}}'
+  usecase: Trường hợp sử dụng
+  usecase_users_heading: Người dùng theo trường hợp sử dụng
   user: Người dùng
+  users: Số người dùng
   users_heading: Theo người dùng
+  users_per_day: Người dùng mỗi ngày
+  users_per_week: Người dùng mỗi tuần
 agent:
   drop_files: Thả file để tải lên
   title: Chat Agent

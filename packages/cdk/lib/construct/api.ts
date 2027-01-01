@@ -387,12 +387,17 @@ export class Api extends Construct {
       );
     }
 
-    // Grant Cognito permissions for Agent Builder and the admin page (emails)
+    // Grant Cognito permissions for Agent Builder and the admin page (emails
+    // and the number of users)
     apiHandler.role?.addToPrincipalPolicy(
       new PolicyStatement({
         effect: Effect.ALLOW,
         resources: [userPool.userPoolArn],
-        actions: ['cognito-idp:AdminGetUser', 'cognito-idp:ListUsers'],
+        actions: [
+          'cognito-idp:AdminGetUser',
+          'cognito-idp:ListUsers',
+          'cognito-idp:DescribeUserPool',
+        ],
       })
     );
 
