@@ -263,6 +263,7 @@ const useAgentCoreApi = (id: string) => {
           contentType?: string;
         };
 
+        const decoder = new TextDecoder('utf-8');
         let buffer = '';
 
         if (responseWithStream.response) {
@@ -280,8 +281,7 @@ const useAgentCoreApi = (id: string) => {
                 isFirstChunk = false;
               }
 
-              const chunkText = new TextDecoder('utf-8').decode(chunk);
-              buffer += chunkText;
+              buffer += decoder.decode(chunk, { stream: true });
 
               // Process complete lines
               const lines = buffer.split('\n');
@@ -309,6 +309,7 @@ const useAgentCoreApi = (id: string) => {
             }
 
             // Process any remaining buffer content
+            buffer += decoder.decode();
             if (buffer.trim() && !controller.signal.aborted) {
               let processedText = buffer;
               if (buffer.startsWith('data: ')) {
@@ -350,6 +351,13 @@ const useAgentCoreApi = (id: string) => {
             processor,
             isResearchAgent
           );
+        }
+
+        // The research agent's last text: the answer when it ended without
+        // a <final_report>, otherwise a note in the trace
+        const rest = processor.finish();
+        if (rest) {
+          addChunkToAssistantMessage(rest.text, rest.trace, req.model);
         }
 
         await saveMessages();

@@ -397,6 +397,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
             {chatContent?.role === 'system' && !props.hideSaveSystemContext && (
               <ButtonIcon
                 className="text-gray-400"
+                aria-label={t('chat.save_as_system_prompt')}
                 onClick={() => {
                   props.setSaveSystemContext?.(chatContent?.content || '');
                   props.setShowSystemContextModal?.(true);
@@ -409,12 +410,14 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                 {editing ? (
                   <>
                     <ButtonIcon
+                      aria-label={t('common.cancel')}
                       onClick={() => {
                         setEditing(false);
                       }}>
                       <PiX className="text-red-500" />
                     </ButtonIcon>
                     <ButtonIcon
+                      aria-label={t('chat.resend_edited')}
                       onClick={() => {
                         if (props.onCommitEdit) {
                           setEditing(false);
@@ -426,6 +429,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                   </>
                 ) : (
                   <ButtonIcon
+                    aria-label={t('chat.edit_message')}
                     onClick={() => {
                       setEditingPrompt(chatContent?.content ?? '');
                       setEditing(true);
@@ -442,6 +446,7 @@ const ChatMessageContent: React.FC<Props> = (props) => {
                   {props.allowRetry && (
                     <ButtonIcon
                       className="mr-0.5 text-gray-400"
+                      aria-label={t('chat.regenerate')}
                       onClick={() => props.retryGeneration?.()}>
                       <PiArrowClockwise />
                     </ButtonIcon>

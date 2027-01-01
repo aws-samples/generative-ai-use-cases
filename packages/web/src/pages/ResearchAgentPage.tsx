@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import InputChatContent from '../components/InputChatContent';
 import ChatMessage from '../components/ChatMessage';
-import Select from '../components/Select';
 import ScrollTopBottom from '../components/ScrollTopBottom';
 import useFollow from '../hooks/useFollow';
 import { create } from 'zustand';
@@ -58,10 +57,18 @@ const ResearchAgentPage: React.FC = () => {
 
   const { scrollableContainer, setFollowing } = useFollow();
   const researchRuntime = getResearchRuntime();
-  const { modelIds } = MODELS;
+  const { modelIds, modelDisplayName } = MODELS;
   // Claude 4 and later only (Claude Agent SDK)
   const availableModels: string[] = modelIds.filter(isResearchAgentModel);
   const modelId: string = getModelId();
+  // Picked in the input box by name, as on the chat page
+  const modelOptions = useMemo(
+    () =>
+      modelIds
+        .filter(isResearchAgentModel)
+        .map((m) => ({ value: m, label: modelDisplayName(m) })),
+    [modelIds, modelDisplayName]
+  );
   const [sessionId] = useState(uuidv4());
   const { clear: clearFiles, uploadedFiles } = useFiles(pathname);
 
@@ -139,17 +146,6 @@ const ResearchAgentPage: React.FC = () => {
       <div className={`${!isEmpty ? 'screen:pb-48' : ''} relative`}>
         <div className="invisible my-0 flex h-0 items-center justify-center text-xl font-semibold lg:visible lg:my-5 lg:h-min print:visible print:my-5 print:h-min">
           {t('research.label')}
-        </div>
-
-        <div className="mt-2 flex w-full items-end justify-center lg:mt-0 print:hidden">
-          <Select
-            value={modelId}
-            onChange={setModelId}
-            options={availableModels.map((m: string) => ({
-              value: m,
-              label: m,
-            }))}
-          />
         </div>
 
         {messages.length === 0 && (
@@ -236,6 +232,9 @@ const ResearchAgentPage: React.FC = () => {
             isEmpty={isEmpty}
             onSend={onSend}
             onReset={onReset}
+            modelId={modelId}
+            onModelChange={setModelId}
+            modelOptions={modelOptions}
           />
         </div>
       </div>

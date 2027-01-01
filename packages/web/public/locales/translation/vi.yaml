@@ -37,6 +37,7 @@ auth:
   title: Generative AI Use Cases on AWS
 chat:
   advanced_options: Tùy chọn nâng cao
+  bad_answer: Câu trả lời chưa tốt
   context_gauge_critical: Cuộc trò chuyện sắp đạt giới hạn.
   context_gauge_help: Mức cuộc trò chuyện này còn có thể tiếp tục trước khi đạt giới hạn của mô hình. Các tin nhắn trước và tệp đính kèm được gửi lại cùng mỗi tin nhắn.
   context_gauge_label: 'Còn lại {{percent}}% cuộc trò chuyện'
@@ -55,8 +56,10 @@ chat:
   delete_link: Xóa liên kết
   delete_link_message: Bằng cách xóa liên kết, bạn có thể ngừng công khai lịch sử cuộc trò chuyện.
   drop_files: Vui lòng thả file
+  edit_message: Chỉnh sửa tin nhắn
   folder_chat_count: '{{count}} cuộc trò chuyện'
   folder_name: Tên thư mục
+  good_answer: Câu trả lời tốt
   hint_cmd_enter: ⌘ + Enter để gửi
   hint_ctrl_enter: Ctrl + Enter để gửi
   history: Lịch sử
@@ -74,10 +77,14 @@ chat:
   pin: Ghim
   pinned: Đã ghim
   prompt_examples: Ví dụ prompt
+  regenerate: Tạo lại câu trả lời
   remove_from_folder: Bỏ khỏi thư mục
   rename: Đổi tên
   rename_folder: Đổi tên thư mục
+  resend_edited: Gửi tin nhắn đã chỉnh sửa
   save: Lưu
+  save_as_system_prompt: Lưu làm lời nhắc hệ thống
+  save_title: Lưu tiêu đề
   saved_system_prompts: System prompt đã lưu
   search_by_title: Tìm kiếm theo tiêu đề
   set_default_system_prompt: Bắt đầu cuộc trò chuyện mới với system prompt này
@@ -98,16 +105,23 @@ common:
   collapse: Thu gọn
   colon: ':'
   complete: Hoàn thành
+  copied: Đã sao chép
+  copy: Sao chép
   copy_table: Sao chép bảng
   create: Tạo
   delete: Xóa
+  download: Tải xuống
+  edit: Chỉnh sửa
   enter_text: Vui lòng nhập
   error: Lỗi
   errorNoSuggestions: Không tìm thấy gợi ý.
   execute: Thực hiện
   expand: Mở rộng
+  export: Xuất
+  favorite: Yêu thích
   feedback_received: Đã nhận phản hồi. Cảm ơn bạn.
   here: Tại đây
+  import: Nhập
   load_more: Tải thêm
   loading: Đang tải...
   next: Tiếp theo
@@ -118,7 +132,10 @@ common:
   not_selected: Chưa được chọn
   optional: Tùy chọn
   other: Khác
+  play: Phát
   previous: Trước
+  refresh: Làm mới
+  remove: Xóa
   required: Bắt buộc
   reviewComplete: Hoàn thành đánh giá
   save: Lưu
@@ -489,6 +506,8 @@ generateImage:
   model: Mô hình
   negative_prompt: Negative prompt
   prompt: Prompt
+  random_seed: Seed ngẫu nhiên
+  remove_color: Xóa màu
   resolution: Độ phân giải
   seed: Seed
   set: Thiết lập
@@ -1150,6 +1169,7 @@ useCaseBuilder:
   publicUseCases: Trường hợp sử dụng công khai
   publicUseCasesDescription: Các trường hợp sử dụng do người dùng chia sẻ. Mọi người dùng có thể đăng nhập vào ứng dụng này đều có thể sử dụng.
   recentlyUsed: Lịch sử sử dụng
+  remove_input_example: Xóa ví dụ đầu vào
   resultPlaceholder: Kết quả sẽ được hiển thị ở đây
   returnToTop: Quay về màn hình TOP
   samples: Bộ sưu tập mẫu
@@ -1197,6 +1217,7 @@ video:
     display: Prompt sẽ được hiển thị ở đây
     placeholder: Kids are playing with many balls
     title: Prompt
+    translate: Dịch lời nhắc sang tiếng Anh
   resolution: Độ phân giải
   seed:
     help: Giá trị seed của số ngẫu nhiên. Chỉ định cùng giá trị seed sẽ tạo ra cùng video.

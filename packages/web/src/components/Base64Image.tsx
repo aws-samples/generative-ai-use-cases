@@ -79,7 +79,8 @@ const Base64Image: React.FC<Props> = (props) => {
           {props.downloadFileName && (
             <ButtonIcon
               className="absolute bottom-5 right-5 bg-white p-2"
-              onClick={download}>
+              onClick={download}
+              aria-label={t('common.download')}>
               <PiDownload />
             </ButtonIcon>
           )}

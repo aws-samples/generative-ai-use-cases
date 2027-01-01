@@ -482,6 +482,11 @@ export class StrandsStreamProcessor {
   // The text added to the answer since the latest tool call. When another
   // call follows it, it was a note on the way, not the answer
   private textSinceToolCall: string = '';
+  // Research agent: whether a <final_report> came, and the latest text
+  // outside one. It goes to the trace once the run moves on, or becomes the
+  // answer when the run ends without the report tags
+  private sawFinalReport: boolean = false;
+  private pendingNote: string = '';
 
   /**
    * Set whether this is a research agent request
@@ -498,7 +503,27 @@ export class StrandsStreamProcessor {
     if (processed?.text && !this.isResearchAgent) {
       this.textSinceToolCall += processed.text;
     }
+    // The run moved on after a research note: it was not the answer
+    if (this.pendingNote && this.isContentEvent(eventText)) {
+      const note = this.pendingNote.trim();
+      this.pendingNote = '';
+      return {
+        ...(processed ?? { text: '' }),
+        trace: `${note}\n${processed?.trace ?? ''}`,
+      };
+    }
     return processed;
+  }
+
+  private isContentEvent(eventText: string): boolean {
+    try {
+      const streamEvent = JSON.parse(eventText).event as StrandsStreamEvent;
+      return !!(
+        streamEvent?.contentBlockStart || streamEvent?.contentBlockDelta
+      );
+    } catch {
+      return false;
+    }
   }
 
   private processEventInner(eventText: string): StrandsProcessedEvent | null {
@@ -604,6 +629,7 @@ export class StrandsStreamProcessor {
                 .trim();
 
               // Return both
+              this.sawFinalReport = true;
               const result: { text: string; trace?: string } = { text: '' };
               if (trace) {
                 result.trace = trace;
@@ -616,10 +642,13 @@ export class StrandsStreamProcessor {
               return result;
             }
 
-            // No XML tags for research agent, return as trace
-            const result = { text: '', trace: bufferedText };
+            // No XML tags for research agent: hold it until the run moves
+            // on (a note, to the trace) or ends (the answer)
+            if (bufferedText.trim()) {
+              this.pendingNote = bufferedText;
+            }
             this.currentContentBlockType = null;
-            return result;
+            return null;
           }
 
           // For non-research agents, return text normally
@@ -710,5 +739,17 @@ export class StrandsStreamProcessor {
     this.toolUseBuffer = '';
     this.textBuffer = '';
     this.textSinceToolCall = '';
+  }
+
+  /**
+   * Research agent: what is left when the run ends. The last text the model
+   * wrote is the answer when no <final_report> came, and a note in the trace
+   * when one did.
+   */
+  finish(): { text: string; trace?: string } | null {
+    const note = this.pendingNote;
+    this.pendingNote = '';
+    if (!note) return null;
+    return this.sawFinalReport ? { text: '', trace: note } : { text: note };
   }
 }

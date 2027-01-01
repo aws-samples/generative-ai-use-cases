@@ -7,11 +7,17 @@ const encodeRFC3986URI = (uri: string) => {
   );
 };
 
+const isEncoded = (uri: string): boolean => {
+  try {
+    return decodeURI(uri) !== uri;
+  } catch {
+    // A % that doesn't start an escape sequence (e.g. "100%.pdf") makes decodeURI throw, so the
+    // URI isn't encoded yet
+    return false;
+  }
+};
+
 export const cleanEncode = (uri: string): string => {
   // Check if uri is encoded, and encode it if not already encoded
-  if (decodeURI(uri) === uri) {
-    return encodeRFC3986URI(uri);
-  } else {
-    return uri;
-  }
+  return isEncoded(uri) ? uri : encodeRFC3986URI(uri);
 };

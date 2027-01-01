@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ButtonIcon from './ButtonIcon';
+import { useTranslation } from 'react-i18next';
 import { BaseProps } from '../@types/common';
 import { PiCheck, PiClipboard } from 'react-icons/pi';
 import copy from 'copy-to-clipboard';
@@ -13,6 +14,7 @@ type Props = BaseProps & {
 };
 
 const ButtonCopy: React.FC<Props> = (props) => {
+  const { t } = useTranslation();
   const [showsCheck, setshowsCheck] = useState(false);
   const { setCopyTemporary } = useInterUseCases();
 
@@ -44,6 +46,7 @@ const ButtonCopy: React.FC<Props> = (props) => {
     <ButtonIcon
       className={`${props.className ?? ''}`}
       disabled={props.disabled}
+      aria-label={showsCheck ? t('common.copied') : t('common.copy')}
       onClick={() => {
         copyMessage(props.text, props.html);
       }}>

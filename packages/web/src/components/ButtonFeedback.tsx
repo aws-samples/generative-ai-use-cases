@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { BaseProps } from '../@types/common';
 import ButtonIcon from './ButtonIcon';
+import { useTranslation } from 'react-i18next';
 import {
   PiThumbsUp,
   PiThumbsDown,
@@ -17,6 +18,7 @@ type Props = BaseProps & {
 };
 
 const ButtonFeedback: React.FC<Props> = (props) => {
+  const { t } = useTranslation();
   const color = useMemo(() => {
     if (props.disabled) {
       return 'text-gray-500';
@@ -49,6 +51,10 @@ const ButtonFeedback: React.FC<Props> = (props) => {
     <ButtonIcon
       className={`${props.className} ${color}`}
       disabled={props.disabled}
+      aria-label={
+        props.feedback === 'good' ? t('chat.good_answer') : t('chat.bad_answer')
+      }
+      aria-pressed={props.message.feedback === props.feedback}
       onClick={props.onClick}>
       {icon}
     </ButtonIcon>

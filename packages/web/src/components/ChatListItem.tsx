@@ -193,12 +193,16 @@ const ChatListItem: React.FC<Props> = (props) => {
             )}
             {editing && (
               <>
-                <ButtonIcon className="text-base" onClick={updateTitle}>
+                <ButtonIcon
+                  className="text-base"
+                  onClick={updateTitle}
+                  aria-label={t('chat.save_title')}>
                   <PiCheck />
                 </ButtonIcon>
 
                 <ButtonIcon
                   className="text-base"
+                  aria-label={t('common.cancel')}
                   onClick={() => {
                     setEditing(false);
                   }}>

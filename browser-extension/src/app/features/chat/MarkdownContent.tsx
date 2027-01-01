@@ -58,7 +58,11 @@ type Props = {
  * Raw HTML in the response is not rendered.
  */
 const MarkdownContent: React.FC<Props> = ({ children }) => (
-  <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={components}>
+  <ReactMarkdown
+    // Strikethrough only with ~~, so ranges such as "1~3" stay text
+    remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkBreaks]}
+    components={components}
+  >
     {children}
   </ReactMarkdown>
 );

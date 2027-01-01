@@ -339,6 +339,7 @@ const App: React.FC = () => {
         <header className="bg-aws-squid-ink visible flex h-12 w-full items-center justify-between text-lg text-white lg:invisible lg:h-0 print:hidden">
           <div className="flex w-10 items-center justify-start">
             <button
+              aria-label={t('drawer.expand_sidebar')}
               className="focus:ring-aws-sky mr-2 rounded-full  p-2 hover:opacity-50 focus:outline-none focus:ring-1"
               onClick={() => {
                 switchDrawer();
@@ -367,6 +368,7 @@ const App: React.FC = () => {
             className="screen:h-screen fixed top-0 z-40 w-screen bg-gray-900/90"
             onClick={switchDrawer}></div>
           <ButtonIcon
+            aria-label={t('drawer.collapse_sidebar')}
             className="fixed left-64 top-0 z-40 text-white"
             onClick={switchDrawer}>
             <PiX />

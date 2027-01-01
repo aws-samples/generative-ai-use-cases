@@ -123,6 +123,7 @@ const UseCaseBuilderMyUseCasePage: React.FC = () => {
                   />
                   <ButtonUseCaseEdit useCaseId={useCase.useCaseId} />
                   <ButtonIcon
+                    aria-label={t('common.delete')}
                     onClick={() => {
                       setDeleteTargetId(useCase.useCaseId);
                       setIsOpenConfirmDelete(true);

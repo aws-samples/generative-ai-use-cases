@@ -46,6 +46,7 @@ auth:
   title: AWS 생성형 AI 사용 사례
 chat:
   advanced_options: 고급 옵션
+  bad_answer: 좋지 않은 응답
   context_gauge_critical: 대화량이 한도에 가까워졌습니다.
   context_gauge_help: 이 대화를 얼마나 더 이어갈 수 있는지의 기준입니다. 이전 메시지와 첨부 파일은 메시지를 보낼 때마다 함께 모델로 전송됩니다.
   context_gauge_label: '남은 대화량 {{percent}}%'
@@ -65,8 +66,10 @@ chat:
   delete_link: 링크 삭제
   delete_link_message: 링크를 삭제하여 대화 기록 공유를 중단할 수 있습니다.
   drop_files: 파일을 여기에 드롭
+  edit_message: 메시지 편집
   folder_chat_count: '채팅 {{count}}개'
   folder_name: 폴더 이름
+  good_answer: 좋은 응답
   hint_cmd_enter: ⌘ + Enter로 전송
   hint_ctrl_enter: Ctrl + Enter로 전송
   history: 기록
@@ -85,10 +88,14 @@ chat:
   pin: 고정
   pinned: 고정됨
   prompt_examples: 프롬프트 예시
+  regenerate: 응답 다시 생성
   remove_from_folder: 폴더에서 빼기
   rename: 이름 바꾸기
   rename_folder: 폴더 이름 변경
+  resend_edited: 편집한 메시지 보내기
   save: 저장
+  save_as_system_prompt: 시스템 프롬프트로 저장
+  save_title: 제목 저장
   saved_system_prompts: 저장된 시스템 프롬프트
   search_by_title: 제목으로 검색
   set_default_system_prompt: 새 채팅을 이 시스템 프롬프트로 시작
@@ -109,17 +116,23 @@ common:
   collapse: 접기
   colon: ':'
   complete: 완료
+  copied: 복사됨
+  copy: 복사
   copy_table: 표 복사
   create: 생성
   delete: 삭제
+  download: 다운로드
+  edit: 편집
   enter_text: 텍스트 입력
   error: 오류가 발생했습니다
   errorNoSuggestions: 제안을 찾을 수 없습니다.
   execute: 실행
   expand: 펼치기
   export: 내보내기
+  favorite: 즐겨찾기
   feedback_received: 피드백을 받았습니다. 감사합니다.
   here: 여기
+  import: 가져오기
   load_more: 더 보기
   loading: 로딩 중...
   next: 다음
@@ -130,7 +143,10 @@ common:
   not_selected: 선택되지 않음
   optional: 선택사항
   other: 기타
+  play: 재생
   previous: 이전
+  refresh: 새로고침
+  remove: 제거
   required: 필수
   reviewComplete: 검토 완료
   save: 저장
@@ -475,6 +491,8 @@ generateImage:
   model: 모델
   negative_prompt: 네거티브 프롬프트
   prompt: 프롬프트
+  random_seed: 무작위 시드
+  remove_color: 색상 삭제
   resolution: 해상도
   seed: 시드
   set: 설정
@@ -909,6 +927,7 @@ useCaseBuilder:
   publicUseCases: 공개 사용 사례
   publicUseCasesDescription: 사용자가 공유한 사용 사례입니다. 이 애플리케이션에 로그인할 수 있는 모든 사용자가 사용할 수 있습니다.
   recentlyUsed: 최근 사용
+  remove_input_example: 입력 예시 삭제
   resultPlaceholder: 결과가 여기에 나타납니다
   returnToTop: 맨 위로 돌아가기
   samples: 샘플 모음
@@ -958,6 +977,7 @@ video:
     display: 프롬프트가 여기에 표시됩니다
     placeholder: 아이들이 많은 공으로 놀고 있습니다
     title: 프롬프트
+    translate: 프롬프트를 영어로 번역
   resolution: 해상도
   seed:
     help: >-

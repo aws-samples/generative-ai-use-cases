@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ButtonIcon from '../ButtonIcon';
+import { useTranslation } from 'react-i18next';
 import { BaseProps } from '../../@types/common';
 import { PiUploadSimple } from 'react-icons/pi';
 import useHttp from '../../hooks/useHttp';
@@ -9,6 +10,7 @@ type Props = BaseProps & {
 };
 
 const ButtonUseCaseExport: React.FC<Props> = (props) => {
+  const { t } = useTranslation();
   const [isExporting, setIsExporting] = useState(false);
   const { api } = useHttp();
 
@@ -62,6 +64,7 @@ const ButtonUseCaseExport: React.FC<Props> = (props) => {
     <ButtonIcon
       className={props.className ?? ''}
       onClick={onClickExport}
+      aria-label={t('common.export')}
       disabled={isExporting}>
       <PiUploadSimple />
     </ButtonIcon>
