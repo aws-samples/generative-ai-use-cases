@@ -2,6 +2,7 @@ import './fileRoutesEnv';
 import { RecordedMessage } from 'generative-ai-use-cases';
 import { handler as downloadHandler } from '../../lambda/getFileDownloadSignedUrl';
 import { handler as deleteHandler } from '../../lambda/deleteFile';
+import { handler as uploadHandler } from '../../lambda/getFileUploadSignedUrl';
 import { handler as createMessagesHandler } from '../../lambda/createMessages';
 import { startTranscriptionJob } from '../../lambda/transcribeJobs';
 import { handler as deleteShareIdHandler } from '../../lambda/deleteShareId';
@@ -281,6 +282,32 @@ describe('routes that take a file of the caller', () => {
     expect((await start(s3Url(ALICE_AUDIO, BUCKET))).statusCode).toBe(200);
     expect(mockTranscribeSend.mock.calls[0][0].input.Media.MediaFileUri).toBe(
       `s3://${BUCKET}/${ALICE_AUDIO}`
+    );
+  });
+});
+
+describe('POST /file/url', () => {
+  const upload = (body: Record<string, unknown>) =>
+    invokeHandler(uploadHandler, event({ user: 'alice', body }));
+
+  test('signs an attachment under the caller attachments', async () => {
+    const res = await upload({ filename: 'memo.docx', mediaFormat: 'docx' });
+    expect(res.body).toBe(
+      `signed:${BUCKET}/users/alice/attachments/test-uuid/memo.docx`
+    );
+  });
+
+  test('keeps media (frames of video analysis) apart', async () => {
+    const res = await upload({ mediaFormat: 'png', purpose: 'media' });
+    expect(res.body).toBe(
+      `signed:${BUCKET}/users/alice/media/test-uuid/file.png`
+    );
+  });
+
+  test('an older client without a purpose still uploads an attachment', async () => {
+    const res = await upload({ mediaFormat: 'png' });
+    expect(res.body).toBe(
+      `signed:${BUCKET}/users/alice/attachments/test-uuid/file.png`
     );
   });
 });
