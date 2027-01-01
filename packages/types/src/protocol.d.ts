@@ -4,6 +4,7 @@ import {
   ToBeRecordedMessage,
   UnrecordedMessage,
   Metadata,
+  Compaction,
 } from './message';
 import { Chat } from './chat';
 import { SystemContext } from './systemContext';
@@ -49,6 +50,9 @@ export type StreamingChunk = {
   stopReason?: StopReason | 'error';
   sessionId?: string;
   errorCode?: StreamingErrorCode;
+  // The request was too long, so older messages were summarized and the
+  // request sent again (counted within the messages of this request)
+  compaction?: Compaction;
 };
 
 export type Pagination<T> = {

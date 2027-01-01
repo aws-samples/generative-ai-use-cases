@@ -16,7 +16,12 @@ const VALIDATION_PATTERNS: [RegExp, StreamingErrorCode][] = [
   [/image exceeds .*maximum/i, 'IMAGE_TOO_LARGE'],
   [/image dimensions exceed/i, 'IMAGE_DIMENSIONS_TOO_LARGE'],
   [/unsupported mime type/i, 'UNSUPPORTED_FILE_TYPE'],
-  [/prompt is too long|input is too long/i, 'CONTEXT_TOO_LONG'],
+  // Claude, then Nova, then models that return the OpenAI-style wording
+  // (gpt-oss, Mistral, DeepSeek).
+  [
+    /prompt is too long|input is too long|input tokens exceeded|maximum context length/i,
+    'CONTEXT_TOO_LONG',
+  ],
   [/text content blocks must be non-empty/i, 'EMPTY_MESSAGE'],
 ];
 
